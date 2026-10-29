@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;600;700&family=Orbitron:wght@900&family=Rajdhani:wght@600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;600;700&family=Rajdhani:wght@600;700&display=swap"
         rel="stylesheet">
     <!-- Pretendard Variable — provides Korean glyphs for the font-family fallback chain. -->
     <link rel="stylesheet" as="style" crossorigin
@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=300">
+    <link rel="stylesheet" href="css/main.css?v=323">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -53,21 +53,28 @@
     <div id="app-layout">
     <!-- Top Header -->
     <header class="header-bar">
-        <div class="header-accent-line"></div>
         <div class="header-inner">
-            <div class="header-brand">
-                <div class="brand-icon" onclick="location.reload()" title="홈" style="cursor:pointer">M</div>
-                <span class="brand-name">MARITIME OSINT SENTRY</span>
-                <span class="brand-sub">| Strategic Dashboard</span>
+            <div class="header-brand" onclick="location.reload()" title="홈">
+                <span class="brand-mark" aria-hidden="true">M</span>
+                <span class="brand-name">Maritime Sentry</span>
             </div>
+            <!-- 장소 검색 + 지역 프리셋 — 상단 바 안 (전용 화면에선 숨김) -->
+            <div id="mapSearchWrap">
+                <i class="fa-solid fa-magnifying-glass" id="mapSearchIcon"></i>
+                <input type="text" id="mapSearchInput" placeholder="장소 또는 지역 검색" autocomplete="off" />
+                <div id="mapSearchResults"></div>
+                <div id="regionPresets"></div>
+            </div>
+            <div class="tb-pills">
+                <span class="tb-pill" id="tbShips">선박<b>–</b></span>
+                <span class="tb-pill" id="tbAircraft" hidden>항공기<b>–</b></span>
+                <span class="tb-pill" id="tbSats" hidden>위성<b>–</b></span>
+            </div>
+            <div class="tb-status-box" id="tbStatus" role="status" aria-live="polite"></div>
             <div class="header-stats">
-                <div class="header-chip">
-                    <span id="headerUtcClock">--:--:-- KST</span>
-                </div>
-                <div class="header-chip">
-                    <div class="ws-led connected" id="headerWsLed"></div>
-                    <span id="headerLatency">--<span class="stat-card-unit">ms</span></span>
-                </div>
+                <div class="ws-led connected" id="headerWsLed"></div>
+                <span class="tb-latency" id="headerLatency">--<span class="stat-card-unit">ms</span></span>
+                <span id="headerUtcClock">--:--:-- KST</span>
             </div>
         </div>
     </header>
@@ -112,21 +119,13 @@
 
     <!-- Center Column (Map + Collision) -->
     <div id="centerColumn">
-    <!-- 피드 상태 바: 지도 영역 상단 풀폭(왼쪽 레일은 덮지 않음). fallback/down 일 때만 표시 -->
-    <div id="feedStatusBanner" class="feed-banner" hidden></div>
     <div id="mapRow">
     <div id="mapArea">
         <div id="cesiumContainer"></div>
         <div id="leafletContainer"></div>
+        <div class="map-attrib">© Esri, Maxar · NASA GIBS</div>
 
         <div id="mapTopBar">
-            <!-- 장소 검색 + 지역 프리셋 -->
-            <div id="mapSearchWrap">
-                <i class="fa-solid fa-magnifying-glass" id="mapSearchIcon"></i>
-                <input type="text" id="mapSearchInput" placeholder="장소 또는 지역 검색" autocomplete="off" />
-                <div id="mapSearchResults"></div>
-                <div id="regionPresets"></div>
-            </div>
 
             <!-- 지역 탭 (hidden, JS compat) -->
             <div id="regionTabs" style="display:none;"></div>
@@ -396,8 +395,8 @@
                 <button class="right-panel-close" id="rightPanelClose">&#x2715;</button>
             </div>
             <div class="drawer-tab-row">
-                <button class="collision-tab-btn active" data-tab="distance" id="collisionTabDistance">CPA 분석</button>
-                <button class="collision-tab-btn" data-tab="ml" id="collisionTabMl">AI분석</button>
+                <button class="collision-tab-btn active" data-tab="ml" id="collisionTabMl">AI 분석</button>
+                <button class="collision-tab-btn" data-tab="distance" id="collisionTabDistance">CPA 분석</button>
             </div>
             <div id="collisionSection">
                 <span id="collision-count" style="display:none;">0</span>
@@ -440,14 +439,7 @@
                 <button class="right-panel-close">&#x2715;</button>
             </div>
             <div class="rail-panel-body" id="settingsBody">
-                <div class="layer-sub-label">비전 모드</div>
-                <div class="vision-mode-group" style="display:flex; gap:4px; padding: 4px 0;">
-                    <button class="vmode-btn active" data-mode="normal" id="vmode-normal" title="Normal View">NORMAL</button>
-                    <button class="vmode-btn" data-mode="nv" id="vmode-nv" title="Night Vision">NV</button>
-                    <button class="vmode-btn" data-mode="flir" id="vmode-flir" title="FLIR Thermal">FLIR</button>
-                    <button class="vmode-btn" data-mode="crt" id="vmode-crt" title="CRT Mode">CRT</button>
-                </div>
-                <div class="layer-sub-label" style="margin-top:12px;">SIGINT</div>
+                <div class="layer-sub-label">SIGINT</div>
                 <div class="filter-item">
                     <label><input type="checkbox" id="layer-sigint-ais"><span class="color-dot color-sigint-ais"></span> AIS 이상 탐지</label>
                 </div>
@@ -498,27 +490,27 @@
     <!-- Bottom Stats Bar -->
     <div id="bottomBar">
         <div class="bottom-stat" id="statRisk">
-            <span class="bottom-label">RISK</span>
+            <span class="bottom-label">위험</span>
             <span class="stat-card-value stat-card-value-risk bottom-val" id="bottomRisk">0</span>
             <div class="risk-area-bars" id="riskAreaBars"></div>
         </div>
         <div class="bottom-sep"></div>
         <div class="bottom-stat" id="statWind">
-            <span class="bottom-label">WIND</span>
+            <span class="bottom-label">풍속</span>
             <span class="stat-card-value bottom-val" id="bottomWind">0<span class="stat-card-unit">kt</span></span>
             <span class="stat-card-loc" id="bottomWindLoc"></span>
         </div>
         <div class="bottom-sep"></div>
         <div class="bottom-stat" id="statWave">
-            <span class="bottom-label">WAVE</span>
+            <span class="bottom-label">파고</span>
             <span class="stat-card-value bottom-val" id="bottomWave">0<span class="stat-card-unit">m</span></span>
             <span class="stat-card-loc" id="bottomWaveLoc"></span>
         </div>
         <div class="bottom-sep"></div>
         <div class="bottom-stat" id="statFlag" title="선적국 — 전체 국적 수 · 깃발은 상위 5개국 (클릭: 전체 분포)">
-            <span class="bottom-label">FLAG</span>
+            <span class="bottom-label">선적국</span>
             <span class="stat-card-value bottom-val" id="bottomFlagCount">0</span>
-            <span class="flag-top5-tag">TOP5</span>
+            <span class="flag-top5-tag">상위 5</span>
             <span class="flag-emojis" id="flagEmojis"></span>
         </div>
     </div>
@@ -546,41 +538,18 @@
         </div>
     </div>
 
-    <!-- Centered Loader. Radar-scope version kept below for comparison — to swap
-         back, delete the .ld-minimal block and uncomment this one.
-    <div id="loading">
-        <div class="ld-scope" aria-hidden="true">
-            <span class="ld-ring ld-ring-1"></span>
-            <span class="ld-ring ld-ring-2"></span>
-            <span class="ld-ring ld-ring-3"></span>
-            <span class="ld-cross ld-cross-v"></span>
-            <span class="ld-cross ld-cross-h"></span>
-            <span class="ld-sweep"></span>
-            <span class="ld-core"></span>
-        </div>
-        <div class="ld-readout" role="status" aria-live="polite">
-            <span class="ld-eyebrow">AIS FEED</span>
-            <span id="loading-text">서버 연결 중...</span>
-        </div>
-    </div>
-    -->
-    <div id="loading" class="ld-minimal ld-row">
-        <div class="ld-ping" aria-hidden="true">
-            <span class="ld-ping-wave"></span>
-            <span class="ld-ping-wave"></span>
-            <span class="ld-ping-core"></span>
-        </div>
-        <div class="ld-readout" role="status" aria-live="polite">
-            <span class="ld-eyebrow">AIS FEED</span>
-            <span id="loading-text">서버 연결 중...</span>
-        </div>
+    <!-- 첫 실행 장면의 워드마크 + 상태 한 줄 (intro.js). 배경은 실제 글로브다. -->
+    <div id="loading" class="intro-mark" role="status" aria-live="polite">
+        <div class="intro-word">Maritime Sentry</div>
+        <div class="intro-status"><span class="intro-dot" aria-hidden="true"></span><span id="loading-text">AIS 연결 중</span></div>
     </div>
 
     <!-- Application Scripts (load order matters) -->
     <script src="js/event-bus.js?v=1"></script>
     <script src="js/data-service.js?v=1"></script>
-    <script src="js/sparkline.js?v=5"></script>
-    <script src="js/layout-manager.js?v=12"></script>
+    <script src="js/top-bar.js?v=1"></script>
+    <script src="js/sparkline.js?v=7"></script>
+    <script src="js/layout-manager.js?v=14"></script>
     <script src="js/model-registry.js?v=13"></script>
     <script src="js/dark-ship.js?v=1"></script>
     <script src="js/ship-builders.js?v=7"></script>
@@ -589,16 +558,20 @@
     <script src="js/gerstner.js?v=6"></script>
     <script src="js/roll-viewer.js?v=169"></script>
     <script src="js/route-viewer.js?v=35"></script>
-    <script src="js/app.js?v=7"></script>
-    <script src="js/map-cesium.js?v=6"></script>
+    <script src="js/app.js?v=9"></script>
+    <script src="js/map-cesium.js?v=10"></script>
+    <script src="js/intro.js?v=3"></script>
     <script src="js/ship-models-3d.js?v=2"></script>
-    <script src="js/map-leaflet.js?v=37"></script>
+    <script src="js/map-leaflet.js?v=41"></script>
     <script src="js/weather-overlay.js?v=8"></script>
-    <script src="js/satellite.js?v=8"></script>
-    <script src="js/proximity.js?v=10"></script>
-    <script src="js/collision.js?v=20"></script>
-    <script src="js/websocket.js?v=29"></script>
-    <script src="js/ui-controls.js?v=33"></script>
+    <script src="js/satellite.js?v=9"></script>
+    <script src="js/proximity.js?v=11"></script>
+    <script src="js/ship-marker-style.js?v=1"></script>
+    <script src="js/risk-display.js?v=1"></script>
+    <script src="js/collision.js?v=22"></script>
+    <script src="js/risk-overlay.js?v=2"></script>
+    <script src="js/websocket.js?v=33"></script>
+    <script src="js/ui-controls.js?v=40"></script>
     <script src="js/charts.js?v=6"></script>
     <script src="js/chat.js?v=11"></script>
     <script>

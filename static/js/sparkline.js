@@ -163,7 +163,7 @@ var BottomBar = (function() {
         var el = document.getElementById('riskAreaBars');
         if (!el) return;
 
-        var mlRisks = (typeof collisionData !== 'undefined' && collisionData.ml && collisionData.ml.risks) || [];
+        var mlRisks = typeof collisionData !== 'undefined' ? RiskDisplay.select(collisionData).pairs : [];
         if (mlRisks.length === 0) {
             el.innerHTML = '<span style="font-size:0.65rem;color:var(--text-sub);">위험 없음</span>';
             _prevAreaCounts = {};
@@ -173,8 +173,8 @@ var BottomBar = (function() {
         // Count by sea area
         var areaCounts = {};
         mlRisks.forEach(function(r) {
-            var midLat = (r.ship_a.lat + r.ship_b.lat) / 2;
-            var midLng = (r.ship_a.lng + r.ship_b.lng) / 2;
+            var midLat = (r.a.lat + r.b.lat) / 2;
+            var midLng = (r.a.lng + r.b.lng) / 2;
             var name = typeof getSeaAreaName === 'function' ? getSeaAreaName(midLat, midLng) : '기타';
             areaCounts[name] = (areaCounts[name] || 0) + 1;
         });
@@ -292,14 +292,8 @@ var BottomBar = (function() {
                 var popupWidth = popupRect.width;
                 // Align left edge of popup to left edge of card
                 var desiredLeft = cardRect.left - parentRect.left;
-                // Check for nav controls overlap (left ~160px zone)
-                var navControls = document.getElementById('mapNavControls');
-                var minLeft = 8;
-                if (navControls && navControls.offsetParent !== null) {
-                    var navRect = navControls.getBoundingClientRect();
-                    minLeft = navRect.right - parentRect.left + 12;
-                }
-                desiredLeft = Math.max(minLeft, desiredLeft);
+                // 클릭한 카드 위에 띄운다 (줌 버튼은 오른쪽 아래라 피할 필요 없음)
+                desiredLeft = Math.max(8, desiredLeft);
                 // Clamp right edge within parent
                 var maxLeft = parentRect.width - popupWidth - 8;
                 desiredLeft = Math.min(desiredLeft, maxLeft);
@@ -592,9 +586,12 @@ EventBus.on('aircraft:updated', function(data) {
     }
 });
 
+// 하단 "위험" = 지구·배지와 같은 판단(RiskDisplay). AI 가 꺼지면 CPA '위험' 수 + "CPA" 표시.
 EventBus.on('collision:updated', function(data) {
-    var mlRisks = (data.ml && data.ml.risks) || [];
-    var mlByLevel = { 1: 0, 2: 0, 3: 0 };
-    mlRisks.forEach(function(r) { if (mlByLevel[r.risk_level] !== undefined) mlByLevel[r.risk_level]++; });
-    BottomBar.updateRiskLevels(mlByLevel[3], mlByLevel[2], mlByLevel[1]);
+    var display = RiskDisplay.select(data);
+    var by = { danger: 0, warning: 0, caution: 0 };
+    display.pairs.forEach(function(p) { by[p.tier]++; });
+    BottomBar.updateRiskLevels(by.danger, by.warning, by.caution);
+    var valEl = document.getElementById('bottomRisk');
+    if (valEl && display.aiOff) valEl.insertAdjacentHTML('beforeend', '<span class="risk-src">CPA</span>');
 });

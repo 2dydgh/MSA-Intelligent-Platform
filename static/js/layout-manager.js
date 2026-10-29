@@ -223,17 +223,16 @@ var LayoutManager = (function() {
         if (target) target.classList.add('active');
 
         rp.classList.add('open');
-        setTimeout(resizeActiveMap, 350);
+        document.body.classList.add('panel-open');   // 오른쪽 지도 컨트롤이 비켜난다
     }
 
     function closeRightPanel() {
         var rp = document.getElementById('rightPanel');
         if (!rp) return;
         rp.classList.remove('open');
-        rp.querySelectorAll('.right-panel-view').forEach(function(v) {
-            v.classList.remove('active');
-        });
-        setTimeout(resizeActiveMap, 350);
+        document.body.classList.remove('panel-open');
+        // 내용은 닫히는 동안 그대로 두고(빈 판이 미끄러져 나가지 않게) 다음 열기 때 바꾼다.
+        // 패널은 지도 위에 떠 있어 지도 크기가 바뀌지 않으므로 리사이즈도 필요 없다.
     }
 
     // ── Dedicated Screen ──
@@ -254,6 +253,7 @@ var LayoutManager = (function() {
         var modeToggle = document.getElementById('mapModeToggle');
         var layerChips = document.getElementById('layerChips');
 
+        document.body.classList.toggle('dedicated-open', !!panel);
         if (panel) {
             var target = document.getElementById('dedicated-' + panel);
             if (target) target.classList.add('active');

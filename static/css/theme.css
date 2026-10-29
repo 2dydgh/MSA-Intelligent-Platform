@@ -127,5 +127,38 @@
     --scrollbar-thumb:       rgba(255, 255, 255, 0.10);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.18);
     --scrollbar-track:       rgba(0, 0, 0, 0.10);
+
+    /* ══ 유리 패널(B) — 라이브 화면 개편 (spec 2026-10-29) ══
+       지도 위에 뜬 어두운 유리판. blur 없이도 읽히게 바탕을 충분히 어둡게 둔다.
+       chrome = 글자 적은 판(상단 바·레일·컨트롤), panel = 글자 빽빽한 판(우측 패널·채팅) */
+    --font-ui: 'Pretendard Variable', sans-serif;
+    --glass-chrome-bg: rgba(20, 26, 38, .58);
+    --glass-panel-bg:  rgba(20, 26, 38, .84);   /* 라벨 많은 지도 위에서도 blur 없이 읽히게 (.78 → .84) */
+    --glass-blur: blur(22px) saturate(1.4);
+    --glass-border: 1px solid rgba(255, 255, 255, .10);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .08);
+    --glass-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    --radius-bar: 14px;
+    --radius-panel: 18px;
+    --radius-row: 12px;
+    --radius-full: 999px;
+    --select-bg: rgba(91, 140, 255, .18);
+    --select-ring: inset 0 0 0 1px rgba(91, 140, 255, .45);
+
+    /* 모션 — 한 리듬. --ease-spring = 감쇠 1.0·response 0.35s 스프링을 320ms 로 정규화(오버슛 없음) */
+    --dur-enter: 320ms;
+    --dur-exit: 200ms;
+    --dur-micro: 160ms;
+    --dur-press: 120ms;
+    --stagger: 40ms;
+    --ease-spring: linear(0, 0.086, 0.254, 0.43, 0.583, 0.705, 0.798, 0.866, 0.915, 0.949, 0.973, 0.989, 1);
+    --ease-exit: cubic-bezier(.4, 0, 1, 1);
+    --rise: 8px;
+    --press-scale: .97;
+}
+
+/* 동작 줄이기: 이동·확대 없이 투명도만 */
+@media (prefers-reduced-motion: reduce) {
+    :root { --rise: 0px; --press-scale: 1; }
 }
 

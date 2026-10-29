@@ -1,4 +1,4 @@
-@import url('theme.css?v=6');
+@import url('theme.css?v=10');
 
 /* 키보드 포커스 링 — 전역 */
 :focus-visible {
@@ -22,8 +22,7 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
 
 #app-layout {
-    display: flex;
-    flex-direction: column;
+    position: relative;
     width: 100%;
     height: 100vh;
     overflow: hidden;
@@ -31,57 +30,47 @@
 }
 
 #mainContent {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 36px 1fr;
-    gap: 0;
-    padding: 0;
-    min-height: 0;
-    overflow: hidden;
+    position: absolute;
+    inset: 0;
     background: var(--bg-color);
 }
 
 #leftSidebar {
-    display: flex;
-    flex-direction: column;
-    width: 36px;
-    background: var(--bg-color);
-    /* frame hairline lives on .icon-rail (the visible opaque element); putting it
-       here gets covered by the rail's own background */
-    /* visible so hover tooltips can escape the rail; raised z so they overlay
-       the map/center column instead of being painted under it */
-    overflow: visible;
-    position: relative;
+    /* 뜬 레일 캡슐 — 상단 바(12+46) 아래 12px */
+    position: absolute;
+    top: 70px;
+    left: 12px;
+    width: 56px;
     z-index: 1000;
+    overflow: visible;
 }
 
 /* Icon Rail — vertical navigation. Each item switches a whole screen (not a
    panel toggle), and the glyphs aren't self-evident, so every item carries a
    persistent label beneath its icon. No hover-drawer — labels are always shown. */
 .icon-rail {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 36px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 5px;                    /* even vertical rhythm */
-    padding: 12px 3px 10px;
-    background: var(--bg-color);
-    /* single frame hairline — same value as header-bottom / footer-top */
-    border-right: 1px solid rgba(130, 165, 215, 0.18);
+    gap: 2px;
+    width: 56px;
+    padding: 6px;
+    border-radius: var(--radius-panel);
+    background: var(--glass-chrome-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     overflow: visible;
 }
 
 .rail-icon {
     width: 100%;
     min-height: 48px;
-    border-radius: 9px;
+    border-radius: 11px;
     border: none;
     background: transparent;
-    color: var(--text-sub);
+    color: rgba(235, 240, 250, 0.62);
     font-size: 1.15rem;
     cursor: pointer;
     display: flex;
@@ -90,7 +79,7 @@
     justify-content: center;
     gap: 4px;
     padding: 6px 0 5px;
-    transition: color 0.15s ease, background 0.15s ease;
+    transition: color var(--dur-micro), background var(--dur-micro), transform var(--dur-press);
     position: relative;
 }
 .rail-icon > i {
@@ -100,45 +89,37 @@
 
 .rail-icon:hover {
     color: var(--text-main, #f4f4f5);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.07);
 }
 
 .rail-icon:active {
     background: rgba(255, 255, 255, 0.10);
+    transform: scale(var(--press-scale));
 }
 
 .rail-icon.active {
-    background: rgba(47, 111, 237, 0.07);
-    color: var(--text-main);   /* selected = full-brightness icon/label + the blue edge bar */
+    background: var(--select-bg);
+    color: #fff;
 }
 
 .rail-icon.active:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-main);
+    background: rgba(91, 140, 255, 0.24);
+    color: #fff;
 }
 
 /* Left-edge active indicator (VS Code / Discord), on the rail border. */
 .rail-icon.active::before {
-    content: '';
-    position: absolute;
-    left: -3px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 24px;
-    background: linear-gradient(180deg, var(--accent-glow), var(--primary));
-    border-radius: 0 3px 3px 0;
-    box-shadow: 0 0 6px rgba(47, 111, 237, 0.5);
+    display: none;   /* 선택은 --select-bg 바탕으로만 (가장자리 막대·글로우 없음) */
 }
 
 /* Panel toggles (피드/충돌/설정) — independent on/off, layered over the live view.
    "On" reads as a filled pill, NOT the edge bar that marks the current tab, so a
    panel being open never looks like "you switched screens". */
 .rail-icon[data-action="right-panel"].active {
-    background: var(--primary-muted);
+    background: var(--select-bg);
 }
 .rail-icon[data-action="right-panel"].active:hover {
-    background: rgba(47, 111, 237, 0.20);
+    background: rgba(91, 140, 255, 0.24);
 }
 .rail-icon[data-action="right-panel"].active::before {
     display: none;
@@ -159,9 +140,9 @@
 /* Persistent label beneath each icon — these switch whole screens, so they're
    always named (no drawer). */
 .rail-label {
-    font-family: var(--font-body);
-    font-size: 0.55rem;
-    font-weight: 600;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 500;
     letter-spacing: 0;
     line-height: 1;
     white-space: nowrap;
@@ -169,36 +150,30 @@
 }
 
 .rail-badge {
+    /* 유리 레일 위 작은 알약 — 아이콘 오른쪽 위 모서리(테두리 없이 위치로 분리).
+       정보성 카운트(피드)는 중립 반투명, 위험(충돌)만 빨강 — 의미 있는 색만 */
     position: absolute;
-    top: 0px;
-    left: 50%;
-    margin-left: 0px;    /* upper edge of the centred glyph, nudged slightly left */
-    right: auto;
-    min-width: 14px;
-    height: 14px;
-    background: var(--primary);   /* 정보성 카운트 = 파랑(관례). 위험은 .rail-badge-danger=빨강 */
+    top: 1px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.22);
     color: #fff;
-    font-size: 0.625rem;
-    font-weight: 700;
-    border-radius: 7px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 2px;
-    border: 1px solid var(--bg-color);
-    /* a 14px notification pip, not a gauge readout — the cockpit data face reads
-       heavy/odd this small; a clean tabular sans sits cleaner in the circle */
-    font-family: var(--font-body);
+    font: 600 10px/16px var(--font-ui);
     font-variant-numeric: tabular-nums;
-    line-height: 1;
+    text-align: center;
+    pointer-events: none;
 }
 
 /* Group divider — separates the live view from the analysis models. Also the
    anchor ModelRegistry inserts model buttons after. */
 .rail-divider {
-    width: 26px;
+    width: 28px;
     height: 1px;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.10);
     margin: 3px auto;        /* slight breathing room + flex gap */
     flex-shrink: 0;
 }
@@ -208,30 +183,31 @@
 }
 
 .rail-badge-danger {
-    background: var(--accent-red);
+    background: var(--sev-danger);
 }
 
-/* Blink only briefly after a new event — constant blinking causes alarm
-   fatigue. JS adds .pulse on count increase and removes it after a moment. */
+@keyframes badge-pop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rail-badge.pulse { animation: none; }
+}
 .rail-badge.pulse {
-    animation: ledBlink 1.5s ease-in-out 4;
+    /* 숫자가 늘었을 때 한 번만 톡 — 반복 깜빡임 없음 */
+    animation: badge-pop var(--dur-enter) ease-out 1;
 }
 
 
 #centerColumn {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    min-width: 0;
-    position: relative;
+    position: absolute;
+    inset: 0;
 }
 
 #mapRow {
-    flex: 1;
-    display: flex;
-    min-height: 0;
-    position: relative;
+    position: absolute;
+    inset: 0;
 }
 
 
@@ -242,24 +218,40 @@
 }
 
 #mapArea {
-    flex: 1;
-    position: relative;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
 }
 
 /* Right Panel */
 .right-panel {
-    width: 0;
+    /* 뜬 유리 패널 — 지도를 리사이즈하지 않고 위에 겹친다. 줌 버튼(12+90) 위에서 끝나 줌은 늘 보인다.
+       열기/닫기는 transition 이라 도중에 반대로 눌러도 지금 위치에서 되돌아간다. */
+    position: absolute;
+    top: 70px;
+    right: 12px;
+    bottom: 114px;
+    width: 340px;
+    z-index: 1000;
     overflow: hidden;
-    background: var(--bg-color);
-    border-left: 1px solid rgba(255, 255, 255, 0.03);
-    transition: width 0.3s ease;
     display: flex;
     flex-direction: column;
+    border-radius: var(--radius-panel);
+    background: var(--glass-panel-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform var(--dur-exit) var(--ease-exit), opacity var(--dur-exit) var(--ease-exit);
 }
 
 .right-panel.open {
-    width: 320px;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    transition: transform var(--dur-enter) var(--ease-spring), opacity var(--dur-micro) ease-out;
 }
 
 .right-panel-view {
@@ -285,29 +277,20 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 11px 14px;
-    font-family: var(--font-display);
-    font-size: 0.9rem;       /* unified header size across all panels */
-    font-weight: 700;
-    color: var(--text-sub);
-    letter-spacing: 0.5px;   /* unified header tracking across all panels */
-    border-bottom: 1px solid var(--panel-border);
-    background: var(--bg-color);
+    padding: 14px 16px 10px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 650;
+    color: #fff;
+    letter-spacing: -0.01em;
+    border-bottom: 0;
+    background: transparent;
     flex-shrink: 0;
     position: relative;
 }
 
 .right-panel-header::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg,
-        rgba(47, 111, 237, 0.6) 0%,
-        rgba(91, 142, 245, 0.3) 40%,
-        transparent 100%
-    );
-    pointer-events: none;
+    display: none;
 }
 
 /* Small primary marker leads every panel title — a quiet, consistent
@@ -317,14 +300,7 @@
     align-items: center;
 }
 .right-panel-header > span:first-child::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin-right: 9px;
-    border-radius: 1px;
-    background: var(--primary);
-    box-shadow: 0 0 6px var(--primary-glow);
-    flex-shrink: 0;
+    display: none;
 }
 
 /* Title-row total — single source of the headline count, mono, tints to the
@@ -345,26 +321,30 @@
 }
 .drawer-total i {
     font-style: normal;
-    font-size: 0.56rem;
-    letter-spacing: 0.14em;
-    color: var(--text-dim);
-    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0;
+    color: rgba(235, 240, 250, 0.55);
 }
 
 .right-panel-close {
     margin-left: auto;
     background: none;
     border: none;
-    color: var(--text-dim);
+    color: rgba(235, 240, 250, 0.62);
     cursor: pointer;
     font-size: 0.9rem;
-    padding: 2px 6px;
-    border-radius: 4px;
+    padding: 0;
+    border-radius: var(--radius-full);
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    transition: background var(--dur-micro);
 }
 
 .right-panel-close:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
 }
 
 .right-panel-back {
@@ -392,33 +372,34 @@
 
 .ship-stat-card {
     flex: 1;
-    background: var(--panel-bg);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 0;
+    border-radius: var(--radius-row);
     padding: 9px 8px;
     text-align: center;
 }
 
 .ship-stat-label {
-    color: var(--text-sub);
-    font-size: 10px;
-    letter-spacing: 1px;
-    font-weight: 600;
-    font-family: var(--font-data);
-    text-transform: uppercase;
+    color: rgba(235, 240, 250, 0.6);
+    font-size: 11px;
+    letter-spacing: 0;
+    font-weight: 500;
+    font-family: var(--font-ui);
 }
 
 .ship-stat-value {
     color: var(--text-main);
     font-size: 16px;
-    font-weight: 700;
-    font-family: var(--font-data);
+    font-weight: 650;
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
 }
 
 .ship-stat-unit {
-    color: var(--text-sub);
-    font-size: 10px;
-    font-family: var(--font-body);
+    color: rgba(235, 240, 250, 0.5);
+    font-size: 11px;
+    font-family: var(--font-ui);
+    letter-spacing: 0;
 }
 
 .ship-stat-icon {
@@ -446,9 +427,9 @@
 }
 
 .ship-detail-card {
-    background: var(--panel-bg);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 0;
+    border-radius: var(--radius-row);
     overflow: hidden;
     margin-bottom: 12px;
 }
@@ -457,7 +438,7 @@
     display: flex;
     justify-content: space-between;
     padding: 8px 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ship-detail-row:last-child {
@@ -465,18 +446,19 @@
 }
 
 .ship-detail-key {
-    color: var(--text-sub);
-    font-size: 10px;
-    font-family: var(--font-data);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: rgba(235, 240, 250, 0.6);
+    font-size: 12px;
+    font-family: var(--font-ui);
+    letter-spacing: 0;
     align-self: center;
+    font-weight: 500;
 }
 
 .ship-detail-val {
-    color: var(--text-main);
-    font-size: 11px;
-    font-family: var(--font-data);
+    color: #fff;
+    font-size: 12px;
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── Ship detail-panel: identity header ── */
@@ -542,14 +524,26 @@
 
 /* Bottom Stats Bar */
 #bottomBar {
-    height: 38px;
-    background: var(--bg-color);
-    border-top: 1px solid rgba(130, 165, 215, 0.18);   /* frame hairline (matches header/rail) */
-    display: grid;
-    grid-template-columns: 2fr 1px 1fr 1px 1fr 1px 1.5fr;
+    /* 뜬 하단 요약 — 가운데 정렬 유리 띠 */
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    z-index: 1000;
+    height: 44px;
+    max-width: calc(100% - 184px);
+    display: flex;
     align-items: center;
-    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: var(--radius-bar);
+    background: var(--glass-chrome-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     overflow: hidden;
+    right: 0;
+    margin: 0 auto;
+    width: max-content;
 }
 
 #statRisk .bottom-val {
@@ -562,40 +556,39 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 0 14px;
+    padding: 0 12px;
     cursor: pointer;
-    height: 100%;
-    transition: background 0.15s;
+    height: 34px;
+    transition: background var(--dur-micro);
     min-width: 0;
+    border-radius: 10px;
+    flex-shrink: 0;
 }
 
 .bottom-stat:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .bottom-stat.active {
-    background: rgba(47, 111, 237, 0.06);
+    background: var(--select-bg);
 }
 
 .bottom-label {
-    color: var(--primary);
-    font-size: 10px;
-    letter-spacing: 1px;
-    font-weight: 600;
-    font-family: var(--font-data);
+    color: rgba(235, 240, 250, 0.62);
+    font: 500 12px var(--font-ui);
 }
 
 .bottom-val {
-    color: var(--text-main);
-    font-size: 13px;
-    font-weight: 600;
-    font-family: var(--font-data);
+    color: #fff;
+    font: 600 14px var(--font-ui);
+    font-variant-numeric: tabular-nums;
 }
 
 .bottom-sep {
     width: 1px;
-    height: 100%;
-    background: var(--panel-border);
+    height: 20px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.10);
 }
 
 .stat-card {
@@ -625,21 +618,26 @@
 
 /* Bottom Detail Popup */
 .bottom-detail-popup {
-    display: none;
+    display: block;
     position: absolute;
-    bottom: 46px;
+    bottom: 64px;
     left: 0;
     width: 440px;
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    border-radius: var(--radius-bar);
     padding: 12px 16px;
     z-index: 50;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     max-height: 240px;
     overflow-y: auto;
     scrollbar-gutter: stable;
     font-family: var(--font-body);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 var(--rise);
+    pointer-events: none;
+    transition: opacity var(--dur-exit) var(--ease-exit), translate var(--dur-exit) var(--ease-exit), visibility 0s linear var(--dur-exit);
 }
 
 .bottom-detail-popup::-webkit-scrollbar {
@@ -657,21 +655,13 @@
 }
 
 .bottom-detail-popup.visible {
-    display: block;
-    animation: slideUpPanel 0.15s ease-out;
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+    transition: opacity var(--dur-enter) var(--ease-spring), translate var(--dur-enter) var(--ease-spring), visibility 0s;
 }
 
-@keyframes slideUpPanel {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
 
 .detail-header {
     display: flex;
@@ -956,23 +946,23 @@
 }
 
 .ws-led.connected {
-    background: var(--accent-green);
+    background: #3ecf8e;
 }
 
 .ws-led.disconnected {
-    background: var(--accent-red);
+    background: #7d8796;
 }
 
 .ws-led.connecting {
-    background: var(--accent-amber);
+    background: var(--sev-caution);
 }
 
 .ws-led.connected.latency-warn {
-    background: var(--accent-amber);
+    background: var(--sev-caution);
 }
 
 .ws-led.connected.latency-bad {
-    background: var(--accent-red);
+    background: var(--sev-caution);
 }
 
 #headerLatency.latency-warn {
@@ -1037,25 +1027,6 @@
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-@keyframes riskCountPulse {
-    0% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.3);
-        color: #fff;
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-.risk-area-tag b.updated {
-    animation: riskCountPulse 0.4s ease;
 }
 
 /* Mini bar in stat card */
@@ -1138,6 +1109,8 @@
     transform: translateX(100%);
     transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
+    padding: 70px 0 0 80px;
+    box-sizing: border-box;
 }
 
 #dedicatedScreen.active {
@@ -1555,11 +1528,12 @@
     width: 300px;
     min-height: 168px;
     padding: 26px 28px;
-    background: rgba(9, 13, 20, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    backdrop-filter: blur(3px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    background: var(--glass-panel-bg);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .screen-empty-card > i {
@@ -1686,10 +1660,10 @@
 }
 
 .screen-empty-title {
-    font-family: var(--font-tactical, 'Rajdhani'), sans-serif;
+    font-family: var(--font-ui);
     font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 1px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
     margin-bottom: 6px;
     color: #ffffff;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
@@ -1701,6 +1675,7 @@
     color: #d4dcea;
     line-height: 1.65;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    font-family: var(--font-ui);
 }
 
 /* 사고 mode entry hint — centered over the 2D map */
@@ -2359,81 +2334,112 @@ body {
 
 /* Top Navigation Header */
 .header-bar {
-    flex-shrink: 0;
-    background: var(--bg-color);
-    position: relative;
-    /* Visible frame hairline — SAME value on header-bottom / rail-right / footer-top
-       so the three chrome edges read as one VS Code-style frame. */
-    border-bottom: 1px solid rgba(130, 165, 215, 0.18);
-}
-
-.header-accent-line {
-    height: 2px;
-    background: var(--accent-line);
+    /* 뜬 상단 바 */
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 46px;
+    z-index: 1050;
+    border-radius: var(--radius-bar);
+    background: var(--glass-chrome-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
 }
 
 .header-inner {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 16px;
+    gap: 16px;
+    height: 100%;
+    padding: 0 14px;
 }
 
+/* 브랜드: M 마크(둥근 사각) + 워드마크 — 기존 M 은 살리고 Orbitron·원형·부제만 걷어냄 */
 .header-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    cursor: pointer;
+    color: var(--text-main);
+    font: 600 14px/1 'Pretendard Variable', sans-serif;
+    letter-spacing: -0.015em;
 }
 
-.brand-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+.brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(145deg, #5b8cff, #2a5bd7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    display: grid;
+    place-items: center;
     color: #fff;
-    font-size: 15px;
-    font-weight: 900;
-    font-family: 'Orbitron', sans-serif;  /* header lockup kept on its original faces — intentional exception to the display token */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    font: 700 13px/1 'Pretendard Variable', sans-serif;
+    letter-spacing: 0;
 }
 
-.brand-name {
-    color: var(--text-main);   /* wordmark neutral; the M mark keeps the single brand-blue accent */
-    font-size: 22px;
-    font-weight: 700;
-    font-family: var(--font-brand);
-    letter-spacing: 1.5px;
-}
-
-.brand-sub {
-    color: var(--text-sub);
-    font-size: 12px;
-    font-weight: 300;
-    letter-spacing: 0.3px;
-    font-family: var(--font-body);
-}
-
-.header-stats {
+/* 통계 알약 — 숫자만 제자리에서 바뀐다 */
+.tb-pills {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
-.header-chip {
-    background: var(--panel-bg);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    padding: 4px 10px;
+.tb-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(235, 240, 250, 0.62);
+    font: 500 12px 'Pretendard Variable', sans-serif;
+}
+
+.tb-pill b {
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tb-pill[hidden] { display: none; }
+
+/* 상태 알약 — 재연결·이력·스냅샷·AI 꺼짐 (TopBar.status) */
+.tb-status-box {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-family: var(--font-data);
-    font-size: 10px;
-    color: var(--text-sub);
+    min-width: 0;
+}
+
+.tb-status {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font: 500 12px 'Pretendard Variable', sans-serif;
+    white-space: nowrap;
+}
+
+.tb-status.tone-info    { color: rgba(235, 240, 250, 0.78); background: rgba(255, 255, 255, 0.07); }
+.tb-status.tone-caution { color: #f3dcae; background: rgba(217, 164, 65, 0.22); }
+.tb-status.tone-danger  { color: #ffd5d5; background: rgba(239, 68, 68, 0.26); }
+
+.header-stats {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(235, 240, 250, 0.7);
+    font: 500 12px 'Pretendard Variable', sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.tb-latency {
+    color: rgba(235, 240, 250, 0.45);
+    font-size: 11px;
 }
 
 /* Connection Status LED */
@@ -2688,28 +2694,6 @@ body {
     overflow-y: auto;
 }
 
-/* Feed: continuous vertical ticker */
-.feed-ticker-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    animation: feedTicker var(--feed-ticker-duration, 40s) linear infinite;
-}
-
-.feed-list.scrolling .feed-ticker-wrap {
-    animation: none;
-    transform: none;
-}
-
-@keyframes feedTicker {
-    from {
-        transform: translateY(0);
-    }
-
-    to {
-        transform: translateY(-50%);
-    }
-}
 
 /* Collision: horizontal scrollable with auto-advance */
 
@@ -2729,25 +2713,26 @@ body {
 }
 
 .feed-card {
-    background: transparent;
-    border-left: 3px solid var(--text-muted);
-    padding: 5px 11px 5px 11px;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 0;
+    padding: 9px 12px;
     margin-bottom: 1px;
-    border-radius: 0;
-    transition: background 0.15s, border-color 0.15s;
+    border-radius: var(--radius-row);
+    transition: background var(--dur-micro), transform var(--dur-press);
     cursor: pointer;
     position: relative;
+    margin: 0 10px 6px;
 }
 
 /* New feed card highlight flash */
 .feed-card.feed-new {
-    animation: feedCardEnter 0.5s ease both;
+    animation: feedCardEnter var(--dur-enter) var(--ease-spring) both;
 }
 
 @keyframes feedCardEnter {
     0% {
         opacity: 0;
-        transform: translateX(-8px);
+        transform: translateY(var(--rise));
     }
 
     100% {
@@ -2757,7 +2742,7 @@ body {
 }
 
 .feed-card:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.08);
     /* keep the type's edge colour on hover — only tint the background */
 }
 
@@ -2772,22 +2757,21 @@ body {
 .feed-meta {
     display: flex;
     justify-content: space-between;
-    font-family: var(--font-data);
-    font-size: 0.625rem;
+    font-family: var(--font-ui);
+    font-size: 11px;
     color: var(--text-sub);
     margin-bottom: 2px;
 }
 
 .feed-card .feed-alert-type {
-    font-size: 0.625rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
     color: var(--text-sub);   /* label stays calm; the icon + left bar carry the colour */
 }
 
 .feed-card .feed-time {
-    font-size: 0.625rem;
+    font-size: 11px;
     color: var(--text-sub);
     opacity: 0.7;
 }
@@ -2796,7 +2780,7 @@ body {
    class-title font rule — both are !important, so specificity decides. */
 .feed-card .feed-title {
     font-family: var(--font-body) !important;
-    font-size: 0.78rem;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.25;
     margin: 2px 0 1px;
@@ -2826,205 +2810,177 @@ body {
     letter-spacing: 0.3px;
 }
 
-/* ══ Loading — AIS Acquisition Scope (restrained) ══
-   The loader IS the instrument: a radar PPI quietly sweeping for vessels before
-   the live globe takes over. Blue beam (not radar-green) keeps it in the
-   admiralty palette. One slow sweep — no blinking contacts, no scan bar — so it
-   reads as calm acquisition. --loader-accent flips red on .is-error. */
-#loading {
-    /* Bright azure — on-brand blue family (matches map markers), but luminous
-       enough to read as a radar sweep on the near-black scope (pure --primary
-       navy would go muddy on this dark a background). */
-    --loader-accent: var(--primary);  /* unified with the single brand admiralty blue */
+/* ══ 첫 실행 장면 (intro.js, spec §4) ══
+   배경은 실제 글로브. 지구 아래 워드마크 + 상태 한 줄만, 착지하면 사라진다. */
+#loading.intro-mark {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    z-index: 9999;
-    transform: translate(-50%, -50%);
-    padding: 22px 28px 20px;
-    display: flex;
-    flex-direction: column;
+    left: 0;
+    right: 0;
+    bottom: 9vh;
+    z-index: 2000;
+    text-align: center;
+    pointer-events: none;
+    color: #fff;
+    transition: opacity 260ms ease, translate var(--dur-exit) var(--ease-exit);
+}
+#loading.intro-mark.gone {
+    opacity: 0;
+    translate: 0 10px;
+}
+.intro-word {
+    font: 600 22px/1.2 var(--font-ui);
+    letter-spacing: -0.02em;
+}
+.intro-status {
+    margin-top: 8px;
+    display: inline-flex;
     align-items: center;
-    gap: 16px;
-    /* Flat panel — the scope is the only thing that glows (was a double glow +
-       layered gradients that read as "trying too hard"). */
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    animation: ld-enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    gap: 8px;
+    font: 500 13px var(--font-ui);
+    color: rgba(235, 240, 250, 0.62);
 }
-
-@keyframes ld-enter {
-    from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
-    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-
-/* ── Radar scope ── */
-.ld-scope {
-    position: relative;
-    width: 104px;
-    height: 104px;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 50% 50%, rgba(47, 111, 237, 0.08), transparent 62%),
-        var(--ocean-depth);
-    box-shadow: inset 0 0 0 1px var(--panel-border), inset 0 0 28px rgba(0, 0, 0, 0.6);
-    overflow: hidden;
-}
-
-.ld-ring {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border: 1px solid var(--depth-contour);
-    border-radius: 50%;
-}
-.ld-ring-1 { width: 33%;  height: 33%; }
-.ld-ring-2 { width: 64%;  height: 64%; }
-.ld-ring-3 { width: 95%;  height: 95%; border-color: var(--panel-border); }
-
-.ld-cross {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    background: var(--depth-contour);
-}
-.ld-cross-v { width: 1px;  height: 95%; transform: translate(-50%, -50%); }
-.ld-cross-h { width: 95%;  height: 1px; transform: translate(-50%, -50%); }
-
-/* Rotating sweep — conic phosphor trail trailing the leading beam edge */
-.ld-sweep {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(
-        from 0deg,
-        transparent 0deg,
-        transparent 290deg,
-        color-mix(in srgb, var(--loader-accent) 22%, transparent) 336deg,
-        color-mix(in srgb, var(--loader-accent) 55%, transparent) 356deg,
-        var(--loader-accent) 360deg
-    );
-    -webkit-mask: radial-gradient(circle at 50% 50%, transparent 5%, #000 6%);
-    mask: radial-gradient(circle at 50% 50%, transparent 5%, #000 6%);
-    animation: ld-sweep 4s linear 3;
-}
-@keyframes ld-sweep { to { transform: rotate(360deg); } }
-
-.ld-core {
-    position: absolute;
-    top: 50%;
-    left: 50%;
+.intro-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--loader-accent);
-    box-shadow: 0 0 10px var(--loader-accent);
+    background: rgba(235, 240, 250, 0.62);
 }
+#loading.is-error .intro-status,
+#loading.is-error .intro-dot { color: #ffd5d5; background-color: transparent; }
+#loading.is-error .intro-dot { background: var(--sev-danger); }
 
-/* ── Readout ── */
-.ld-readout {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-    text-align: center;
-}
-.ld-eyebrow {
-    font-family: var(--font-display);  /* a label, not a numeric readout — display, not data/mono */
-    font-size: 0.66rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--loader-accent);
-}
-
-#loading #loading-text {
-    font-family: var(--font-body);
-    font-size: 0.88rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    color: var(--text-sub);
-}
-
-/* ── Error state — scope goes red and stops sweeping ── */
-#loading.is-error {
-    --loader-accent: var(--sev-danger);
-    border-color: var(--sev-danger-glow);
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55), 0 0 40px var(--sev-danger-glow);
-}
-#loading.is-error .ld-sweep { animation-play-state: paused; }
-
-@media (prefers-reduced-motion: reduce) {
-    #loading { animation: none; }
-    .ld-sweep { animation: none; opacity: 0.5; }
-}
-
-/* ── Minimal variant — a single sonar-ping ripple. One quiet, modern motion;
-   still themed (AIS/sonar transponder) rather than a generic spinner. ── */
-#loading.ld-minimal {
-    padding: 24px 30px 20px;
-    gap: 13px;
-}
-
-.ld-ping {
-    position: relative;
-    width: 60px;
-    height: 60px;
-    display: grid;
-    place-items: center;
-}
-
-.ld-ping-core {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--loader-accent);
-    box-shadow: 0 0 10px var(--loader-accent);
-}
-
-.ld-ping-wave {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: 1.5px solid var(--loader-accent);
+/* 첫 장면 동안 크롬은 숨고, 착지하면 상단 바 → 레일 → 지도 컨트롤 → 하단 순서로 올라온다.
+   intro-reveal 은 올라오는 동안만 붙는다 — 각 요소의 평소 transition 과 섞이지 않게. */
+body.intro .header-bar,
+body.intro #leftSidebar,
+body.intro #mapTopBar,
+body.intro #mapModeToggle,
+body.intro #layerChips,
+body.intro #mapNavControls,
+body.intro #bottomBar,
+body.intro .chat-bubble,
+body.intro .map-attrib {
     opacity: 0;
-    animation: ld-ping 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) 3;
+    translate: 0 var(--rise);
+    pointer-events: none;
 }
-.ld-ping-wave:nth-child(2) { animation-delay: 1.2s; }
+body.intro-reveal .header-bar,
+body.intro-reveal #leftSidebar,
+body.intro-reveal #mapTopBar,
+body.intro-reveal #mapModeToggle,
+body.intro-reveal #layerChips,
+body.intro-reveal #mapNavControls,
+body.intro-reveal #bottomBar,
+body.intro-reveal .chat-bubble,
+body.intro-reveal .map-attrib {
+    transition: opacity var(--dur-enter) var(--ease-spring), translate var(--dur-enter) var(--ease-spring);
+}
+body.intro-reveal #leftSidebar { transition-delay: calc(var(--stagger) * 1); }
+body.intro-reveal #mapTopBar,
+body.intro-reveal #mapModeToggle,
+body.intro-reveal #layerChips,
+body.intro-reveal #mapNavControls { transition-delay: calc(var(--stagger) * 2); }
+body.intro-reveal #bottomBar,
+body.intro-reveal .chat-bubble,
+body.intro-reveal .map-attrib { transition-delay: calc(var(--stagger) * 3); }
 
-@keyframes ld-ping {
-    0%   { transform: scale(0.18); opacity: 0; }
-    15%  { opacity: 0.7; }
-    100% { transform: scale(1); opacity: 0; }
+/* 라이브 화면 글자 — 기존 글꼴 토큰을 이 영역 안에서만 Pretendard 로 바꾼다.
+   다른 화면(전용 화면·횡요각 캔버스)은 그대로 — 그 화면 개편 때 같은 규칙을 적용한다. */
+.header-bar, #leftSidebar, #mapArea, #rightPanel, #bottomBar,
+.bottom-detail-popup, .chat-panel, .chat-bubble, .map-toast,
+.drag-panel, #sentinelMenu, .route-viewer-wrap, .hazard-legend-panel, .hazard-entry-hint {
+    --font-display: var(--font-ui);
+    --font-body: var(--font-ui);
+    --font-data: var(--font-ui);
+    --font-brand: var(--font-ui);
+    --font-tactical: var(--font-ui);   /* :root 에서 Rajdhani 로 풀린 별칭 — 버튼·*-title 전역 !important 규칙이 쓴다 */
+    font-variant-numeric: tabular-nums;
+}
+:is(.header-bar, #leftSidebar, #mapArea, #rightPanel, #bottomBar, .bottom-detail-popup, .chat-panel, .drag-panel, #sentinelMenu, .route-viewer-wrap, .hazard-legend-panel, .hazard-entry-hint) * {
+    text-transform: none !important;
+}
+/* 전역 버튼 규칙(Rajdhani 용 넓은 자간·700)을 라이브 화면에선 되돌린다 */
+:is(.header-bar, #leftSidebar, #mapArea, #rightPanel, #bottomBar, .bottom-detail-popup, .chat-panel, .drag-panel, #sentinelMenu, .route-viewer-wrap, .hazard-legend-panel, .hazard-entry-hint) :is(button, .btn, [class*="-btn"]) {
+    letter-spacing: 0;
+    font-weight: 600;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .ld-ping-wave { animation: none; opacity: 0.22; }
-    .ld-ping-wave:nth-child(2) { transform: scale(0.55); }
+/* 지도 오른쪽 클릭 메뉴 (위성 영상 검색) — 일시적인 판: 불투명 유리색 */
+.map-context-menu {
+    position: fixed;
+    z-index: 9999;
+    min-width: 200px;
+    padding: 6px;
+    border-radius: var(--radius-bar);
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    font-family: var(--font-ui);
 }
-
-/* Horizontal/compact variant — ping on the left, readout on the right (toast
-   card style). Add/remove the .ld-row class to flip between this and vertical. */
-#loading.ld-row {
-    flex-direction: row;
+.map-context-item {
+    display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 16px 22px;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background var(--dur-micro), transform var(--dur-press);
 }
-#loading.ld-row .ld-ping {
-    width: 44px;
-    height: 44px;
+.map-context-item:hover { background: rgba(255, 255, 255, 0.08); }
+.map-context-item:active { transform: scale(var(--press-scale)); }
+.map-context-sub {
+    padding: 2px 10px 6px;
+    color: rgba(235, 240, 250, 0.55);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
 }
-#loading.ld-row .ld-readout {
-    align-items: flex-start;
-    text-align: left;
-    gap: 5px;
+
+/* 지도 위 짧은 알림 (proximity.js) — 중립 유리, 성공 여부는 아이콘이 말한다 */
+.map-toast {
+    position: absolute;
+    top: 70px;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1060;
+    max-width: 360px;
+    padding: 8px 14px;
+    border-radius: var(--radius-bar);
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    color: #fff;
+    font: 500 12px/1.4 var(--font-ui);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-enter) var(--ease-spring);
+}
+.map-toast.show { opacity: 1; }
+.map-toast small { display: block; color: rgba(235, 240, 250, 0.7); font-weight: 400; }
+
+/* 지도 위 컨트롤(3D/2D·레이어·줌·사고 HUD)이 쓰는 --map-glass-* 를 라이브 지도 안에서만 유리값으로.
+   전역 값은 그대로 — 횡요각 뷰어 등 다른 화면이 같은 토큰을 쓴다 (spec §2). */
+#mapArea {
+    --map-glass-bg: var(--glass-chrome-bg);
+    --map-glass-border: rgba(255, 255, 255, .10);
+    --map-glass-shadow: var(--glass-shadow), var(--glass-highlight);
+}
+
+/* 검색은 라이브 지도용 — 전용 화면(항로·횡요각)에선 숨긴다 */
+body.dedicated-open #mapSearchWrap { display: none; }
+
+/* 지도 출처 — Cesium 크레딧을 숨기는 대신 */
+.map-attrib {
+    position: absolute;
+    right: 64px;
+    bottom: 16px;
+    z-index: 90;
+    font: 400 11px var(--font-ui);
+    color: rgba(235, 240, 250, 0.6);
+    pointer-events: none;
+    white-space: nowrap;
 }
 
 /* Cesium UI Overrides */
@@ -3324,32 +3280,31 @@ body {
 }
 
 .color-cargo {
-    background-color: #10b981;
+    background-color: #7cc49c;
 }
 
 .color-tanker {
-    background-color: #f97316;
+    background-color: #b496e6;
 }
 
 .color-passenger {
-    background-color: #0ea5e9;
-    /* Sky blue */
+    background-color: #6fb7ef;
 }
 
 .color-fishing {
-    background-color: #eab308;
+    background-color: #5ccfc6;
 }
 
 .color-military {
-    background-color: #002878;
+    background-color: #c3cde0;
 }
 
 .color-tug {
-    background-color: #6989E0;
+    background-color: #9ca8ff;
 }
 
 .color-other {
-    background-color: #6b7280;
+    background-color: #7d8796;
 }
 
 /* Legend swatches — category colors moved out of inline styles (values match the
@@ -3358,26 +3313,26 @@ body {
 .color-wave          { background-color: #06b6d4; }
 .color-wind          { background-color: #22d3ee; }
 .color-sat           { background-color: #2f6fed; }
-.color-sat-sar       { background-color: #f97316; }
+.color-sat-sar       { background-color: #67e8f9; }
 .color-sat-optical   { background-color: #94a3b8; }
-.color-sat-sigint    { background-color: #eab308; }
-.color-sat-recon     { background-color: #fde047; }
-.color-sat-nav       { background-color: #10b981; }
-.color-sat-ew        { background-color: #2f6fed; }
-.color-sat-station   { background-color: #002878; }
+.color-sat-sigint    { background-color: #93c5fd; }
+.color-sat-recon     { background-color: #c4b5fd; }
+.color-sat-nav       { background-color: #86efac; }
+.color-sat-ew        { background-color: #818cf8; }
+.color-sat-station   { background-color: #e2e8f0; }
 .color-ac-civilian   { background-color: #8b5cf6; }
-.color-ac-military   { background-color: #ef4444; }
-.color-ac-helicopter { background-color: #f59e0b; }
+.color-ac-military   { background-color: #e2e8f0; }
+.color-ac-helicopter { background-color: #67e8f9; }
 .color-ac-other      { background-color: #9ca3af; }
-.color-sigint-ais    { background-color: #eab308; }
-.color-sigint-rf     { background-color: #f97316; }
-.color-sigint-dark   { background-color: #ef4444; }
+.color-sigint-ais    { background-color: #93c5fd; }
+.color-sigint-rf     { background-color: #a5b4fc; }
+.color-sigint-dark   { background-color: #cbd5e1; }
 .color-news-maritime { background-color: #4d9bff; }
-.color-news-security { background-color: #ef4444; }
+.color-news-security { background-color: #c4b5fd; }
 .color-news-trade    { background-color: #10b981; }
 .color-base-naval    { background-color: #002878; }
 .color-base-port     { background-color: #10b981; }
-.color-base-choke    { background-color: #f97316; }
+.color-base-choke    { background-color: #67e8f9; }
 
 
 /* Nearby Vessels proximity list */
@@ -3531,32 +3486,37 @@ body {
 
 .collision-tabs {
     display: flex;
-    gap: 6px;
+    gap: 2px;
     margin-bottom: 10px;
+    padding: 3px;
+    margin: 0 12px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
 }
 
 /* Underline tabs — no fill; the active tab carries a primary underline that
    sits on the row's bottom border. Lighter than filled pills, lets the busier
    filled elements below (chips, cards) hold the visual weight. */
 .collision-tab-btn {
-    flex: 0 0 auto;
+    flex: 1 1 0;
     background: none;
     border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    color: var(--text-dim);
-    padding: 9px 2px;
-    border-radius: 0;
+    border-bottom: 0;
+    margin-bottom: 0;
+    color: rgba(235, 240, 250, 0.6);
+    padding: 6px 0;
+    border-radius: 8px;
     cursor: pointer;
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    transition: color 0.18s ease, border-color 0.18s ease;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    transition: background var(--dur-micro), color var(--dur-micro);
     white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 6px;
+    justify-content: center;
 }
 
 .collision-tab-btn i {
@@ -3565,12 +3525,13 @@ body {
 }
 
 .collision-tab-btn:hover {
-    color: var(--text-sub);
+    color: #fff;
 }
 
 .collision-tab-btn.active {
-    color: var(--text-main);
-    border-bottom-color: var(--primary);
+    color: #fff;
+    border-bottom-color: transparent;
+    background: rgba(255, 255, 255, 0.12);
 }
 
 .collision-tab-btn.active i {
@@ -3626,27 +3587,30 @@ body {
     border-radius: 2px;
 }
 
-/* ── Contact card — severity rides a left edge bar so the list scans by colour
-   down its left margin; the ship pair stacks over two lines. ── */
+/* ── 충돌 카드 — 둥근 카드, 위험도는 오른쪽 위 알약. 배 쌍은 두 줄로. ── */
 .collision-row {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 9px 12px 9px 13px;
+    padding: 10px 12px;
     cursor: pointer;
-    font-family: var(--font-body);
-    border-left: 3px solid var(--row-sev, var(--text-dim));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    transition: background 0.15s ease;
+    font-family: var(--font-ui);
+    border-left: 0;
+    border-bottom: 0;
+    transition: background var(--dur-micro), transform var(--dur-press);
+    margin: 0 10px 6px;
+    border-radius: var(--radius-row);
+    background: rgba(255, 255, 255, 0.04);
 }
 
 .collision-row:hover {
-    background: color-mix(in srgb, var(--row-sev, #fff) 9%, transparent);
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .collision-row.selected {
-    background: color-mix(in srgb, var(--row-sev, #fff) 15%, transparent);
+    background: var(--select-bg);
+    box-shadow: var(--select-ring);
 }
 
 .cr-row1, .cr-row2 {
@@ -3657,7 +3621,7 @@ body {
 }
 
 .cr-ship-a {
-    font-size: 0.82rem;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-main);
     overflow: hidden;
@@ -3666,8 +3630,8 @@ body {
 }
 
 .cr-ship-b {
-    font-size: 0.76rem;
-    color: var(--text-sub);
+    font-size: 12px;
+    color: rgba(235, 240, 250, 0.62);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3681,18 +3645,18 @@ body {
 
 .cr-sev {
     flex-shrink: 0;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--text-sub);
-    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    font: 650 11px var(--font-ui);
+    color: color-mix(in srgb, var(--sev, #7d8796) 35%, #fff);
+    background: color-mix(in srgb, var(--sev, #7d8796) 27%, transparent);
 }
 
 .cr-area {
     flex-shrink: 0;
-    font-size: 0.68rem;
-    color: var(--text-sub);
-    letter-spacing: 0.03em;
+    font-size: 11px;
+    color: rgba(235, 240, 250, 0.55);
+    letter-spacing: 0;
 }
 
 /* Table header no longer applies to the card layout */
@@ -3733,11 +3697,11 @@ body {
 .ml-risk-summary {
     display: flex;
     gap: 5px;
-    padding: 7px 10px;
+    padding: 0 12px 10px;
     margin: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 0;
     flex-shrink: 0;
-    background: rgba(0, 0, 0, 0.15);
+    background: transparent;
 }
 
 .risk-stat {
@@ -3747,9 +3711,9 @@ body {
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 6px 5px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.03);
+    padding: 6px 8px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid transparent;
     cursor: pointer;
     white-space: nowrap;
@@ -3776,19 +3740,19 @@ body {
 }
 
 .risk-stat-count {
-    font-size: 0.85rem;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 650;
     color: var(--text-main);
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     font-variant-numeric: tabular-nums;
     line-height: 1;
 }
 
 .risk-stat-label {
-    font-size: 0.62rem;
+    font-size: 11px;
     color: var(--text-sub);
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
 }
 
 .risk-stat.active .risk-stat-label {
@@ -3877,8 +3841,8 @@ body {
 /* Map Navigation Controls */
 #mapNavControls {
     position: absolute;
-    bottom: 20px;
-    right: 20px;
+    bottom: 12px;
+    right: 12px;
     z-index: 100;
 }
 
@@ -3932,11 +3896,10 @@ body {
 .drag-panel {
     display: flex;
     position: fixed;
-    background: var(--panel-gradient);
-    backdrop-filter: blur(6px);
-    border: 1px solid rgba(47, 111, 237, 0.12);
-    border-radius: 12px;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5), 0 0 24px var(--glow-blue);
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     flex-direction: column;
     overflow: hidden;
     /* slide-in animation */
@@ -3947,14 +3910,7 @@ body {
 }
 
 .drag-panel::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: var(--highlight-line);
-    z-index: 1;
+    display: none;
 }
 
 .drag-panel.visible {
@@ -3965,21 +3921,22 @@ body {
 
 .drag-panel-header {
     padding: 12px 16px;
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     cursor: grab;
     user-select: none;
     flex-shrink: 0;
+    background: transparent;
 }
 
 .drag-panel-header .title {
-    color: var(--text-main);
-    font-family: var(--font-body);
-    font-size: 0.82rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3994,6 +3951,12 @@ body {
     transition: color 0.2s;
     flex-shrink: 0;
     margin-left: 8px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--radius-full);
+    display: grid;
+    place-items: center;
 }
 
 .drag-panel-header .close-btn:hover {
@@ -4030,16 +3993,20 @@ body {
 }
 
 .drag-panel-body th {
-    color: var(--text-dim);
+    color: rgba(235, 240, 250, 0.6);
     text-align: left;
     padding-right: 12px;
     white-space: nowrap;
     font-weight: 400;
+    font-family: var(--font-ui);
+    letter-spacing: 0;
 }
 
 .drag-panel-body td {
     color: var(--text-main);
     text-align: right;
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Time Control Bar — removed from UI, CSS kept minimal for JS references */
@@ -4049,67 +4016,6 @@ body {
 
 #tcb-time-display {
     display: none;
-}
-
-/* ── Vision Mode Filter Buttons ─────────────────── */
-.vision-mode-group {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
-    padding: 4px;
-}
-
-.vmode-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-dim);
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-    font-family: var(--font-data);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.vmode-btn:hover {
-    background: var(--btn-surface-hover);
-    color: var(--text-main);
-}
-
-.vmode-btn.active[data-mode="normal"] {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.12);
-}
-
-.vmode-btn.active[data-mode="nv"] {
-    background: rgba(0, 255, 80, 0.12);
-    border-color: rgba(0, 255, 80, 0.25);
-    color: #00ff50;
-    box-shadow: 0 0 12px rgba(0, 255, 80, 0.2);
-}
-
-.vmode-btn.active[data-mode="flir"] {
-    background: rgba(255, 120, 0, 0.12);
-    border-color: rgba(255, 120, 0, 0.25);
-    color: #ff7800;
-    box-shadow: 0 0 12px rgba(255, 120, 0, 0.2);
-}
-
-.vmode-btn.active[data-mode="crt"] {
-    background: rgba(47, 111, 237, 0.15);
-    border-color: rgba(47, 111, 237, 0.3);
-    color: var(--primary);
-    box-shadow: none;
 }
 
 #leafletContainer {
@@ -4176,22 +4082,10 @@ body {
     filter: brightness(1) contrast(1.05) saturate(0.75);
 }
 
-#leafletContainer.vision-nv {
-    filter: saturate(0.3) brightness(0.7) sepia(1) hue-rotate(80deg) brightness(1.3);
-}
-
-#leafletContainer.vision-flir {
-    filter: saturate(0) brightness(0.8) contrast(1.5);
-}
-
-#leafletContainer.vision-crt {
-    filter: saturate(0.5) brightness(0.9) contrast(1.2) sepia(0.3) hue-rotate(150deg);
-}
-
 #mapTopBar {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: 70px;
+    left: 80px;
     right: 12px;
     z-index: 100;
     display: flex;
@@ -4203,11 +4097,6 @@ body {
     pointer-events: auto;
 }
 
-#mapTopBar #mapSearchWrap {
-    order: -1;
-    margin-left: 20px;
-    margin-right: auto;
-}
 
 #mapTopBar #regionTabs {
     position: static;
@@ -4235,8 +4124,8 @@ body {
    top bar). Zoom controls sit bottom-right, so no overlap. */
 #layerChips {
     position: absolute;
-    top: 56px;     /* directly below the 2D/3D toggle (12 + 36 + 8 gap) */
-    right: 32px;   /* same right edge as the 2D/3D toggle → clean aligned column */
+    top: 114px;
+    right: 12px;
     z-index: 100;
     display: flex;
     flex-direction: column;
@@ -4244,11 +4133,13 @@ body {
     width: 134px;   /* match the 2D/3D toggle width for a clean aligned column */
     box-sizing: border-box;
     background: var(--map-glass-bg);
-    border: 1px solid var(--map-glass-border);
-    border-radius: 10px;
+    border: var(--glass-border);
+    border-radius: var(--radius-bar);
     padding: 5px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass-blur);
     box-shadow: var(--map-glass-shadow);
+    -webkit-backdrop-filter: var(--glass-blur);
+    transition: transform var(--dur-exit) var(--ease-exit);
 }
 
 /* Two hit-zones per chip: [ left = open panel ] | [ right = toggle ].
@@ -4424,23 +4315,31 @@ body {
 
 /* Layer filter dropdown */
 .layer-dropdown {
-    display: none;
+    display: block;
     position: absolute;
     top: 56px;
     right: 12px;
     z-index: 200;
     /* right & top are dynamically set by JS based on parent chip position */
-    background: rgba(15, 20, 30, 0.92);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(47, 111, 237, 0.15);
-    border-radius: 10px;
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    border-radius: var(--radius-bar);
     padding: 10px 12px;
     min-width: 200px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 var(--rise);
+    pointer-events: none;
+    transition: opacity var(--dur-exit) var(--ease-exit), translate var(--dur-exit) var(--ease-exit), visibility 0s linear var(--dur-exit);
 }
 
 .layer-dropdown.open {
-    display: block;
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+    transition: opacity var(--dur-enter) var(--ease-spring), translate var(--dur-enter) var(--ease-spring), visibility 0s;
 }
 
 .layer-dropdown-header {
@@ -4456,25 +4355,23 @@ body {
 /* ── Map Search ── */
 #mapSearchWrap {
     /* Shared map-control glass (see --map-glass-* tokens) */
-    background: var(--map-glass-bg);
-    border: 1px solid var(--map-glass-border);
-    box-shadow: var(--map-glass-shadow);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     padding: 0 12px;
     display: flex;
     align-items: center;
     gap: 8px;
-    backdrop-filter: blur(8px);
-    width: 280px;
-    height: 36px;
+    width: 300px;
+    height: 32px;
     box-sizing: border-box;
-    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    transition: border-color var(--dur-micro), background var(--dur-micro);
+    flex-shrink: 0;
 }
 
 #mapSearchWrap:focus-within {
-    border-color: rgba(47, 111, 237, 0.5);
-    box-shadow: 0 0 8px rgba(47, 111, 237, 0.15);
-    background: rgba(12, 18, 28, 0.94);
+    border-color: rgba(91, 140, 255, 0.5);
+    background: rgba(255, 255, 255, 0.09);
 }
 
 #mapSearchIcon {
@@ -4489,8 +4386,8 @@ body {
     border: none;
     outline: none;
     color: var(--text-main);
-    font-family: var(--font-body);
-    font-size: 0.75rem;
+    font-family: var(--font-ui);
+    font-size: 13px;
     width: 100%;
     padding: 0;
 }
@@ -4658,11 +4555,11 @@ body {
     transform: translateX(20px) translateY(-50%);
     font-family: var(--font-body);
     width: 260px;
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
     overflow: hidden;
-    box-shadow: var(--shadow-panel);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     backdrop-filter: blur(12px);
     z-index: 310;
     opacity: 0;
@@ -4862,8 +4759,8 @@ body {
 /* 3D/2D 토글 — 세그먼트 컨트롤 + 슬라이딩 인디케이터 (택일 컨트롤) */
 #mapModeToggle {
     position: absolute;
-    top: 12px;
-    right: 32px;
+    top: 70px;
+    right: 12px;
     z-index: 100;
     display: flex;
     gap: 0;
@@ -4873,11 +4770,13 @@ body {
     box-sizing: border-box;
     /* Shared map-control glass (see --map-glass-* tokens) */
     background: var(--map-glass-bg);
-    border: 1px solid var(--map-glass-border);
+    border: var(--glass-border);
     box-shadow: var(--map-glass-shadow);
-    border-radius: 10px;
+    border-radius: var(--radius-bar);
     padding: 3px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    transition: transform var(--dur-exit) var(--ease-exit);
 }
 
 /* 모니터 패널 트리거(충돌/피드) — same glass pill as #mapModeToggle, sitting just
@@ -4952,6 +4851,18 @@ body {
 .ship-tooltip-2d::before {
     border-top-color: var(--panel-border) !important;
 }
+
+/* 2D 위험 선박 이름 — 3D 라벨과 같은 어두운 반투명 알약 (risk-overlay.js) */
+.risk-name-2d {
+    background: rgba(16, 22, 34, 0.72) !important;
+    border: 0 !important;
+    color: #fff !important;
+    font: 600 11px 'Pretendard Variable', sans-serif;
+    padding: 2px 6px !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+.risk-name-2d::before { display: none; }
 
 .aircraft-icon-2d {
     background: transparent;
@@ -5191,32 +5102,6 @@ body {
     }
 }
 
-@keyframes countPulse {
-    0% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.15);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-@keyframes glowPulse {
-
-    0%,
-    100% {
-        box-shadow: 0 0 4px var(--glow-color, var(--secondary));
-    }
-
-    50% {
-        box-shadow: 0 0 12px var(--glow-color, var(--secondary));
-    }
-}
-
 /* Animated stat values */
 .stat-value,
 .risk-stat-count,
@@ -5225,32 +5110,13 @@ body {
     transition: color 0.3s ease;
 }
 
-.stat-value.updated {
-    animation: countPulse 0.4s ease;
-}
-
 .drag-panel {
     transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
-/* Feed card entrance */
-.feed-card {
-    animation: slideUp 0.3s ease backwards;
-    transition: all 0.2s ease;
-}
-
-/* Collision row entrance */
-.collision-row {
-    animation: fadeIn 0.2s ease both;
-}
-
 .collision-row:active {
     background: rgba(47, 111, 237, 0.1);
-}
-
-/* Risk stat glow on high values */
-.risk-stat.glow {
-    animation: glowPulse 2s ease-in-out 3;
+    transform: scale(var(--press-scale));
 }
 
 /* Smooth layer group expand/collapse */
@@ -5270,11 +5136,6 @@ body {
 .layer-group:not(.collapsed) .layer-group-body {
     max-height: 500px;
     opacity: 1;
-}
-
-/* Vision mode button transition */
-.vmode-btn {
-    transition: all 0.25s ease;
 }
 
 /* Map mode button transition */
@@ -5318,18 +5179,7 @@ body {
    (cubic-bezier(.34,1.56,..))였는데, 전역 피드에서는 이 숫자가 초 단위로 계속
    바뀌므로 화면 전체가 들썩였다. 크기는 건드리지 않고 색만 잠깐 올렸다 내린다 —
    "바뀌었다"는 정보는 그대로 전하면서 레이아웃을 흔들지 않는다. */
-.count-up {
-    display: inline-block;
-    animation: countTick 0.45s cubic-bezier(0.22, 1, 0.36, 1);  /* ease-out-quint */
-}
-
-@keyframes countTick {
-    0%   { color: var(--primary); }
-    100% { color: inherit; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .count-up { animation: none; }
 }
 
 /* ── Collision row selection state ── */
@@ -5396,7 +5246,7 @@ body {
 
 .route-mode-bar {
     position: absolute;
-    top: 12px;
+    top: 70px;
     left: 50%;
     transform: translateX(-50%) translateY(-40px);
     z-index: 101;
@@ -5648,13 +5498,16 @@ body {
 .route-overlay-panel {
     position: absolute;
     z-index: 100;
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
+    background: var(--glass-panel-bg);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
     pointer-events: auto;
     color: var(--text-main);
     font-family: var(--font-body);
     font-size: 13px;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
 }
 
 #route-search-panel {
@@ -5669,28 +5522,22 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 11px 14px;
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 0;
+    background: transparent;
 }
 
 .route-panel-title {
     display: inline-flex;
     align-items: center;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.5px;
-    color: var(--text-sub);
+    font-family: var(--font-ui);
+    font-weight: 650;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    color: #fff;
 }
 /* Shared navy marker — same as the other panel headers */
 .route-panel-title::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin-right: 9px;
-    border-radius: 1px;
-    background: var(--primary);
-    box-shadow: 0 0 6px var(--primary-glow);
-    flex-shrink: 0;
+    display: none;
 }
 
 .route-panel-toggle {
@@ -5854,14 +5701,15 @@ body {
     flex: 1;
     background: var(--btn-surface);
     border: 1px solid var(--btn-border);
-    border-radius: var(--radius-pill);
+    border-radius: 8px;
     padding: 7px 0;
     color: #c3d0de;
-    font-family: var(--font-tactical, 'Rajdhani'), sans-serif;
-    font-weight: 700;
+    font-family: var(--font-ui);
+    font-weight: 600;
     font-size: 13px;
     cursor: pointer;
     transition: var(--btn-transition);
+    letter-spacing: 0;
 }
 
 .route-size-btn:hover:not(.active) {
@@ -5893,13 +5741,14 @@ body {
 .route-input-row input {
     flex: 1;
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
     padding: 8px 10px;
     color: var(--text-main);
     font-size: 13px;
-    font-family: inherit;
+    font-family: var(--font-ui);
     outline: none;
+    min-width: 0;
 }
 
 .route-input-row input:focus {
@@ -6040,7 +5889,7 @@ body {
 .route-search-btn {
     background: var(--primary);
     border: 1px solid var(--primary);
-    border-radius: var(--radius-pill);
+    border-radius: 10px;
     padding: 8px;
     color: #fff;
     font-weight: 600;
@@ -6048,6 +5897,8 @@ body {
     cursor: pointer;
     text-align: center;
     transition: var(--btn-transition);
+    font-family: var(--font-ui);
+    letter-spacing: 0;
 }
 
 .route-search-btn:disabled {
@@ -6462,10 +6313,10 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     width: 100%;
     max-width: 100%;
     height: 140px;
-    border-radius: 6px;
+    border-radius: var(--radius-row);
     overflow: hidden;
-    background: transparent;
-    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.03);
+    border: 0;
     margin-top: 8px;
     cursor: grab;
     transition: border-color 0.2s, box-shadow 0.2s;
@@ -6606,8 +6457,8 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 /* ── Chat Floating Bubble ── */
 .chat-bubble {
     position: fixed;
-    bottom: 72px;
-    left: 60px;
+    bottom: 12px;
+    left: 12px;
     width: 48px;
     height: 48px;
     border-radius: 50%;
@@ -6636,32 +6487,36 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 /* ── Chat Panel ── */
 .chat-panel {
     position: fixed;
-    bottom: 72px;
-    left: 60px;
+    bottom: 68px;
+    left: 80px;
     width: 360px;
     height: 460px;
-    display: none;
+    display: flex;
     flex-direction: column;
     /* Navy panel glass — matches the rest of the app (was a neutral-grey
        --glass-* system that predated the Admiralty Navy redesign). */
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: var(--glass-panel-bg);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     z-index: 1100;
     overflow: hidden;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    animation: chatSlideUp 0.25s ease;
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 var(--rise);
+    pointer-events: none;
+    transition: opacity var(--dur-exit) var(--ease-exit), translate var(--dur-exit) var(--ease-exit), visibility 0s linear var(--dur-exit);
 }
 
-@keyframes chatSlideUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 
 .chat-panel.chat-panel-open {
-    display: flex;
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+    transition: opacity var(--dur-enter) var(--ease-spring), translate var(--dur-enter) var(--ease-spring), visibility 0s;
 }
 
 .chat-panel-header {
@@ -6670,29 +6525,23 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     justify-content: space-between;
     padding: 14px 16px;
     flex-shrink: 0;
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 0;
+    background: transparent;
 }
 
 .chat-panel-title {
     display: inline-flex;
     align-items: center;
-    font-family: var(--font-display);
-    font-size: 0.92rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: var(--text-sub);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: #fff;
 }
 
 /* Same primary marker the other panel headers use */
 .chat-panel-title::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin-right: 9px;
-    border-radius: 1px;
-    background: var(--primary);
-    box-shadow: 0 0 6px var(--primary-glow);
-    flex-shrink: 0;
+    display: none;
 }
 
 .chat-close-btn {
@@ -6803,10 +6652,10 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     background: var(--primary-muted);
     border: 1px solid var(--primary-glow);
     color: var(--text-main, #f4f4f5);
-    font-family: var(--font-body);
+    font-family: var(--font-ui);
     font-size: 0.7rem;
     padding: 6px 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-full);
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -6983,10 +6832,10 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     flex: 1;
     background: transparent;
     border: 1px solid var(--panel-border);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 8px 12px;
-    font-family: var(--font-body);
-    font-size: 0.75rem;
+    font-family: var(--font-ui);
+    font-size: 13px;
     color: var(--text-main, #f4f4f5);
     outline: none;
     transition: border-color 0.2s;
@@ -7007,7 +6856,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     background: var(--primary, #2f6fed);
     color: #fff;
     border: 1px solid var(--primary);
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -7050,17 +6899,17 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 /* ── HUD: real-time coordinate bar (bottom-right) ── */
 .hazard-hud {
     position: absolute;
-    bottom: 14px;
-    left: 14px;   /* moved off the bottom-right — was overlapping the zoom buttons */
+    bottom: 24px;
+    left: 72px;   /* 채팅 버튼(left 12, 48px) 오른쪽 — 겹치지 않게 */
     z-index: 600;
     display: flex;
     align-items: center;
     gap: 6px;
     padding: 4px 12px;
-    background: var(--map-glass-bg);
-    border: 1px solid var(--map-glass-border);
-    border-radius: 6px;
-    font-family: var(--font-data);
+    background: rgba(20, 26, 38, 0.85);
+    border: var(--glass-border);
+    border-radius: var(--radius-full);
+    font-family: var(--font-ui);
     font-size: 0.68rem;
     backdrop-filter: blur(8px);
     box-shadow: var(--map-glass-shadow);
@@ -7126,7 +6975,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 /* ── Hazard Legend Panel — dark glassmorphism ── */
 .hazard-legend-panel {
     position: absolute;
-    left: 16px;
+    left: 80px;
     bottom: 128px;          /* sit above the chat bubble (bottom:72 + 48px) */
     z-index: 500;
     display: none;
@@ -7153,15 +7002,16 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 }
 
 .hlp-card {
-    background: rgba(6, 14, 30, 0.88);
-    border: 1px solid rgba(47, 111, 237, 0.25);
-    border-radius: 10px;
+    background: var(--glass-panel-bg);
+    border: var(--glass-border);
+    border-radius: var(--radius-bar);
     padding: 14px 16px;
     /* Layered shadow so the dark card reads as elevated over the light chart */
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     color: #c8d8f0;
     pointer-events: auto;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 }
 
 /* Continuous risk scale — mirrors the hex color ramp (yellow→deep red) */
@@ -7186,12 +7036,12 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 }
 
 .hlp-title {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 1rem;
+    font-family: var(--font-ui);
+    font-weight: 650;
+    font-size: 15px;
     color: var(--secondary);
     margin-bottom: 10px;
-    letter-spacing: 0.1em;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
 }
 
@@ -7385,25 +7235,25 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 .map-area-select-btn {
     display: none;
     position: absolute;
-    top: 12px;
+    top: 70px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 500;
     /* Shared map-control glass (matches search / toggle / layers / zoom) */
-    background: var(--map-glass-bg);
-    border: 1px solid var(--map-glass-border);
+    background: var(--glass-chrome-bg);
+    border: var(--glass-border);
     color: var(--text-main);
     padding: 6px 14px;
-    border-radius: 10px;
+    border-radius: var(--radius-full);
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
-    font-family: var(--font-body);
+    font-family: var(--font-ui);
     align-items: center;
     gap: 6px;
     backdrop-filter: blur(8px);
-    box-shadow: var(--map-glass-shadow);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     white-space: nowrap;
 }
 
@@ -7457,10 +7307,10 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     z-index: 600;
     width: 320px;
     max-height: calc(100% - 120px);
-    background: var(--panel-bg-solid);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 3px 10px rgba(0,0,0,0.38), 0 0 14px rgba(47, 111, 237,0.07);
+    background: rgba(20, 26, 38, 0.92);
+    border: var(--glass-border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
     font-family: var(--font-body);
     color: var(--text-main);
     display: flex;
@@ -9291,32 +9141,35 @@ button, .btn, [class*="-btn"] {
    not a third settings category (해상·선박은 시나리오 '설정값', 실행은 '동작') */
 /* end detail modal + 실행 zone */
 
-/* ── AIS 피드 상태 바 ──
-   지도 영역 상단 풀폭 밴드(왼쪽 레일은 덮지 않음). fallback/down 일 때만 표시.
-   색은 앱 severity 램프 토큰 사용 — fallback=caution(muted gold), down=danger(red).
-   은은한 tint 배경 + 하단 헤어라인만 (좌측 엣지바 없음). */
-.feed-banner {
-    flex-shrink: 0;
+/* AIS 피드 끊김 표시는 상단 바 상태 알약(TopBar.status("feed"))이 맡는다 */
+
+/* 우측 패널이 열려 있는 동안 오른쪽 위 지도 컨트롤이 패널(340+12) 만큼 비켜난다 (줌은 패널 아래라 그대로) */
+body.panel-open #mapModeToggle,
+body.panel-open #layerChips {
+    transform: translateX(-352px);
+    transition: transform var(--dur-enter) var(--ease-spring);
+}
+
+/* AI 분석 꺼짐 — 하단 "위험" 숫자 옆 출처 표시, 충돌 패널 AI 탭 빈 상태 (spec §6.4) */
+.risk-src {
+    margin-left: 5px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(217, 164, 65, 0.22);
+    color: #f3dcae;
+    font: 600 10px 'Pretendard Variable', sans-serif;
+    vertical-align: 2px;
+}
+.collision-empty.ai-off {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 7px 14px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    font-family: var(--font-body);
-    /* default = caution (fallback) */
-    color: var(--sev-caution);
-    background: color-mix(in srgb, var(--sev-caution) 14%, var(--bg-color));
-    border-bottom: 1px solid color-mix(in srgb, var(--sev-caution) 45%, transparent);
+    flex-direction: column;
+    gap: 4px;
+    color: #f3dcae;
 }
-.feed-banner.feed-down {
-    color: var(--sev-danger);
-    background: color-mix(in srgb, var(--sev-danger) 14%, var(--bg-color));
-    border-bottom-color: color-mix(in srgb, var(--sev-danger) 45%, transparent);
+.collision-empty.ai-off span {
+    color: rgba(235, 240, 250, 0.6);
+    font-size: 12px;
 }
-.feed-banner[hidden] { display: none; }
 
 /* ── 라이브 끊김(fallback/down) 시 라이브 전용 도구 비활성 표시 ──
    #app-layout.feed-degraded 가 토글되면: 충돌/피드 패널에 '일시중지' notice 노출,
@@ -9362,7 +9215,7 @@ button, .btn, [class*="-btn"] {
 .rv-layout-b .rv-tb-back,
 .rv-layout-b .rv-cam-btn,
 .rv-layout-b .rv-action-btn,
-.map-mode-btn, .map-area-select-btn, .map-nav-btn, .vmode-btn,
+.map-mode-btn, .map-area-select-btn, .map-nav-btn,
 .route-swap-btn, .route-search-btn, .route-size-btn, .route-reset-btn,
 .route-rate-btn, .route-click-btn, .route-play-btn, .preset-btn,
 .chat-send-btn, .chat-suggestion-btn,
@@ -9373,12 +9226,12 @@ button, .btn, [class*="-btn"] {
 .rv-layout-b .rv-tb-back:active,
 .rv-layout-b .rv-cam-btn:active,
 .rv-layout-b .rv-action-btn:active,
-.map-mode-btn:active, .map-area-select-btn:active, .map-nav-btn:active, .vmode-btn:active,
+.map-mode-btn:active, .map-area-select-btn:active, .map-nav-btn:active,
 .route-swap-btn:active, .route-search-btn:active, .route-size-btn:active, .route-reset-btn:active,
 .route-rate-btn:active, .route-click-btn:active, .route-play-btn:active, .preset-btn:active,
 .chat-send-btn:active, .chat-suggestion-btn:active,
 .leaflet-control-custom:active, .leaflet-control-zoom-in:active, .leaflet-control-zoom-out:active {
-    transform: translateY(0.5px);
+    transform: scale(var(--press-scale));
     box-shadow: var(--press-shadow);
 }
 
@@ -9389,7 +9242,7 @@ button, .btn, [class*="-btn"] {
 }
 .rv-layout-b .rv-scn-btn.active,
 .rv-layout-b .rv-viewseg-btn.active,
-.map-mode-btn.active, .vmode-btn.active,
+.map-mode-btn.active,
 .route-size-btn.active, .route-rate-btn.active {
     box-shadow: var(--seg-active-shadow);
 }

@@ -93,6 +93,8 @@ function _applySatMissionFilter() {
     var cs = document.getElementById('chipSatCount');
     if (cs) cs.textContent = visibleCount;
 
+    if (window.TopBar) TopBar.setCount('satellites', visibleCount);
+
     // Bottom bar satellite update
     if (typeof BottomBar !== 'undefined') {
         BottomBar.updateValue('bottomSats', visibleCount);

@@ -543,20 +543,15 @@ function setMapMode(mode) {
 
         buildRegionTabs('2d');
 
-        // 로딩 표시 후 렌더링 — requestAnimationFrame으로 로딩 UI가 먼저 그려진 후 실행
-        var loadingEl = document.getElementById('loading');
-        var loadingTextEl = document.getElementById('loading-text');
-        if (loadingEl && loadingTextEl) {
-            loadingTextEl.textContent = '2D 지도 렌더링 중...';
-            loadingEl.style.display = 'flex';
-        }
+        // 상단 알약을 먼저 그린 뒤 렌더링 — requestAnimationFrame 으로 한 프레임 양보
+        TopBar.status('render2d', '2D 지도 그리는 중…', 'info');
         requestAnimationFrame(function() {
             setTimeout(function() {
                 if (typeof syncShipsToLeaflet === 'function') syncShipsToLeaflet();
                 if (typeof syncProximityToLeaflet === 'function') syncProximityToLeaflet();
                 if (typeof syncSatellitesToLeaflet === 'function') syncSatellitesToLeaflet();
                 if (typeof renderWeatherOverlays === 'function') renderWeatherOverlays();
-                if (loadingEl) loadingEl.style.display = 'none';
+                TopBar.status('render2d', null);
             }, 0);
         });
 
@@ -593,6 +588,7 @@ function setMapMode(mode) {
 
         buildRegionTabs('3d');
     }
+    if (window.RiskOverlay) RiskOverlay.refresh();
 }
 window.setMapMode = setMapMode;
 
@@ -659,11 +655,11 @@ if (typeof L !== 'undefined' && !L.ShipArrow) {
 // Factory used by both the full rebuild (syncShipsToLeaflet) and the live
 // incremental update path (websocket.js) so the marker style stays in one place.
 function makeShipArrowMarker(ship, color) {
-    var hasHeading = ship.heading != null && !isNaN(ship.heading);
+    // 항해 중이면 화살표, 정지면 원 (L.ShipArrow 는 headingKnown=false 일 때 원을 그린다)
     return new L.ShipArrow([ship.lat, ship.lng], {
         radius: 6,
-        heading: hasHeading ? ship.heading : 0,
-        headingKnown: hasHeading,
+        heading: ShipMarkerStyle.headingDeg(ship),
+        headingKnown: ShipMarkerStyle.isMoving(ship),
         fillColor: color,
         fillOpacity: 0.9,
         color: 'rgba(8,12,20,0.65)',  // dark outline (테두리) reads on satellite
@@ -1594,12 +1590,12 @@ function _injectHazardHUD() {
     el.id = 'hazardHUD';
     el.className = 'hazard-hud';
     el.innerHTML =
-        '<span class="hud-label">COORD</span>' +
+        '<span class="hud-label">좌표</span>' +
         '<span class="hud-value" id="hudLat">--.-°N</span>' +
         '<span class="hud-sep">|</span>' +
         '<span class="hud-value" id="hudLng">---.-°E</span>' +
         '<span class="hud-sep">|</span>' +
-        '<span class="hud-label">ZOOM</span>' +
+        '<span class="hud-label">줌</span>' +
         '<span class="hud-value" id="hudZoom">--</span>';
     container.appendChild(el);
     _hazardHudEl = el;

@@ -3,7 +3,7 @@ import math
 from fastapi import APIRouter, HTTPException, Query
 
 from ..services import land_filter
-from ..services.collision_analyzer import get_distance_risks, get_ml_risks
+from ..services.collision_analyzer import get_distance_risks, get_ml_available, get_ml_risks
 
 router = APIRouter(tags=["collision"])
 
@@ -15,7 +15,7 @@ async def get_risks():
     ml_risks = get_ml_risks()
     return {
         "distance": {"risks": distance_risks, "total": len(distance_risks)},
-        "ml": {"risks": ml_risks, "total": len(ml_risks)},
+        "ml": {"risks": ml_risks, "total": len(ml_risks), "available": get_ml_available()},
     }
 
 
