@@ -53,7 +53,9 @@
     return Math.sqrt(sum / a.length);
   }
 
-  var api = { predictRoll: predictRoll, computeDelta: computeDelta, computeRMSE: computeRMSE };
+  // isMock — 지금 예측은 물리 모델 값에 잡음을 얹은 임시 값이다. 실제 AI 모델이 붙으면 false 로 바꾼다
+  // (그때부터 화면이 오차·RMSE 를 보여 준다).
+  var api = { predictRoll: predictRoll, computeDelta: computeDelta, computeRMSE: computeRMSE, isMock: true };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;            // node:test

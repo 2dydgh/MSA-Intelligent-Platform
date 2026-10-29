@@ -29,23 +29,23 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=323">
+    <link rel="stylesheet" href="css/main.css?v=330">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/build/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="vendor/three-r137/three.min.js?v=1"></script>
+    <script src="vendor/three-r137/OrbitControls.js?v=1"></script>
     <script src="vendor/three-r137/Water.js?v=1"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/shaders/CopyShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/postprocessing/RenderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="vendor/three-r137/CopyShader.js?v=1"></script>
+    <script src="vendor/three-r137/LuminosityHighPassShader.js?v=1"></script>
+    <script src="vendor/three-r137/EffectComposer.js?v=1"></script>
+    <script src="vendor/three-r137/RenderPass.js?v=1"></script>
+    <script src="vendor/three-r137/UnrealBloomPass.js?v=1"></script>
+    <script src="vendor/three-r137/ShaderPass.js?v=1"></script>
     <script src="vendor/three-r137/Sky.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="vendor/three-r137/GLTFLoader.js?v=1"></script>
     <!-- DecalGeometry — projects hull name/draft-mark paint onto the curved plating -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/geometries/DecalGeometry.js"></script>
+    <script src="vendor/three-r137/DecalGeometry.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
 </head>
 
@@ -552,11 +552,14 @@
     <script src="js/layout-manager.js?v=14"></script>
     <script src="js/model-registry.js?v=13"></script>
     <script src="js/dark-ship.js?v=1"></script>
-    <script src="js/ship-builders.js?v=7"></script>
+    <script src="js/ship-builders.js?v=11"></script>
     <script src="js/ship-preview-3d.js?v=6"></script>
-    <script src="js/roll-prediction.js?v=1"></script>
-    <script src="js/gerstner.js?v=6"></script>
-    <script src="js/roll-viewer.js?v=169"></script>
+    <script src="js/roll-prediction.js?v=2"></script>
+    <script src="js/gerstner.js?v=7"></script>
+    <script src="js/roll-risk.js?v=4"></script>
+    <script src="js/quality-tiers.js?v=1"></script>
+    <script src="js/roll-physics.js?v=4"></script>
+    <script src="js/roll-viewer.js?v=190"></script>
     <script src="js/route-viewer.js?v=35"></script>
     <script src="js/app.js?v=9"></script>
     <script src="js/map-cesium.js?v=10"></script>

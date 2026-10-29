@@ -33,6 +33,8 @@ Thumbs.db
 /tmp/
 uvicorn_modular.log
 *.json
+# GLB 출처 목록 — 코드가 읽는다
+!static/models/ships/credits.json
 !package.json
 !package-lock.json
 !monitoring/**/*.json

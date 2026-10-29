@@ -5,7 +5,7 @@
   'use strict';
 
   var MAX_WAVES = 6;            // must equal #define MAX_WAVES in GLSL_SNIPPET
-  var BASE_WAVELENGTH = 60;     // scene-unit wavelength of the primary swell at T=8s (visual tuning)
+  var G = 9.81;                 // 1 장면 단위 = 1 m (횡요 시뮬레이터 실제 축척)
   var STEEPNESS = 0.95;         // crest sharpness, 0..1. Higher = pointier crests; >1 loops/pinches. Visual tuning.
 
   // Component table: [angleOffsetDeg, wavelengthScale, amplitudeScale, periodScale]
@@ -32,7 +32,7 @@
     var dirDeg = (weather && weather.waveDirection != null) ? weather.waveDirection : 0;
     var dirRad = dirDeg * Math.PI / 180;
     var A0 = waveHeight / 2;                 // amplitude = half of crest-to-trough
-    var L0 = BASE_WAVELENGTH * (T / 8);      // longer period -> longer swell
+    var L0 = G * T * T / (2 * Math.PI);      // 심해 분산 — 실제 파장(m). T=8s → ≈100 m
 
     var waves = [];
     for (var i = 0; i < COMPONENTS.length; i++) {
