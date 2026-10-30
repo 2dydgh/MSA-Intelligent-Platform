@@ -458,6 +458,7 @@ var RollViewer = (function () {
         canvasWrap.className = 'roll-viewer-canvas-wrap rv-stage';
         canvasWrap.id = 'rv-stage';
         layout.appendChild(canvasWrap);
+        layout.appendChild(buildBackButton());
         layout.appendChild(buildTitleBar(ship));
         layout.appendChild(buildVerdictCard());
         layout.appendChild(buildConditionsPanel());
@@ -496,7 +497,7 @@ var RollViewer = (function () {
 
     // 무대는 화면 전체 — 유리 판(왼쪽 레일 · 오른쪽 조건 패널 · 위 제목 줄과 판정 카드 · 아래 카메라)을 뺀
     // 가운데에 배가 오게 화면 중심을 옮긴다. 나눠보기는 반쪽마다 가운데라 renderSplit 이 지운다.
-    var STAGE_INSET = { left: 80, right: 324, top: 200, bottom: 56 };
+    var STAGE_INSET = { left: 92, right: 324, top: 200, bottom: 56 };   /* CSS --rv-left 와 같게 */
     function applyPanelViewOffset(w, h) {
         if (!camera) return;
         if (w > 900) camera.setViewOffset(w, h, (STAGE_INSET.right - STAGE_INSET.left) / 2, (STAGE_INSET.bottom - STAGE_INSET.top) / 2, w, h);
@@ -1292,7 +1293,16 @@ var RollViewer = (function () {
         return '7 · 높은 파도';
     }
 
-    // ── 제목 줄: ← 지구본 · 선명 · [한 척 | 모델 비교] · [상세] ──
+    // ── 지구본으로 — 제목 줄과 떨어진 작은 유리 버튼(제목 줄이 레일 쪽으로 길게 뻗지 않게) ──
+    function buildBackButton() {
+        var b = document.createElement('button');
+        b.className = 'rv-back rv-glass';
+        b.innerHTML = '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>지구본</span>';
+        b.addEventListener('click', function () { if (window.LayoutManager) LayoutManager.closeDedicatedPanel(); });
+        return b;
+    }
+
+    // ── 제목 줄: 선명 · [한 척 | 모델 비교] · [상세] ──
     function buildTitleBar(ship) {
         var name = (ship && ship.name && ship.name !== 'UNKNOWN') ? _escHtml(ship.name) : ('MMSI ' + (ship && ship.mmsi || '—'));
         var typeKo = SHIP_TYPE_KO[shipType] || '기타';
@@ -1301,7 +1311,6 @@ var RollViewer = (function () {
         var bar = document.createElement('header');
         bar.className = 'rv-titlebar rv-glass';
         bar.innerHTML =
-            '<button class="rv-tb-back" id="rv-tb-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>지구본</span></button>' +
             '<div class="rv-tb-id">' +
                 '<span class="rv-tb-name">' + name + '</span>' +
                 '<span class="rv-tb-meta">' + [typeKo, lenTxt, sogTxt].filter(Boolean).join(' · ') + '</span>' +
@@ -1318,9 +1327,6 @@ var RollViewer = (function () {
                 (RollPrediction.isMock ? '<span class="rv-mock-tag">AI 예측 · 준비 중</span>' : '') +
             '</div>' +
             '<button class="rv-tb-btn" id="rv-tb-detail" aria-expanded="false" aria-controls="rv-drawer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>상세</span></button>';
-        bar.querySelector('#rv-tb-back').addEventListener('click', function () {
-            if (window.LayoutManager) LayoutManager.closeDedicatedPanel();
-        });
         bar.querySelector('#rv-mode-single').addEventListener('click', function () { setCompareMode(false); });
         bar.querySelector('#rv-mode-compare').addEventListener('click', function () { setCompareMode(true); });
         bar.querySelector('#rv-view-overlay').addEventListener('click', function () { setShipViewMode(true); });
@@ -3192,6 +3198,12 @@ var RollViewer = (function () {
         if (!traceCollapsed) _traceDraw(now);
     }
 
+    // '#9dbcff' → 'rgba(157, 188, 255, a)' (토큰이 hex 가 아니면 글로우 없음)
+    function _hexAlpha(hex, a) {
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+        return m ? 'rgba(' + parseInt(m[1], 16) + ', ' + parseInt(m[2], 16) + ', ' + parseInt(m[3], 16) + ', ' + a + ')' : 'rgba(0, 0, 0, 0)';
+    }
+
     function _traceDraw(now) {
         var ctx = traceCtx, cv = traceCanvas;
         if (!ctx || !cv || !cv.width || traceBuf.length < 2) return;
@@ -3200,10 +3212,9 @@ var RollViewer = (function () {
             var cs = getComputedStyle(cv);   // 화면 안 토큰(.rv-sim 은 글꼴을 Pretendard 로 바꾼다)
             var _v = function (name, fb) { var v = cs.getPropertyValue(name).trim(); return v || fb; };
             traceCol = {
-                real: _v('--primary', '#2f6fed'),        // 물리 모델 — primary 네이비 (진한 쪽 = 진실)
-                pred: _v('--accent-glow', '#7cb9f4'),    // 예측 — 같은 계열 밝은 파랑 (밝은 쪽 = 추정)
-                realGlow: 'rgba(47, 111, 237, 0.5)',
-                predGlow: 'rgba(124, 185, 244, 0.4)',
+                real: _v('--primary', '#9dbcff'),        // 물리 모델 — 서랍에선 --secondary 하늘색(주인공 선)
+                pred: _v('--accent-glow', '#94aab5'),    // 예측 — 서랍에선 회청색(.rv-drawer 가 바꾼다), 물리 모델보다 한발 물러남
+                realGlow: null, predGlow: null,   // 아래에서 선 색으로
                 danger: _v('--sev-danger', '#ef4444'),
                 band: 'rgba(148, 170, 190, 0.14)',       // 오차 밴드 — 중립 저채도
                 grid: 'rgba(148, 170, 190, 0.12)',
@@ -3211,6 +3222,8 @@ var RollViewer = (function () {
                 text: 'rgba(148, 170, 190, 0.7)',
                 font: _v('--font-data', 'monospace')
             };
+            traceCol.realGlow = _hexAlpha(traceCol.real, 0.45);
+            traceCol.predGlow = _hexAlpha(traceCol.pred, 0.35);
         }
         var dpr = window.devicePixelRatio || 1;
         var w = cv.width, h = cv.height;

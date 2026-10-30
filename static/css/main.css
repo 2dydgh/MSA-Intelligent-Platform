@@ -1,4 +1,4 @@
-@import url('theme.css?v=11');
+@import url('theme.css?v=16');
 
 /* 키보드 포커스 링 — 전역 */
 :focus-visible {
@@ -1882,7 +1882,7 @@ body {
 }
 
 .collapse-btn:hover {
-    color: var(--secondary);
+    color: var(--text-sub);
 }
 
 .feed-list {
@@ -3987,10 +3987,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
     left: 3px;
     width: calc((100% - 6px) / 2);
     border-radius: var(--radius-pill);
-    /* Gradient pill (matches the detail-panel accent gradient) */
-    background: var(--primary);
-    box-shadow: 0 0 10px rgba(47, 111, 237, 0.4);
-    transition: transform 0.3s cubic-bezier(0.45, 0.05, 0.2, 1);
+    background: var(--primary);   /* 채워진 바탕 + 흰 글자 — 빛 번짐 없이 */
+    transition: transform var(--dur-enter) var(--ease-spring);
     z-index: 0;
     pointer-events: none;
 }
@@ -4028,8 +4026,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .map-mode-btn:hover:not(.active) {
     color: var(--text-main);
-    border-color: var(--btn-overlay-border-hover);
-    box-shadow: var(--btn-overlay-glow-hover);
 }
 
 .ship-tooltip-2d {
@@ -4333,7 +4329,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 /* Map mode button transition */
 .map-mode-btn {
-    transition: all 0.2s ease;
+    transition: color var(--dur-micro) ease, transform var(--dur-press) ease;
 }
 
 /* Scrollbar fade-in */
@@ -5671,7 +5667,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .chat-panel {
     position: fixed;
     bottom: 68px;
-    left: 80px;
+    left: 92px;   /* 레일(오른쪽 끝 80px)과 12px 띄움 */
     width: 360px;
     height: 460px;
     display: flex;
@@ -6157,7 +6153,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 /* ── Hazard Legend Panel — dark glassmorphism ── */
 .hazard-legend-panel {
     position: absolute;
-    left: 80px;
+    left: 92px;   /* 레일(오른쪽 끝 80px)과 12px 띄움 */
     bottom: 128px;          /* sit above the chat bubble (bottom:72 + 48px) */
     z-index: 500;
     display: none;
@@ -6167,7 +6163,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     pointer-events: none;
     opacity: 1;
     transition: opacity 0.2s ease;
-    animation: fadeSlideUp 0.3s ease-out forwards;
+    animation: fadeSlideUp 0.3s ease-out;   /* forwards 금지 — 끝난 뒤에도 붙잡으면 안쪽 유리 카드의 블러가 지도에 닿지 않는다 */
 }
 
 #mapArea.hazard-active .hazard-legend-panel { display: flex; }
@@ -6439,7 +6435,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     white-space: nowrap;
 }
 
-.map-area-select-btn i { color: var(--secondary); }
+.map-area-select-btn i { color: var(--text-sub); }
 
 .map-area-select-btn:hover {
     background: rgba(15, 30, 60, 0.92);
@@ -6499,7 +6495,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     flex-direction: column;
     overflow: hidden;
     backdrop-filter: blur(12px);
-    animation: fadeSlideUp 0.3s ease-out forwards;
+    animation: fadeSlideUp 0.3s ease-out;   /* forwards 금지 — 유리 블러가 뒤에 닿게 */
 }
 
 .hazard-area-result ::-webkit-scrollbar {
@@ -6959,7 +6955,6 @@ body.panel-open #layerChips {
    ════════════════════════════════════════════════════════════════════════ */
 
 /* 솟은 컨트롤: 표면 있는 버튼류 전역 — 상단 하이라이트 + 프레스 시 0.5px 가라앉음 */
-.map-mode-btn,
 .map-area-select-btn,
 .map-nav-btn,
 .route-swap-btn,
@@ -6977,7 +6972,7 @@ body.panel-open #layerChips {
 .leaflet-control-zoom-out {
     box-shadow: var(--raise-shadow);
 }
-.map-mode-btn:active,
+.map-mode-btn:active { transform: scale(var(--press-scale)); }   /* 3D/2D 토글 — 그림자 없이 눌림만 */
 .map-area-select-btn:active,
 .map-nav-btn:active,
 .route-swap-btn:active,
@@ -6996,7 +6991,6 @@ body.panel-open #layerChips {
     transform: scale(var(--press-scale));
     box-shadow: var(--press-shadow);
 }
-.map-mode-btn.active,
 .route-size-btn.active,
 .route-rate-btn.active {
     box-shadow: var(--seg-active-shadow);
@@ -7036,7 +7030,8 @@ body.panel-open #layerChips {
     --rv-ink2: rgba(235, 240, 250, .62);
     --rv-ink3: rgba(235, 240, 250, .45);
     --rv-line: rgba(255, 255, 255, .10);
-    --rv-top: 70px; --rv-left: 80px; --rv-gap: 12px; --rv-cond-w: 300px;
+    --rv-top: 70px; --rv-left: 92px; --rv-gap: 12px; --rv-cond-w: 300px;   /* 레일(오른쪽 끝 80px)과 12px 띄움 */
+    --rv-back-w: 98px;   /* '← 지구본' 버튼 폭 — 제목 줄은 그 오른쪽에서 시작 */
     position: fixed; inset: 0;
     font-family: var(--font-ui);
     color: var(--text-main);
@@ -7065,16 +7060,25 @@ body.panel-open #layerChips {
 .rv-seg-sm .rv-seg-btn { padding: 5px 9px; font-size: 12px; }
 
 /* ── 제목 줄 ── */
+.rv-sim .rv-back {
+    position: absolute; top: var(--rv-top); left: var(--rv-left); z-index: 6;
+    width: var(--rv-back-w); height: 52px; border-radius: var(--radius-bar);
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    font-size: 13px; color: var(--rv-ink2); cursor: pointer;
+    transition: color var(--dur-micro) ease, transform var(--dur-press) ease;
+}
+.rv-sim .rv-back:hover { color: #fff; }
+.rv-sim .rv-back:active { transform: scale(var(--press-scale)); }
 .rv-sim .rv-titlebar {
-    position: absolute; top: var(--rv-top); left: var(--rv-left); right: var(--rv-gap); z-index: 6;
-    height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 10px 0 8px;
+    position: absolute; top: var(--rv-top); left: calc(var(--rv-left) + var(--rv-back-w) + var(--rv-gap)); right: var(--rv-gap); z-index: 6;
+    height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 10px 0 16px;
     border-radius: var(--radius-bar);
 }
-.rv-sim .rv-tb-back, .rv-sim .rv-tb-btn {
+.rv-sim .rv-tb-btn {
     height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .06);
     display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rv-ink2); cursor: pointer;
 }
-.rv-sim .rv-tb-back:hover, .rv-sim .rv-tb-btn:hover { color: #fff; background: rgba(255, 255, 255, .10); }
+.rv-sim .rv-tb-btn:hover { color: #fff; background: rgba(255, 255, 255, .10); }
 .rv-sim .rv-tb-btn.active { color: #fff; background: rgba(47, 111, 237, .35); }
 .rv-sim .rv-tb-id { display: flex; flex-direction: column; min-width: 0; }
 .rv-sim .rv-tb-name { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7228,7 +7232,7 @@ body.panel-open #layerChips {
 .rv-pick {
     display: flex; align-items: center; justify-content: center;
     padding: var(--rv-top) var(--rv-gap) var(--rv-gap) var(--rv-left);
-    background: rgba(4, 8, 14, .45);
+    background: rgba(4, 8, 14, .2);   /* 지구본이 비쳐 보이게 — 카드가 유리로 읽힌다 */
 }
 .rv-pick-card {
     width: min(460px, 100%); max-height: 100%; display: flex; flex-direction: column;
@@ -7251,3 +7255,27 @@ body.panel-open #layerChips {
 .rv-pick-tag { flex: 0 0 auto; font-size: 11px; color: var(--rv-ink2); padding: 2px 7px; border-radius: var(--radius-full); background: rgba(255, 255, 255, .06); }
 .rv-pick-row > i { flex: 0 0 auto; font-size: 11px; color: var(--rv-ink3); }
 .rv-pick-empty { margin: 14px 2px 4px; font-size: 13px; color: var(--rv-ink2); }
+
+/* ══ 두 색 규칙 — 로고 아랫반(--primary #2f6fed) = 흰 글자가 올라가는 채워진 바탕(버튼·선택된 탭 바탕·토글),
+   로고 윗반(--secondary #9dbcff) = 바탕 없이 가리키는 강조(선·글자·아이콘·작은 점·슬라이더 채움·선택된 글자·포커스).
+   위험도 색(빨강·주황·금)은 따로. ══ */
+:is(.detail-wx-loc, .stat-card-label, .model-card-icon, .region-toggle, .region-dropdown .region-item.active,
+    .panel-section h2, .feed-panel-header, #shipFilterPanel > .panel-master-header h3, .layer-group-header .lg-badge,
+    .drawer-header-title, .collision-count-badge, .collision-tab-btn.active i, #mapSearchIcon, .search-result-item .sri-icon,
+    .place-info-wiki, .search-marker-label, .summary-total-badge, .nearby-modal-count, .chat-plan-label,
+    .rv-period-marker-te span, .rv-link) { color: var(--secondary); }
+.model-card:hover::after { color: var(--secondary); }
+/* 바탕 없이 primary 를 포인트로만 쓰는 곳 — 그 안에서 primary 를 하늘색으로 (가상 요소·캔버스 트레이스까지 따라온다) */
+:is(.mini-bar, .rv-period-marker-te, .rv-an-swatch-te, .search-marker-dot, .route-mode-bar-dot, .har-title,
+    .rv-trace-title, .rv-turn-bar, .rv-cl, .roll-viewer-section-title, .collision-row.selected, .chat-plan,
+    .rv-row input[type="range"], #routeSpeedSlider, .route-progress-thumb, .rv-drawer, .rv-trace-swatch) { --primary: var(--secondary); }
+:is(.rv-sim, .route-viewer-wrap) :focus-visible,
+.route-swap-btn:focus-visible { outline-color: var(--secondary); }
+/* 선택 상태·중립 숫자 */
+.rail-icon.active > i,
+.rv-seg-btn.active,
+.collision-tab-btn.active,
+.route-play-btn,
+#tbShips b { color: var(--secondary); }
+/* 트레이스: 물리 모델(진실) = 하늘색 실선이 주인공, AI 예측은 한발 물러난 회청색 */
+.rv-drawer { --accent-glow: #94aab5; }

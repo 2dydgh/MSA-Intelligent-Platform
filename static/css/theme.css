@@ -31,7 +31,8 @@
     --primary: #2f6fed;           /* admiralty navy — deeper than stock #3b82f6 */
     --primary-muted: rgba(47, 111, 237, 0.12);
     --primary-glow: rgba(47, 111, 237, 0.3);
-    --secondary: #94a3b8;
+    --brand-sky: #4f86f7;         /* logo sky (light-bg) — floating primary actions, e.g. chat bubble */
+    --secondary: #9dbcff;         /* 로고 윗반(어두운 배경용 Night Sky) — 바탕 없는 강조: 선·아이콘·선택된 글자·링크. 흰 글자가 올라가는 채워진 바탕은 --primary */
 
     /* ── Chart-amber CAUTION — the signature. Complementary to the navy so
        every warning reads instantly. Spend the boldness here only. ── */
@@ -133,7 +134,7 @@
        chrome = 글자 적은 판(상단 바·레일·컨트롤), panel = 글자 빽빽한 판(우측 패널·채팅) */
     --font-ui: 'Pretendard Variable', sans-serif;
     --glass-chrome-bg: rgba(20, 26, 38, .58);
-    --glass-panel-bg:  rgba(20, 26, 38, .84);   /* 라벨 많은 지도 위에서도 blur 없이 읽히게 (.78 → .84) */
+    --glass-panel-bg:  rgba(20, 26, 38, .70);   /* 글자 많은 패널 — 블러가 뒤를 뭉개 주니 .70 이면 밝은 위성 지도 위에서도 흰 글자 7:1+ (.84 는 불투명 판처럼 보였다) */
     --glass-blur: blur(22px) saturate(1.4);
     --glass-border: 1px solid rgba(255, 255, 255, .10);
     --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .08);
@@ -162,3 +163,7 @@
     :root { --rise: 0px; --press-scale: 1; }
 }
 
+/* backdrop-filter 를 못 쓰면 뒤가 그대로 비치니 패널은 진하게(라벨 위에서도 읽히게) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --glass-panel-bg: rgba(20, 26, 38, .84); }
+}

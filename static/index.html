@@ -4,9 +4,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Maritime OSINT Sentry | Strategic Dashboard</title>
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <title>MariTower | 해양 관제</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+    <link rel="manifest" href="brand/site.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
     <!-- Use version 1.114 of Cesium -->
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
     <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
@@ -29,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=330">
+    <link rel="stylesheet" href="css/main.css?v=344">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -55,8 +59,7 @@
     <header class="header-bar">
         <div class="header-inner">
             <div class="header-brand" onclick="location.reload()" title="홈">
-                <span class="brand-mark" aria-hidden="true">M</span>
-                <span class="brand-name">Maritime Sentry</span>
+                <img class="brand-logo" src="brand/maritower-horizontal-small-dark.svg" alt="MariTower" height="28">
             </div>
             <!-- 장소 검색 + 지역 프리셋 — 상단 바 안 (전용 화면에선 숨김) -->
             <div id="mapSearchWrap">
@@ -540,7 +543,7 @@
 
     <!-- 첫 실행 장면의 워드마크 + 상태 한 줄 (intro.js). 배경은 실제 글로브다. -->
     <div id="loading" class="intro-mark" role="status" aria-live="polite">
-        <div class="intro-word">Maritime Sentry</div>
+        <div class="intro-word"><img src="brand/maritower-horizontal-dark.svg" alt="MariTower" height="48"></div>
         <div class="intro-status"><span class="intro-dot" aria-hidden="true"></span><span id="loading-text">AIS 연결 중</span></div>
     </div>
 
@@ -559,7 +562,7 @@
     <script src="js/roll-risk.js?v=4"></script>
     <script src="js/quality-tiers.js?v=1"></script>
     <script src="js/roll-physics.js?v=4"></script>
-    <script src="js/roll-viewer.js?v=190"></script>
+    <script src="js/roll-viewer.js?v=193"></script>
     <script src="js/route-viewer.js?v=35"></script>
     <script src="js/app.js?v=9"></script>
     <script src="js/map-cesium.js?v=10"></script>
