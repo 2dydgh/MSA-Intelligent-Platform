@@ -147,9 +147,22 @@ var ChatUI = (function () {
             if (data && data.plan && Array.isArray(data.plan.steps) && data.plan.steps.length) {
                 _renderPlan(data.plan);
             }
+            if (data && Array.isArray(data.steps) && data.steps.length) {
+                _renderSteps(data.steps, data.stats);
+            }
             var reply = (data && data.text) ? data.text : '응답을 받지 못했습니다.';
-            _appendMessage('assistant', reply);
+            _appendMessage('assistant', reply, data && data.evidence);
+            var note = window.ChatEvidence && data && window.ChatEvidence.ungroundedNote(data.ungrounded);
+            if (note) {
+                var n = document.createElement('div');
+                n.className = 'chat-ungrounded-note';
+                n.textContent = note;
+                _messages.appendChild(n);
+            }
             _history.push({ role: 'assistant', content: reply });
+            if (data && Array.isArray(data.cards)) {
+                data.cards.forEach(_renderCard);
+            }
 
             if (data && Array.isArray(data.actions)) {
                 data.actions.forEach(function (action) {
@@ -365,15 +378,86 @@ var ChatUI = (function () {
         _messages.scrollTop = _messages.scrollHeight;
     }
 
-    function _appendMessage(role, text) {
+    function _appendMessage(role, text, evidence) {
         var el = document.createElement('div');
         el.className = 'chat-msg chat-msg-' + role;
         if (role === 'assistant' && window.marked) {
-            el.innerHTML = window.marked.parse(text || '');
+            var html = window.marked.parse(window.ChatEvidence ? window.ChatEvidence.safeSource(text) : String(text || '').replace(/</g, '&lt;'));
+            el.innerHTML = window.ChatEvidence ? window.ChatEvidence.chipify(window.ChatEvidence.sanitize(html), evidence)
+                                               : html.replace(/<img\b[^>]*>/gi, '').replace(/<a\b[^>]*>/gi, '<a>');
+            // 근거 칩 → 그 도구 결과의 위치로 지도 이동
+            el.addEventListener('click', function (e) {
+                var b = e.target.closest && e.target.closest('.chat-ev');
+                var loc = b && evidence && evidence[b.getAttribute('data-rid')];
+                if (loc) _dispatchAction({ action: 'fly_to', lat: loc.lat, lon: loc.lon, label: loc.label });
+            });
         } else {
             el.textContent = text;
         }
         _messages.appendChild(el);
+        _messages.scrollTop = _messages.scrollHeight;
+    }
+
+    // 분석 에이전트가 쓴 도구 — 접힌 한 줄("도구 4회 · 38.1초"), 펼치면 단계별
+    function _renderSteps(steps, stats) {
+        var d = document.createElement('details');
+        d.className = 'chat-steps';
+        var sum = document.createElement('summary');
+        sum.textContent = window.ChatEvidence ? window.ChatEvidence.stepsSummary(steps, stats) : steps.length + ' steps';
+        d.appendChild(sum);
+        var ol = document.createElement('ol');
+        steps.forEach(function (st) {
+            var li = document.createElement('li');
+            li.className = st.ok ? '' : 'chat-step-fail';
+            li.textContent = (st.rid ? st.rid + ' ' : '') + st.tool + (st.ok ? '' : ' — 실패') + ' · ' + (st.ms / 1000).toFixed(1) + '초';
+            ol.appendChild(li);
+        });
+        d.appendChild(ol);
+        _messages.appendChild(d);
+    }
+
+    // 요청 카드 — 에이전트는 올리기만, 보내는 건 사람이 누를 때(UniTower 확인 수색)
+    function _renderCard(card) {
+        if (!card || card.kind !== 'unitower_cue') return;
+        var box = document.createElement('div');
+        box.className = 'chat-card';
+        var t = document.createElement('div');
+        t.className = 'chat-card-title';
+        t.textContent = '요청 · ' + card.title;
+        box.appendChild(t);
+        if (card.reason) {
+            var r = document.createElement('div');
+            r.className = 'chat-card-reason';
+            r.textContent = card.reason;
+            box.appendChild(r);
+        }
+        var row = document.createElement('div');
+        row.className = 'chat-card-actions';
+        var send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'chat-card-send';
+        send.textContent = '보내기';
+        var skip = document.createElement('button');
+        skip.type = 'button';
+        skip.className = 'chat-card-skip';
+        skip.textContent = '무시';
+        var note = document.createElement('div');
+        note.className = 'chat-card-note';
+        send.addEventListener('click', function () {
+            send.disabled = skip.disabled = true;
+            note.textContent = '보내는 중…';
+            fetch('/api/v1/ships/dark/cue', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify(card.cue) })
+                .then(function (res) { return res.json().then(function (b) { return { ok: res.ok, b: b }; }); })
+                .then(function (x) { note.textContent = x.ok ? 'UniTower 에 보냈어요 — 출발은 UniTower 운용자가 승인' : '보내지 못함: ' + (x.b.detail || ''); if (!x.ok) send.disabled = skip.disabled = false; })
+                .catch(function () { note.textContent = '보내지 못함 — 연결 오류'; send.disabled = skip.disabled = false; });
+        });
+        skip.addEventListener('click', function () { box.classList.add('is-dismissed'); note.textContent = '무시함'; send.disabled = skip.disabled = true; });
+        row.appendChild(send);
+        row.appendChild(skip);
+        box.appendChild(row);
+        box.appendChild(note);
+        _messages.appendChild(box);
         _messages.scrollTop = _messages.scrollHeight;
     }
 

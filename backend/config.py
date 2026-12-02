@@ -42,3 +42,6 @@ METRICS_ENABLED = os.getenv("METRICS_ENABLED", "true").lower() == "true"
 # Local durable staging for the cloud data platform (opt-in).
 DATA_PLATFORM_ENABLED = os.getenv("DATA_PLATFORM_ENABLED", "false").lower() in ("1", "true")
 DATA_PLATFORM_DB = os.getenv("DATA_PLATFORM_DB", "var/data-platform/journal.sqlite3")
+
+# UniTower(무인체 수색) 게이트웨이 — 다크쉽 "UniTower 수색 요청"이 단서를 보낸다
+UNITOWER_URL = os.getenv("UNITOWER_URL", "http://127.0.0.1:12083")

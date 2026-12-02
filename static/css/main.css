@@ -5843,6 +5843,73 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     border-color: var(--primary);
 }
 
+/* 분석 에이전트 — 단계 기록(접힘), 근거 칩, 근거 없는 값, 요청 카드 */
+.chat-steps {
+    align-self: flex-start;
+    max-width: 90%;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    color: var(--text-sub, #a1a1aa);
+}
+.chat-steps summary { cursor: pointer; list-style: none; }
+.chat-steps summary::before { content: '▸ '; }
+.chat-steps[open] summary::before { content: '▾ '; }
+.chat-steps ol { margin: 4px 0 0; padding-left: 18px; }
+.chat-steps .chat-step-fail { color: var(--text-main, #f4f4f5); text-decoration: underline dotted; }
+.chat-ev {
+    font: 600 0.62rem/1 var(--font-mono, ui-monospace, monospace);
+    color: var(--primary, #2f6fed);
+    background: rgba(47, 111, 237, 0.1);
+    border: 1px solid rgba(47, 111, 237, 0.35);
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin: 0 1px;
+    cursor: pointer;
+    vertical-align: 1px;
+}
+.chat-ev:hover, .chat-ev:focus-visible { background: rgba(47, 111, 237, 0.22); outline: none; }
+.chat-ev-plain { font: 0.62rem var(--font-mono, ui-monospace, monospace); color: var(--text-sub, #a1a1aa); }
+.chat-ungrounded {
+    background: rgba(245, 158, 11, 0.16);
+    color: inherit;
+    border-bottom: 1px dashed rgba(245, 158, 11, 0.8);
+    padding: 0 2px;
+}
+.chat-ungrounded-note {
+    align-self: flex-start;
+    max-width: 90%;
+    font-size: 0.68rem;
+    color: var(--text-sub, #a1a1aa);
+    border-left: 2px solid rgba(245, 158, 11, 0.8);
+    padding-left: 7px;
+}
+.chat-card {
+    align-self: flex-start;
+    max-width: 90%;
+    border: 1px solid rgba(47, 111, 237, 0.35);
+    border-left: 2px solid var(--primary, #2f6fed);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    color: var(--text-main, #f4f4f5);
+}
+.chat-card.is-dismissed { opacity: 0.55; }
+.chat-card-title { font-weight: 600; }
+.chat-card-reason, .chat-card-note { color: var(--text-sub, #a1a1aa); margin-top: 3px; }
+.chat-card-actions { display: flex; gap: 6px; margin-top: 7px; }
+.chat-card-actions button {
+    font: 600 0.7rem var(--font-body);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    color: var(--text-main, #f4f4f5);
+}
+.chat-card-actions .chat-card-send { background: var(--primary, #2f6fed); border-color: var(--primary, #2f6fed); color: #fff; }
+.chat-card-actions button:disabled { opacity: 0.5; cursor: default; }
+
 /* Agent execution plan — checklist card shown above the answer on multi-step turns */
 .chat-plan {
     align-self: flex-start;
@@ -7279,3 +7346,60 @@ body.panel-open #layerChips {
 #tbShips b { color: var(--secondary); }
 /* 트레이스: 물리 모델(진실) = 하늘색 실선이 주인공, AI 예측은 한발 물러난 회청색 */
 .rv-drawer { --accent-glow: #94aab5; }
+
+
+/* ── 다크쉽 목록 판 (다크쉽 탭) — 사고 탭 범례와 같은 유리 카드, 레일과 12px 띄움 ── */
+.dark-ship-panel {
+    position: absolute; left: 92px; top: 72px; z-index: 500; width: 320px; max-height: calc(100% - 220px);   /* 위 헤더(약 60px) 아래 — 레일 윗선과 맞춤 */
+    display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; box-sizing: border-box; overflow: auto;
+    background: var(--glass-panel-bg); border: var(--glass-border); border-radius: var(--radius-bar);
+    box-shadow: var(--glass-shadow), var(--glass-highlight); color: var(--text-main);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.dsp-head { display: grid; gap: 2px; }
+.dsp-head b { font-size: 15px; }
+.dsp-head span, .dsp-empty, .dsp-why { color: var(--text-sub); font-size: 12px; }
+.dsp-empty { margin: 0; line-height: 1.5; }
+.dsp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dsp-row { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-row); background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); }
+.dsp-main { all: unset; cursor: pointer; display: grid; gap: 2px; }
+.dsp-main b { font-size: 14px; color: var(--text-main); }
+.dsp-main b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #9b8ce0; vertical-align: 1px; }   /* 지도 고스트와 같은 보라 */
+.dsp-main span { color: var(--text-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dsp-main:hover b { color: var(--secondary); }
+.dsp-main:focus-visible, .dsp-cue:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 6px; }
+.dsp-cue { padding: 7px 10px; border-radius: 10px; border: 0; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dsp-cue:disabled { background: rgba(255, 255, 255, .06); color: var(--text-sub); cursor: not-allowed; font-weight: 500; }
+
+.dsp-new { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: rgba(155, 140, 224, .22); color: #d6cff7; font: 600 11px var(--font-ui); font-style: normal; }
+
+/* ── 다크쉽 알람 카드 — 위 가운데, 15초 뒤 사라짐. 보라 = 지도 고스트와 같은 다크쉽 색. 움직임은 나타날 때 한 번만 ── */
+.rail-badge-dark { background: #7c6fd0; }
+.dark-alarm {
+    position: absolute; top: 72px; left: 50%; translate: -50% -6px; z-index: 1065; width: 380px; box-sizing: border-box;
+    display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 14px;
+    border-radius: var(--radius-bar); background: rgba(20, 26, 38, .9); border: 1px solid rgba(155, 140, 224, .55);
+    box-shadow: var(--glass-shadow), var(--glass-highlight); color: var(--text-main);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    opacity: 0; transition: opacity .25s ease, translate .25s ease;
+}
+.dark-alarm.show { opacity: 1; translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { .dark-alarm { transition: none; } }
+.dark-alarm-icon { color: #9b8ce0; font-size: 20px; margin-top: 2px; }
+.dark-alarm-body { display: grid; gap: 3px; }
+.dark-alarm-body b { font-size: 15px; }
+.dark-alarm-body span { color: var(--text-sub); font-size: 13px; }
+.dark-alarm-actions { display: flex; gap: 8px; margin-top: 8px; }
+.dark-alarm-actions button { padding: 6px 10px; border-radius: 10px; border: var(--glass-border); background: rgba(255, 255, 255, .06); color: var(--text-main); font: 500 13px var(--font-ui); cursor: pointer; }
+.dark-alarm-actions button.primary { background: var(--primary); border-color: transparent; color: #fff; font-weight: 600; }
+.dark-alarm-close { all: unset; cursor: pointer; color: var(--text-sub); padding: 2px 4px; }
+.dark-alarm button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+
+.dsp-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dsp-replay { padding: 4px 10px; border-radius: 9px; border: var(--glass-border); background: rgba(255, 255, 255, .06); color: var(--text-sub); font: 500 12px var(--font-ui); cursor: pointer; }
+.dsp-replay[aria-pressed='true'] { color: #d6cff7; border-color: rgba(155, 140, 224, .55); }
+.dsp-replay-note { color: #d6cff7 !important; }
+.dsp-empty b { color: var(--text-main); font-weight: 600; }
+
+.dsp-cue.dsp-sent:disabled { background: rgba(47, 111, 237, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
+.dsp-err { color: #f3d79b !important; }

@@ -89,3 +89,6 @@ screenshots/
 backend/cache/proposals.jsonl
 # 외부·회사 문서(제안요청서·제안서) — 공개 저장소 제외
 docs/reference/
+
+# git worktree
+.worktrees/

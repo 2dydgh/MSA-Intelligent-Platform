@@ -1,0 +1,133 @@
+"""도구 층 — backend/analyst/tools.py: 오류는 예외가 아니라 결과, 결과 id, 범위 제한, 요청 카드, 스냅샷"""
+from datetime import datetime, timezone
+
+import pytest
+
+from backend.analyst import db, tools
+from backend.analyst.tools import Ctx, call, openai_schemas
+
+NOW = datetime(2026, 6, 16, 12, tzinfo=timezone.utc)
+BUSAN = [34.95, 128.95, 35.15, 129.25]
+V = {"mmsi": 440123456, "name": "TEST MARU", "type": "tanker", "lat": 35.05, "lng": 129.1, "sog": 0.5, "cog": 90.0,
+     "imo": 9074728, "length": 12, "beam": 4, "country": "South Korea", "destination": "BUSAN"}
+
+
+def ctx(**kw):
+    return Ctx(now=NOW, vessels=[V], gps=[], **kw)
+
+
+def test_schemas_are_openai_function_tools():
+    s = openai_schemas()
+    names = {t["function"]["name"] for t in s}
+    assert {"resolve_place", "find_encounters", "check_identity", "request_unitower_search", "show_on_map"} <= names
+    assert all(t["type"] == "function" and t["function"]["parameters"]["type"] == "object" for t in s)
+
+
+@pytest.mark.asyncio
+async def test_unknown_tool_and_bad_args_are_results_not_exceptions():
+    c = ctx()
+    r = await call(c, "no_such_tool", {})
+    assert r["ok"] is False and "모르는 도구" in r["error"]
+    r = await call(c, "find_ais_gaps", {"area": BUSAN})                 # start·end 없음
+    assert r["ok"] is False and "start" in r["error"]
+    r = await call(c, "find_ais_gaps", {"area": [1, 2], "start": "2026-06-16T00:00Z", "end": "2026-06-16T06:00Z"})
+    assert r["ok"] is False
+
+
+@pytest.mark.asyncio
+async def test_range_error_becomes_tool_error():
+    r = await call(ctx(), "find_encounters", {"area": BUSAN, "start": "2026-06-10T00:00Z", "end": "2026-06-18T00:00Z"})
+    assert r["ok"] is False and "범위를 줄이세요" in r["error"]
+
+
+@pytest.mark.asyncio
+async def test_history_down_is_reported(monkeypatch):
+    async def down(*a, **k):
+        raise db.HistoryUnavailable("이력 DB 사용 불가: refused")
+
+    monkeypatch.setattr(db, "fetch_tracks_typed", down)
+    r = await call(ctx(), "find_ais_gaps", {"area": BUSAN, "start": "2026-06-16T00:00Z", "end": "2026-06-16T06:00Z"})
+    assert r["ok"] is False and "이력 DB 사용 불가" in r["error"]
+
+
+@pytest.mark.asyncio
+async def test_out_of_history_range_is_not_empty_result(monkeypatch):
+    async def out(*a, **k):
+        raise db.OutOfHistory("이력 범위 밖 — 기록은 …")
+
+    monkeypatch.setattr(db, "fetch_tracks", out)
+    r = await call(ctx(), "find_loitering", {"area": BUSAN, "start": "2026-04-01T00:00Z", "end": "2026-04-02T00:00Z"})
+    assert r["ok"] is False and "이력 범위 밖" in r["error"]
+
+
+@pytest.mark.asyncio
+async def test_history_tool_runs_analytics_on_fetched_tracks(monkeypatch):
+    async def fake(area, start, end, types=None):
+        return {"440123456": [(1781568000.0, 35.0, 129.1, 10.0), (1781571600.0, 35.5, 129.1, 10.0)]}, {"440123456": "tanker"}   # 1시간 55 km
+
+    monkeypatch.setattr(db, "fetch_tracks_typed", fake)
+    r = await call(ctx(), "find_ais_gaps", {"area": BUSAN, "start": "2026-06-16T00:00Z", "end": "2026-06-16T06:00Z"})
+    [g] = r["data"]["events"]
+    assert r["ok"] and g["mmsi"] == "440123456" and g["gap_min"] == 60 and g["lost_time"].startswith("2026-")
+    assert g["ship_type"] == "tanker"
+    assert r["data"]["total"] == 1
+
+
+@pytest.mark.asyncio
+async def test_request_tool_only_returns_card(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: (_ for _ in ()).throw(AssertionError("전송하면 안 됨")))
+    c = ctx()
+    r = await call(c, "request_unitower_search", {"mmsi": 440123456})
+    card = r["data"]["card"]
+    assert r["ok"] and card["kind"] == "unitower_cue" and c.cards == [card]
+    assert card["cue"] == {"mmsi": 440123456, "name": "TEST MARU", "lat": 35.05, "lng": 129.1, "sog": 0.5, "cog": 90.0,
+                           "minutes_dark": 0}
+    r = await call(c, "request_unitower_search", {"mmsi": 440999999})
+    assert r["ok"] is False and "위치를 모름" in r["error"]
+
+
+@pytest.mark.asyncio
+async def test_rids_increment_and_are_stored():
+    c = ctx()
+    a = await call(c, "resolve_place", {"name": "부산 앞바다"})
+    b = await call(c, "resolve_place", {"name": "아틀란티스"})
+    assert (a["rid"], b["rid"]) == ("r1", "r2") and set(c.results) == {"r1", "r2"}
+    assert a["ok"] and b["ok"] is False and c.results["r1"]["tool"] == "resolve_place"
+
+
+@pytest.mark.asyncio
+async def test_live_tools_use_ctx_snapshot():
+    c = ctx()
+    r = await call(c, "search_ships", {"area": BUSAN, "type": "tanker"})
+    assert [v["mmsi"] for v in r["data"]["ships"]] == [440123456]
+    r = await call(c, "get_ship", {"mmsi": 440123456})
+    assert r["data"]["name"] == "TEST MARU" and r["data"]["length"] == 12
+    r = await call(c, "check_identity", {"mmsi": 440123456})
+    assert {f["code"] for f in r["data"]["flags"]} == {"imo_checksum", "size_type"}
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_emits_fly_to():
+    c = ctx()
+    r = await call(c, "show_on_map", {"lat": 35.05, "lon": 129.1, "label": "조우 지점"})
+    assert r["ok"] and c.actions == [{"action": "fly_to", "lat": 35.05, "lon": 129.1, "zoom": 11, "label": "조우 지점"}]
+
+
+@pytest.mark.asyncio
+async def test_check_identity_checks_mmsi_format_even_when_not_live():
+    r = await call(ctx(), "check_identity", {"mmsi": 123456789})
+    assert r["ok"] and [f["code"] for f in r["data"]["flags"]] == ["mid"] and r["data"]["live"] is False
+
+
+@pytest.mark.asyncio
+async def test_gaps_tool_counts_stationary_gaps_separately(monkeypatch):
+    tr = {"S": [(0, 35.1, 129.04, 0), (3600, 35.1, 129.04, 0)],             # 서 있던 배
+          "M": [(0, 35.0, 129.3, 8), (3600, 35.1, 129.3, 8)]}               # 11 km 이동
+    async def fetch(*a, **k):
+        return tr, {"S": "cargo", "M": "cargo"}
+    monkeypatch.setattr(db, "fetch_tracks_typed", fetch)
+    r = await call(ctx(), "find_ais_gaps", {"area": BUSAN, "start": "2026-06-16T00:00Z", "end": "2026-06-16T06:00Z"})
+    assert r["ok"] and r["data"]["total"] == 1 and r["data"]["stationary_gaps"] == 1
+    assert [e["mmsi"] for e in r["data"]["events"]] == ["M"]

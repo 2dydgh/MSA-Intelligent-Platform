@@ -6,6 +6,8 @@ import os
 # 로컬 개발은 기본값(localhost) 그대로 동작.
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:9b")
+# 채팅 어시스턴트: analyst(해양 분석 에이전트, backend/analyst — 사내 Qwen) | legacy(기존 Ollama 어시스턴트, 비교용)
+ASSISTANT = os.getenv("ASSISTANT", "analyst")
 # Clamp to a minimum of 1 second — a 0/negative timeout would make httpx fail
 # (or block) on every request. Fall back to the 60s default on a malformed value.
 try:

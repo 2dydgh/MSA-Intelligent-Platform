@@ -3,8 +3,10 @@ AIS Stream WebSocket client for real-time maritime vessel tracking.
 Connects to aisstream.io and maintains a live dictionary of global vessel positions.
 """
 
+import itertools
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -408,6 +410,42 @@ _SPEED_CEILING_KN = {
 }
 _DEFAULT_SPEED_CEILING_KN = 20
 
+# 예측 위치·반경 — UniTower learn/trajectory.py 결과(부산 해역 실제 AIS 2,574척, 6/15 이후 평가):
+# 추측 항법(마지막 침로·속력 그대로)의 오차가 80% 안에 드는 반경(m), 끊긴 뒤 분. 반경 = 이 값 × max(1, 속력 / 학습 표본 중앙 속력).
+# 최고 속력 × 경과 시간(이전 방식)은 '갈 수 있는 끝'이라 실제보다 크게 넓었다 — 그건 상한(radius_max_nm)으로만 둔다.
+# ponytail: 부산 항만 근처 데이터라 원양 대형선엔 어긋날 수 있다 — 해역별로 다시 재면 표만 바꾼다(XGBoost 는 한국 해역에만 붙일 예정).
+_DR_R80_M = ((10, 1208), (20, 3026), (30, 5144), (45, 8713), (60, 12441), (90, 19659), (120, 27450))
+_DR_REF_SOG_KN = 8.7  # 학습 표본 중앙 속력(4.5 m/s)
+_DR_MIN_SOG_KN = 1.0  # 이보다 느리면 멈춘 배 — 마지막 위치를 중심으로
+
+
+def _dr_r80_m(minutes: float) -> float:
+    """끊긴 뒤 minutes 분의 80% 반경(m) — 표 사이는 직선, 120분 뒤는 마지막 기울기로 늘린다"""
+    pts = _DR_R80_M
+    if minutes <= pts[0][0]:
+        return pts[0][1] * minutes / pts[0][0]
+    for (m0, r0), (m1, r1) in itertools.pairwise(pts):
+        if minutes <= m1:
+            return r0 + (r1 - r0) * (minutes - m0) / (m1 - m0)
+    (m0, r0), (m1, r1) = pts[-2], pts[-1]
+    return r1 + (r1 - r0) / (m1 - m0) * (minutes - m1)
+
+
+def _dark_entry(mmsi: int, v: dict, lat: float, lng: float, v_type: str, lost_at: float) -> dict:
+    """다크 추적 항목 — 끊긴 순간의 침로·속력까지(예측 위치용). 두 등록 경로(신호 소실 검사·수신 루프 정리)가 같이 쓴다"""
+    return {"mmsi": mmsi, "name": v.get("name", "UNKNOWN"), "lat": lat, "lng": lng, "vessel_type": v_type,
+            "sog": v.get("sog", 0) or 0, "cog": v.get("cog", 0) or 0, "lost_at": lost_at}
+
+
+def _dead_reckon(lat: float, lng: float, sog_kn: float, cog_deg: float, elapsed_s: float) -> tuple[float, float]:
+    """마지막 침로·속력으로 elapsed_s 초 직진한 위치(평면 근사 — 수십 km 안에서 충분)"""
+    if sog_kn < _DR_MIN_SOG_KN:
+        return lat, lng
+    d = sog_kn * 0.514444 * elapsed_s
+    c = math.radians(cog_deg)
+    return (lat + d * math.cos(c) / 111320,
+            lng + d * math.sin(c) / (111320 * math.cos(math.radians(lat))))
+
 
 def _maybe_alert(alert_type: str, mmsi: int, data: dict):
     """Push an anomaly alert to the queue with cooldown."""
@@ -468,14 +506,7 @@ def check_signal_loss():
                     },
                 )
                 if mmsi not in _dark_vessels:
-                    _dark_vessels[mmsi] = {
-                        "mmsi": mmsi,
-                        "name": name,
-                        "lat": lat,
-                        "lng": lng,
-                        "vessel_type": v_type,
-                        "lost_at": updated,
-                    }
+                    _dark_vessels[mmsi] = _dark_entry(mmsi, v, lat, lng, v_type, updated)
             elif mmsi in _dark_vessels:
                 del _dark_vessels[mmsi]  # 신호 복귀
 
@@ -484,35 +515,38 @@ def check_signal_loss():
                 del _dark_vessels[stale_mmsi]
 
 
+def dark_view(d: dict, elapsed_s: float) -> dict | None:
+    """다크 추적 항목 하나 → 화면용(예측 위치·80% 반경·상한). 반경이 너무 커지면 None. 실시간·과거 재생이 같이 쓴다"""
+    ceiling = _SPEED_CEILING_KN.get(d["vessel_type"], _DEFAULT_SPEED_CEILING_KN)
+    radius_max_nm = elapsed_s / 3600 * ceiling
+    sog = d.get("sog", 0)
+    radius_nm = min(radius_max_nm, _dr_r80_m(elapsed_s / 60) * max(1.0, sog / _DR_REF_SOG_KN) / 1852)
+    if radius_nm > _DARK_MAX_RADIUS_NM:
+        return None
+    pred_lat, pred_lng = _dead_reckon(d["lat"], d["lng"], sog, d.get("cog", 0), elapsed_s)
+    return {
+        "mmsi": d["mmsi"],
+        "name": d["name"],
+        "lat": d["lat"],
+        "lng": d["lng"],
+        "vessel_type": d["vessel_type"],
+        "sog": sog,                            # 끊길 때 속력(노트)·침로 — UniTower 단서로 보낼 때
+        "cog": d.get("cog", 0),
+        "lost_at": datetime.fromtimestamp(d["lost_at"], tz=UTC).isoformat(),
+        "minutes_dark": int(elapsed_s / 60),
+        "pred_lat": round(pred_lat, 5),        # 예측 위치(추측 항법) — 반경 원의 중심
+        "pred_lng": round(pred_lng, 5),
+        "radius_nm": round(radius_nm, 1),      # 80% 가 드는 반경(실측)
+        "radius_max_nm": round(radius_max_nm, 1),   # 최고 속력으로 갈 수 있는 끝(상한)
+    }
+
+
 def get_dark_vessels() -> list[dict]:
-    """현재 다크 상태인 선박 목록. 각 항목:
-    {mmsi, name, lat, lng, vessel_type, lost_at(ISO8601), minutes_dark, radius_nm}
-    반경이 _DARK_MAX_RADIUS_NM 초과인 항목은 제외."""
+    """현재 다크 상태인 선박 목록(dark_view 형식). 반경이 _DARK_MAX_RADIUS_NM 초과인 항목은 제외."""
     now = time.time()
-    result = []
     with _vessels_lock:
-        for mmsi, d in _dark_vessels.items():
-            elapsed_s = now - d["lost_at"]
-            if elapsed_s < _DARK_ENTER_S:
-                continue
-            elapsed_h = elapsed_s / 3600
-            ceiling = _SPEED_CEILING_KN.get(d["vessel_type"], _DEFAULT_SPEED_CEILING_KN)
-            radius_nm = elapsed_h * ceiling
-            if radius_nm > _DARK_MAX_RADIUS_NM:
-                continue
-            result.append(
-                {
-                    "mmsi": mmsi,
-                    "name": d["name"],
-                    "lat": d["lat"],
-                    "lng": d["lng"],
-                    "vessel_type": d["vessel_type"],
-                    "lost_at": datetime.fromtimestamp(d["lost_at"], tz=UTC).isoformat(),
-                    "minutes_dark": int(elapsed_s / 60),
-                    "radius_nm": round(radius_nm, 1),
-                }
-            )
-    return result
+        items = [(d, now - d["lost_at"]) for d in _dark_vessels.values()]
+    return [v for d, e in items if e >= _DARK_ENTER_S and (v := dark_view(d, e))]
 
 
 CACHE_FILE = os.path.join(os.path.dirname(__file__), "ais_cache.json")
@@ -869,14 +903,7 @@ def _ais_stream_loop():
                                 and lat is not None
                                 and lng is not None
                             ):
-                                _dark_vessels[k] = {
-                                    "mmsi": k,
-                                    "name": v.get("name", "UNKNOWN"),
-                                    "lat": lat,
-                                    "lng": lng,
-                                    "vessel_type": v_type,
-                                    "lost_at": v.get("_updated", prune_cutoff),
-                                }
+                                _dark_vessels[k] = _dark_entry(k, v, lat, lng, v_type, v.get("_updated", prune_cutoff))
                             del _vessels[k]
                         count = len(_vessels)
                     if stale:
