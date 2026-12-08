@@ -1,8 +1,15 @@
-@import url('theme.css?v=16');
+/* Hallmark · shape: app screen · genre: atmospheric · theme: Midnight (deal 3/3, seed maritime-situational-awareness-console-96df·d7bc98fa·2026-12-08·r0) · redesign: full
+ * nav: kept (top bar, left rail, right panels, bottom strip) · signature: the analyst panel, an investigation log docked by the rail · states: kept (loading, empty, full; error as the app shows it)
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · v2.0.0
+ * by request: glass kept on map-floating chrome only, one layer (theme says no glass; the user asked for glassmorphism) · radius 8/12 (theme says square; the user declined square) */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V3 · weakest: E, ~550 colour literals remain in rules for the other screens (route, roll, hazard); the live screen and the chat read tokens only */
+/* Hallmark · waive 29 · glass is the user's stated material for chrome floating over the live map; one layer, no lit edge, no glass inside glass */
+/* Hallmark · reworded "AI 어시스턴트" to "분석 에이전트", the welcome line and three example questions · the owner asked that the chat read as an analyst, not a helper */
+@import url('theme.css?v=19');
 
 /* 키보드 포커스 링 — 전역 */
 :focus-visible {
-    outline: 2px solid rgba(47, 111, 237, 0.7);
+    outline: 2px solid rgba(84, 104, 230, 0.7);
     outline-offset: 2px;
     border-radius: 4px;
 }
@@ -99,12 +106,12 @@
 
 .rail-icon.active {
     background: var(--select-bg);
-    color: #fff;
+    color: var(--text-main);
 }
 
 .rail-icon.active:hover {
     background: rgba(91, 140, 255, 0.24);
-    color: #fff;
+    color: var(--text-main);
 }
 
 /* Left-edge active indicator (VS Code / Discord), on the rail border. */
@@ -141,7 +148,7 @@
    always named (no drawer). */
 .rail-label {
     font-family: var(--font-ui);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: 0;
     line-height: 1;
@@ -161,7 +168,7 @@
     box-sizing: border-box;
     border-radius: var(--radius-full);
     background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    color: var(--text-main);
     font: 600 10px/16px var(--font-ui);
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -279,7 +286,7 @@
     font-family: var(--font-ui);
     font-size: 15px;
     font-weight: 650;
-    color: #fff;
+    color: var(--text-main);
     letter-spacing: -0.01em;
     border-bottom: 0;
     background: transparent;
@@ -342,7 +349,7 @@
 
 .right-panel-close:hover {
     background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    color: var(--text-main);
 }
 
 .right-panel-back {
@@ -353,7 +360,7 @@
     font-size: 1rem;
     padding: 2px 6px;
     border-radius: 4px;
-    transition: all 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
 }
 
 .right-panel-back:hover {
@@ -408,15 +415,15 @@
 }
 
 /* Primary stat (live speed) — the one accent-filled card, like the reference.
-   Uses --primary (#2f6fed), the app's real dominant accent. */
+   Uses --primary (#5468e6), the app's real dominant accent. */
 .ship-stat-card--primary {
     background: var(--primary);
-    box-shadow: 0 4px 14px rgba(47, 111, 237, 0.3);
+    box-shadow: 0 4px 14px rgba(84, 104, 230, 0.3);
 }
 
 .ship-stat-card--primary .ship-stat-icon,
 .ship-stat-card--primary .ship-stat-value {
-    color: #fff;
+    color: var(--text-main);
 }
 
 .ship-stat-card--primary .ship-stat-label,
@@ -453,7 +460,7 @@
 }
 
 .ship-detail-val {
-    color: #fff;
+    color: var(--text-main);
     font-size: 12px;
     font-family: var(--font-ui);
     font-variant-numeric: tabular-nums;
@@ -506,8 +513,6 @@
     gap: 4px;
     font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     font-family: var(--font-body);
     white-space: nowrap;
 }
@@ -576,7 +581,7 @@
 }
 
 .bottom-val {
-    color: #fff;
+    color: var(--text-main);
     font: 600 14px var(--font-ui);
     font-variant-numeric: tabular-nums;
 }
@@ -591,7 +596,7 @@
 .stat-card {
     flex: 0.6;
     background: rgba(38, 38, 42, 0.92);
-    border: 1px solid rgba(47, 111, 237, 0.15);
+    border: 1px solid rgba(84, 104, 230, 0.15);
     border-radius: 6px;
     padding: 4px 10px;
     display: flex;
@@ -604,13 +609,13 @@
 }
 
 .stat-card:hover {
-    border-color: rgba(47, 111, 237, 0.4);
+    border-color: rgba(84, 104, 230, 0.4);
     background: rgba(255, 255, 255, 0.06);
 }
 
 .stat-card.active {
     border-color: var(--primary);
-    background: rgba(47, 111, 237, 0.08);
+    background: rgba(84, 104, 230, 0.08);
 }
 
 /* Bottom Detail Popup */
@@ -745,8 +750,6 @@
     font-family: var(--font-data);
     font-size: 0.625rem;
     color: var(--text-sub);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
     margin: 8px 0 4px;
 }
 
@@ -810,7 +813,6 @@
     margin-left: auto;          /* push TOP5 + flags together to the cell's right edge */
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 0.08em;
     color: var(--text-sub);
     font-family: var(--font-data);
     padding: 1px 4px;
@@ -845,7 +847,6 @@
     font-family: var(--font-data);
     font-size: 0.64rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
     color: var(--text-sub);
     line-height: 1;
 }
@@ -867,8 +868,6 @@
     font-size: 0.625rem;
     color: var(--primary);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
 }
 
 .stat-card-value {
@@ -1001,7 +1000,7 @@
 }
 
 .risk-area-tag b {
-    color: #ffffff;
+    color: var(--text-main);
     font-weight: 700;
     margin-left: 2px;
 }
@@ -1177,7 +1176,6 @@
     font-size: 0.74rem;
     font-weight: 500;
     color: var(--text-main);
-    letter-spacing: 0.3px;
 }
 
 /* ── Roll Prediction Viewer ── */
@@ -1243,8 +1241,6 @@
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--text-sub);
-    letter-spacing: 1px;
-    text-transform: uppercase;
     margin-bottom: 10px;
     padding-left: 8px;
     border-left: 2px solid var(--primary);
@@ -1293,7 +1289,7 @@
     font-size: 38px;
     color: rgba(91, 142, 245, 0.9);
     margin-bottom: 14px;
-    filter: drop-shadow(0 0 14px rgba(47, 111, 237, 0.5));
+    filter: drop-shadow(0 0 14px rgba(84, 104, 230, 0.5));
     animation: routeEmptyFloat 3s ease-in-out 3;
 }
 
@@ -1303,7 +1299,7 @@
     font-weight: 650;
     letter-spacing: -0.01em;
     margin-bottom: 6px;
-    color: #ffffff;
+    color: var(--text-main);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
 
@@ -1345,7 +1341,7 @@
 
 .rv-turn-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--primary), rgba(47, 111, 237, 0.5));
+    background: linear-gradient(90deg, var(--primary), rgba(84, 104, 230, 0.5));
     border-radius: 2px;
     transition: width 0.1s linear;
 }
@@ -1410,7 +1406,6 @@
     left: 50%;
     transform: translateX(-50%);
     font-size: 0.575rem;
-    letter-spacing: 0.5px;
     white-space: nowrap;
 }
 
@@ -1418,15 +1413,15 @@
 .rv-period-marker-tn span { color: var(--text-sub); }
 
 .rv-period-marker-te {
-    background: var(--primary, #2f6fed);
-    box-shadow: 0 0 6px rgba(47, 111, 237, 0.5);
+    background: var(--primary, #5468e6);
+    box-shadow: 0 0 6px rgba(84, 104, 230, 0.5);
 }
 
 /* 조우 label sits inside the track so it never collides with the 고유 label above */
 .rv-period-marker-te span {
     top: auto;
     bottom: 2px;
-    color: var(--primary, #2f6fed);
+    color: var(--primary, #5468e6);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
@@ -1474,7 +1469,7 @@
 }
 
 .rv-an-swatch-tn { width: 2px; border-radius: 0; background: rgba(203, 213, 225, 0.9); }
-.rv-an-swatch-te { width: 2px; border-radius: 0; background: var(--primary, #2f6fed); }
+.rv-an-swatch-te { width: 2px; border-radius: 0; background: var(--primary, #5468e6); }
 .rv-an-swatch-caution { background: rgba(245, 166, 35, 0.35); }
 .rv-an-swatch-danger { background: rgba(239, 68, 68, 0.45); }
 
@@ -1482,7 +1477,7 @@
     margin-top: 10px;
     padding: 8px 10px;
     background: rgba(255, 255, 255, 0.03);
-    border-left: 2px solid rgba(47, 111, 237, 0.4);
+    border-left: 2px solid rgba(84, 104, 230, 0.4);
     border-radius: 0 4px 4px 0;
     font-size: 0.72rem;
     line-height: 1.55;
@@ -1511,8 +1506,9 @@ body {
     height: 100%;
     margin: 0;
     padding: 0;
-    overflow: hidden;
+    overflow: clip;
     font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     background-color: var(--bg-color);
     color: var(--text-main);
 }
@@ -1581,7 +1577,7 @@ body {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     display: grid;
     place-items: center;
-    color: #fff;
+    color: var(--text-main);
     font: 700 13px/1 'Pretendard Variable', sans-serif;
     letter-spacing: 0;
 }
@@ -1605,7 +1601,7 @@ body {
 }
 
 .tb-pill b {
-    color: #fff;
+    color: var(--text-main);
     font-weight: 600;
     font-size: 13px;
     font-variant-numeric: tabular-nums;
@@ -1678,8 +1674,8 @@ body {
 }
 
 .region-toggle {
-    background: rgba(47, 111, 237, 0.08);
-    border: 1px solid rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.08);
+    border: 1px solid rgba(84, 104, 230, 0.15);
     color: var(--primary);
     padding: 4px 12px;
     border-radius: 6px;
@@ -1687,8 +1683,7 @@ body {
     font-family: var(--font-body);
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.5px;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -1696,14 +1691,14 @@ body {
 }
 
 .region-toggle:hover {
-    background: rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.15);
     box-shadow: none;
 }
 
 .region-toggle.open {
-    background: rgba(47, 111, 237, 0.2);
-    border-color: rgba(47, 111, 237, 0.4);
-    box-shadow: 0 0 16px rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.2);
+    border-color: rgba(84, 104, 230, 0.4);
+    box-shadow: 0 0 16px rgba(84, 104, 230, 0.15);
 }
 
 .region-dropdown {
@@ -1712,7 +1707,7 @@ body {
     top: calc(100% + 6px);
     right: 0;
     background: rgba(24, 24, 27, 0.95);
-    border: 1px solid rgba(47, 111, 237, 0.12);
+    border: 1px solid rgba(84, 104, 230, 0.12);
     border-radius: 10px;
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 20px var(--glow-blue);
     min-width: 180px;
@@ -1729,8 +1724,6 @@ body {
     font-size: 0.625rem;
     font-weight: 700;
     color: var(--text-dim);
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
     padding: 8px 14px 4px;
 }
 
@@ -1748,12 +1741,12 @@ body {
 }
 
 .region-dropdown .region-item:hover {
-    background: rgba(47, 111, 237, 0.1);
+    background: rgba(84, 104, 230, 0.1);
 }
 
 .region-dropdown .region-item.active {
     color: var(--primary);
-    background: rgba(47, 111, 237, 0.08);
+    background: rgba(84, 104, 230, 0.08);
 }
 
 .region-dropdown .region-item i {
@@ -1795,8 +1788,6 @@ body {
     color: var(--text-sub);
     font-size: 0.625rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 /* Header latency indicator */
@@ -1812,9 +1803,7 @@ body {
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--primary);
-    letter-spacing: 1px;
     margin: 0 0 8px 0;
-    text-transform: uppercase;
 }
 
 #feedSection {
@@ -1826,10 +1815,9 @@ body {
 /* Korean section label sits UNDER the "LIVE FEED" panel header as a calm
    eyebrow — not a second competing primary-coloured title. */
 #feedSection h2 {
-    font-size: 0.62rem;
-    font-weight: 600;
-    color: var(--text-dim);
-    letter-spacing: 0.16em;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-sub);
     text-transform: none;
 }
 
@@ -2008,7 +1996,6 @@ body {
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
     margin-top: 4px;
-    letter-spacing: 0.3px;
 }
 
 /* ══ 첫 실행 장면 (intro.js, spec §4) ══
@@ -2021,7 +2008,7 @@ body {
     z-index: 2000;
     text-align: center;
     pointer-events: none;
-    color: #fff;
+    color: var(--text-main);
     transition: opacity 260ms ease, translate var(--dur-exit) var(--ease-exit);
 }
 #loading.intro-mark.gone {
@@ -2124,7 +2111,7 @@ body.intro-reveal .map-attrib { transition-delay: calc(var(--stagger) * 3); }
     gap: 8px;
     padding: 9px 10px;
     border-radius: 9px;
-    color: #fff;
+    color: var(--text-main);
     font-size: 13px;
     cursor: pointer;
     transition: background var(--dur-micro), transform var(--dur-press);
@@ -2151,7 +2138,7 @@ body.intro-reveal .map-attrib { transition-delay: calc(var(--stagger) * 3); }
     background: rgba(20, 26, 38, 0.92);
     border: var(--glass-border);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    color: #fff;
+    color: var(--text-main);
     font: 500 12px/1.4 var(--font-ui);
     text-align: center;
     pointer-events: none;
@@ -2194,7 +2181,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .cesium-timeline-bar {
-    background: rgba(47, 111, 237, 0.06) !important;
+    background: rgba(84, 104, 230, 0.06) !important;
 }
 
 .cesium-viewer-animationContainer {
@@ -2251,8 +2238,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     display: flex;
     align-items: center;
     gap: 8px;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
 }
 
 #shipFilterPanel.collapsed .filter-content {
@@ -2265,7 +2250,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 /* Layer group — a distinct section within the panel */
 .layer-group+.layer-group {
-    border-top: 1px solid rgba(47, 111, 237, 0.06);
+    border-top: 1px solid rgba(84, 104, 230, 0.06);
 }
 
 .layer-group-header {
@@ -2275,11 +2260,11 @@ body.dedicated-open #mapSearchWrap { display: none; }
     padding: 10px 14px;
     cursor: pointer;
     user-select: none;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .layer-group-header:hover {
-    background: rgba(47, 111, 237, 0.04);
+    background: rgba(84, 104, 230, 0.04);
 }
 
 .layer-group-header .lg-icon {
@@ -2296,7 +2281,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .layer-group-header .lg-title {
     font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.3px;
     color: var(--text-main);
     flex: 1;
 }
@@ -2306,9 +2290,9 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 0.65rem;
     padding: 2px 8px;
     border-radius: 8px;
-    background: rgba(47, 111, 237, 0.1);
+    background: rgba(84, 104, 230, 0.1);
     color: var(--primary);
-    border: 1px solid rgba(47, 111, 237, 0.12);
+    border: 1px solid rgba(84, 104, 230, 0.12);
 }
 
 .layer-group-header .lg-chevron {
@@ -2425,8 +2409,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* Partial (some sub-filters off) → semi-blue track + knob parked in the middle
    so it reads as "on, but filtered" rather than fully on. */
 .layer-master:indeterminate {
-    background: rgba(47, 111, 237, 0.4);
-    border-color: rgba(47, 111, 237, 0.55);
+    background: rgba(84, 104, 230, 0.4);
+    border-color: rgba(84, 104, 230, 0.55);
 }
 
 .layer-master:indeterminate::after {
@@ -2455,8 +2439,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .layer-sub-label {
     font-size: 0.65rem;
     color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
     padding: 8px 0 4px 0;
     border-top: 1px solid rgba(255, 255, 255, 0.04);
     margin-top: 4px;
@@ -2563,7 +2545,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 #nearbyVesselsSection .section-title {
     color: var(--text-muted);
     font-size: 10px;
-    letter-spacing: 1px;
     font-weight: 600;
     padding: 8px 14px 4px;
 }
@@ -2639,7 +2620,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .drawer-header-bar:hover {
-    background: linear-gradient(180deg, rgba(47, 111, 237, 0.1), rgba(47, 111, 237, 0.04));
+    background: linear-gradient(180deg, rgba(84, 104, 230, 0.1), rgba(84, 104, 230, 0.04));
 }
 
 .drawer-header-title {
@@ -2672,7 +2653,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .collision-count-badge {
-    background: rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.15);
     color: var(--primary);
     font-size: 0.65rem;
     font-family: var(--font-body);
@@ -2723,11 +2704,11 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .collision-tab-btn:hover {
-    color: #fff;
+    color: var(--text-main);
 }
 
 .collision-tab-btn.active {
-    color: #fff;
+    color: var(--text-main);
     border-bottom-color: transparent;
     background: rgba(255, 255, 255, 0.12);
 }
@@ -2753,8 +2734,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     left: 7px;
     font: 600 10px/1 'Pretendard Variable', 'Inter', sans-serif;
     color: rgba(255, 255, 255, 0.35);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     z-index: 1;
     pointer-events: none;
 }
@@ -2877,7 +2856,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-family: var(--font-body);
     font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 0.3px;
     background: none;
 }
 
@@ -2958,9 +2936,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .collision-empty {
     text-align: center;
-    color: var(--text-dim);
-    font-style: italic;
-    font-size: 0.8rem;
+    color: var(--text-sub);
+    font-size: 13px;
     padding: 20px;
     width: 100%;
     display: flex;
@@ -3013,8 +2990,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 1.8rem;
     font-weight: 800;
     line-height: 1;
-    color: #fff;
-    text-shadow: 0 0 20px rgba(47, 111, 237, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5);
+    color: var(--text-main);
+    text-shadow: 0 0 20px rgba(84, 104, 230, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
 }
@@ -3024,8 +3001,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 0.625rem;
     font-weight: 600;
     color: rgba(148, 163, 184, 0.9);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     margin-top: 4px;
 }
 
@@ -3070,14 +3045,14 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .map-nav-btn:hover {
     background: var(--btn-overlay-bg-hover);
     border-color: var(--btn-overlay-border-hover);
-    color: #fff;
+    color: var(--text-main);
     box-shadow: var(--btn-overlay-glow-hover);
 }
 
 .map-nav-btn:active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--text-main);
     box-shadow: none;
 }
 
@@ -3128,7 +3103,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .drag-panel-header .title {
-    color: #fff;
+    color: var(--text-main);
     font-family: var(--font-ui);
     font-size: 15px;
     font-weight: 650;
@@ -3156,7 +3131,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .drag-panel-header .close-btn:hover {
-    color: #fff;
+    color: var(--text-main);
 }
 
 .drag-panel-body {
@@ -3445,11 +3420,11 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .layer-chip.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
-    box-shadow: 0 2px 10px rgba(47, 111, 237, 0.35);
+    color: var(--text-main);
+    box-shadow: 0 2px 10px rgba(84, 104, 230, 0.35);
 }
 .layer-chip.active > i {
-    color: #fff;
+    color: var(--text-main);
 }
 
 /* Count — abbreviated (data-ab), shown only when active */
@@ -3496,12 +3471,12 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 .chip-expand:hover {
     opacity: 1;
-    color: #fff;
+    color: var(--text-main);
     background: rgba(255, 255, 255, 0.14);
 }
 .chip-expand.expanded {
     opacity: 1;
-    color: #fff;
+    color: var(--text-main);
     background: rgba(255, 255, 255, 0.14);
 }
 .chip-expand.expanded i {
@@ -3620,7 +3595,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 #regionPresets .presets-label {
     color: var(--text-muted);
     font-size: 10px;
-    letter-spacing: 1px;
     font-weight: 600;
     margin-bottom: 6px;
     padding: 0 4px;
@@ -3641,20 +3615,20 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
     font-family: var(--font-body);
 }
 
 #regionPresets .preset-btn:hover {
     background: var(--primary-muted);
-    border-color: rgba(47, 111, 237, 0.3);
+    border-color: rgba(84, 104, 230, 0.3);
     color: var(--text-main);
 }
 
 #regionPresets .preset-btn.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--text-main);
 }
 
 #mapSearchResults {
@@ -3693,7 +3667,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .search-result-item:hover {
-    background: rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.15);
 }
 
 .search-result-item .sri-icon {
@@ -3884,8 +3858,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .place-info-wiki {
     display: block;
     padding: 6px;
-    background: rgba(47, 111, 237, 0.08);
-    border: 1px solid rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.08);
+    border: 1px solid rgba(84, 104, 230, 0.15);
     border-radius: 6px;
     text-align: center;
     text-decoration: none;
@@ -3895,7 +3869,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .place-info-wiki:hover {
-    background: rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.15);
 }
 
 .place-info-wiki.hidden {
@@ -3920,7 +3894,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border: 1.5px solid white;
     border-radius: 50% 50% 50% 0;
     transform: rotate(-45deg);
-    box-shadow: 0 0 10px rgba(47, 111, 237, 0.5);
+    box-shadow: 0 0 10px rgba(84, 104, 230, 0.5);
 }
 
 .search-marker-dot::after {
@@ -4021,7 +3995,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* The pill provides the fill — active label/icon are white (matches chips). */
 .map-mode-btn.active,
 .map-mode-btn.active i {
-    color: #fff;
+    color: var(--text-main);
 }
 
 .map-mode-btn:hover:not(.active) {
@@ -4047,7 +4021,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .risk-name-2d {
     background: rgba(16, 22, 34, 0.72) !important;
     border: 0 !important;
-    color: #fff !important;
+    color: var(--text-main) !important;
     font: 600 11px 'Pretendard Variable', sans-serif;
     padding: 2px 6px !important;
     border-radius: 6px !important;
@@ -4087,14 +4061,14 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-family: var(--font-body);
     font-size: 0.68rem;
     font-weight: 600;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     white-space: nowrap;
 }
 
 .region-tab.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--text-main);
     box-shadow: none;
 }
 
@@ -4107,9 +4081,9 @@ body.dedicated-open #mapSearchWrap { display: none; }
     width: 8px;
     height: 8px;
     background: #2f6fed;
-    border: 1px solid rgba(47, 111, 237, 0.5);
+    border: 1px solid rgba(84, 104, 230, 0.5);
     border-radius: 2px;
-    box-shadow: 0 0 6px rgba(47, 111, 237, 0.4);
+    box-shadow: 0 0 6px rgba(84, 104, 230, 0.4);
 }
 
 /* Left group: icon + title + count */
@@ -4137,12 +4111,11 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 0.68rem;
     font-family: var(--font-body);
     font-weight: 600;
-    letter-spacing: 0.08em;
     color: var(--text-sub);
 }
 
 .summary-total-badge {
-    background: rgba(47, 111, 237, 0.12);
+    background: rgba(84, 104, 230, 0.12);
     color: var(--primary);
     font-size: 0.625rem;
     font-family: var(--font-data);
@@ -4151,7 +4124,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border-radius: 8px;
     min-width: 20px;
     text-align: center;
-    border: 1px solid rgba(47, 111, 237, 0.1);
+    border: 1px solid rgba(84, 104, 230, 0.1);
 }
 
 /* Header risk count pills */
@@ -4258,16 +4231,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     display: none;
 }
 
-@media (max-width: 900px) {
-    #mainContent {
-        grid-template-columns: 1fr;
-    }
-
-    #leftSidebar {
-        display: none;
-    }
-}
-
 /* ── Micro Animations ─────────────────────────────────── */
 @keyframes slideUp {
     from {
@@ -4304,7 +4267,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .collision-row:active {
-    background: rgba(47, 111, 237, 0.1);
+    background: rgba(84, 104, 230, 0.1);
     transform: scale(var(--press-scale));
 }
 
@@ -4373,7 +4336,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* ── Gradient section dividers ── */
 .layer-group+.layer-group {
     border-top: 1px solid transparent;
-    border-image: linear-gradient(90deg, transparent, rgba(47, 111, 237, 0.15), transparent) 1;
+    border-image: linear-gradient(90deg, transparent, rgba(84, 104, 230, 0.15), transparent) 1;
 }
 
 /* Weather legend */
@@ -4391,8 +4354,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     margin-bottom: 4px;
     font-weight: 600;
     font-size: 0.625rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
 }
 
 .wx-legend-bar {
@@ -4431,14 +4392,13 @@ body.dedicated-open #mapSearchWrap { display: none; }
     z-index: 101;
     padding: 6px 20px;
     background: rgba(9, 9, 11, 0.75);
-    border: 1px solid rgba(47, 111, 237, 0.55);
+    border: 1px solid rgba(84, 104, 230, 0.55);
     pointer-events: auto;
     border-radius: 20px;
     color: var(--text-main);
     font-family: var(--font-body);
     font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 1px;
     backdrop-filter: blur(4px);
     opacity: 0;
     transition: opacity 0.4s ease, transform 0.4s ease;
@@ -4507,7 +4467,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .route-port-tip:hover {
     border-color: rgba(251, 191, 36, 0.95) !important;
-    color: #fff;
+    color: var(--text-main);
 }
 
 /* name-tag hover preview color matches the active slot (출발 green / 도착 red) */
@@ -4537,7 +4497,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     inset: 0;
     z-index: 6;
     pointer-events: none;
-    background: radial-gradient(ellipse at center, rgba(47, 111, 237, 0.22) 0%, rgba(47, 111, 237, 0) 62%);
+    background: radial-gradient(ellipse at center, rgba(84, 104, 230, 0.22) 0%, rgba(84, 104, 230, 0) 62%);
     animation: routeEnterFlash 0.85s ease-out forwards;
 }
 
@@ -4628,7 +4588,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border-radius: 3px;
     margin-right: 5px;
     vertical-align: middle;
-    letter-spacing: 0.5px;
 }
 
 .rp-from {
@@ -4669,9 +4628,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     padding: 6px 10px 4px;
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.5px;
     color: #6b7c8f;
-    text-transform: uppercase;
 }
 
 .route-overlay-panel {
@@ -4712,7 +4669,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-weight: 650;
     font-size: 15px;
     letter-spacing: -0.01em;
-    color: #fff;
+    color: var(--text-main);
 }
 /* Shared navy marker — same as the other panel headers */
 .route-panel-title::before {
@@ -4748,7 +4705,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .route-eyebrow {
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 2px;
     color: var(--text-dim);
 }
 
@@ -4853,7 +4809,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 12px;
     font-weight: 600;
     color: var(--text-main);
-    letter-spacing: 0.2px;
 }
 
 .route-input-group label {
@@ -4861,8 +4816,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 11px;
     color: var(--text-sub);
     margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 .route-size-hint {
@@ -4900,14 +4853,13 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .route-size-btn.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--text-main);
 }
 
 .route-size-range {
     font-size: 11px;
     color: #8b97ad;
     font-family: var(--font-data);
-    letter-spacing: 0.2px;
 }
 
 .route-input-row {
@@ -4958,7 +4910,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .route-click-btn.active {
-    color: #fff;
+    color: var(--text-main);
     border-color: var(--primary);
     background: var(--primary);
 }
@@ -4979,7 +4931,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     left: 0;
     right: 0;
     background: rgba(10, 15, 30, 0.96);
-    border: 1px solid rgba(47, 111, 237, 0.3);
+    border: 1px solid rgba(84, 104, 230, 0.3);
     border-radius: 6px;
     max-height: 200px;
     overflow-y: auto;
@@ -5010,7 +4962,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .route-dropdown-item:hover,
 .route-dropdown-item.highlighted {
-    background: rgba(47, 111, 237, 0.15);
+    background: rgba(84, 104, 230, 0.15);
 }
 
 .route-dropdown-item.disabled {
@@ -5070,7 +5022,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border: 1px solid var(--primary);
     border-radius: 10px;
     padding: 8px;
-    color: #fff;
+    color: var(--text-main);
     font-weight: 600;
     font-size: 13px;
     cursor: pointer;
@@ -5156,7 +5108,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     width: 12px;
     height: 12px;
     border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: #fff;
+    border-top-color: var(--text-main);
     border-radius: 50%;
     animation: route-spin 0.6s linear 3;
     vertical-align: middle;
@@ -5186,12 +5138,12 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 
 .route-play-btn {
-    background: rgba(47, 111, 237, 0.15);
-    border: 1px solid rgba(47, 111, 237, 0.3);
+    background: rgba(84, 104, 230, 0.15);
+    border: 1px solid rgba(84, 104, 230, 0.3);
     border-radius: 50%;
     width: 36px;
     height: 36px;
-    color: #2f6fed;
+    color: var(--primary);
     cursor: pointer;
     font-size: 14px;
     display: flex;
@@ -5202,7 +5154,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 
 .route-play-btn:hover {
-    background: rgba(47, 111, 237, 0.25);
+    background: rgba(84, 104, 230, 0.25);
 }
 
 .route-progress-wrap {
@@ -5225,7 +5177,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .route-progress-fill {
     position: relative;
     height: 100%;
-    background: #2f6fed;
+    background: var(--primary);
     border-radius: 2px;
     width: 0%;
     transition: width 0.1s linear;
@@ -5299,7 +5251,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 
 .route-rate-btn.active {
-    color: #fff;
+    color: var(--text-main);
     border-color: var(--primary);
     background: var(--primary);
 }
@@ -5347,8 +5299,6 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .route-info-label {
     font-size: 11px;
     color: var(--text-sub);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     margin-bottom: 4px;
 }
 
@@ -5434,7 +5384,6 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     font-size: 0.7rem;
     font-weight: 600;
     color: var(--text-sub);
-    letter-spacing: 0.5px;
     flex: 1;
 }
 .nearby-modal-count {
@@ -5458,7 +5407,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
 }
 .nearby-modal-close:hover {
     background: rgba(239,68,68,0.15);
@@ -5572,8 +5521,6 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     font-size: 0.75rem;
     font-weight: 600;
     color: #94a3b8;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
 }
 .ship-preview-modal-close {
     background: none;
@@ -5587,7 +5534,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
 }
 .ship-preview-modal-close:hover {
     background: rgba(239,68,68,0.15);
@@ -5622,8 +5569,6 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     font-family: var(--font-data);
     font-size: 0.625rem;
     color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 .modal-dim-val {
     font-family: var(--font-data);
@@ -5632,48 +5577,43 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     color: var(--text-main);
 }
 
-/* ── Chat Panel ── */
-/* ── Chat Floating Bubble ── */
+/* ══ 분석 에이전트 패널 (2026-12 콘솔 개편) ══
+   레일 옆에 세로로 붙은 조사 기록. 사용자 질문은 한 단계 밝은 면, 에이전트 답은 말풍선 없이 문서처럼.
+   도구 단계·근거 칩·근거 없음 표시가 답과 같은 줄기에서 읽힌다. 유리는 패널 한 겹뿐. */
 .chat-bubble {
+    /* 지도 위 다른 컨트롤과 같은 유리 원형 — 하늘색 아이콘 하나로 "여기서 묻는다" */
     position: fixed;
     bottom: 12px;
-    left: 12px;
+    left: 22px;   /* 레일(12–80) 가운데 줄에 맞춤 */
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: var(--brand-sky, #4f86f7);
-    color: #fff;
-    border: none;
+    background: var(--glass-chrome-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    color: var(--secondary);
     cursor: pointer;
     z-index: 1100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    box-shadow: 0 4px 16px rgba(79, 134, 247, 0.4);
-    transition: transform 0.2s, box-shadow 0.2s;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    box-shadow: var(--glass-shadow);
+    transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease, transform var(--dur-press) ease;
 }
+.chat-bubble:hover { background: var(--panel-bg-2); color: var(--text-main); }
+.chat-bubble:active { transform: scale(var(--press-scale)); }
+.chat-bubble:focus-visible { outline: 2px solid var(--secondary); outline-offset: 3px; }
+.chat-bubble.chat-bubble-hidden { display: none; }
 
-.chat-bubble:hover {
-    transform: scale(1.08);
-    box-shadow: 0 6px 20px rgba(79, 134, 247, 0.55);
-}
-
-.chat-bubble.chat-bubble-hidden {
-    display: none;
-}
-
-/* ── Chat Panel ── */
 .chat-panel {
     position: fixed;
+    top: 70px;
     bottom: 68px;
-    left: 92px;   /* 레일(오른쪽 끝 80px)과 12px 띄움 */
-    width: 360px;
-    height: 460px;
+    left: 92px;   /* 레일 오른쪽 끝(80px)에서 12px */
+    width: 420px;
     display: flex;
     flex-direction: column;
-    /* Navy panel glass — matches the rest of the app (was a neutral-grey
-       --glass-* system that predated the Admiralty Navy redesign). */
     background: var(--glass-panel-bg);
     border: var(--glass-border);
     border-radius: var(--radius-panel);
@@ -5681,14 +5621,13 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     -webkit-backdrop-filter: var(--glass-blur);
     z-index: 1100;
     overflow: hidden;
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    box-shadow: var(--glass-shadow);
     visibility: hidden;
     opacity: 0;
-    translate: 0 var(--rise);
+    translate: calc(var(--rise) * -1) 0;
     pointer-events: none;
     transition: opacity var(--dur-exit) var(--ease-exit), translate var(--dur-exit) var(--ease-exit), visibility 0s linear var(--dur-exit);
 }
-
 .chat-panel.chat-panel-open {
     visibility: visible;
     opacity: 1;
@@ -5701,422 +5640,373 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px;
+    gap: 12px;
+    padding: 16px 16px 12px 20px;
     flex-shrink: 0;
-    border-bottom: 0;
-    background: transparent;
+    border-bottom: 1px solid var(--rule);
 }
-
 .chat-panel-title {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     font-family: var(--font-ui);
     font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    color: #fff;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-main);
+    text-wrap: balance;
 }
-
-/* Same primary marker the other panel headers use */
-.chat-panel-title::before {
-    display: none;
+.chat-panel-sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-dim);
 }
-
 .chat-close-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
     border: none;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-sub, #a1a1aa);
+    background: transparent;
+    color: var(--text-sub);
     font-size: 1.1rem;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s, color 0.2s;
+    display: grid;
+    place-items: center;
+    transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease;
 }
-
-.chat-close-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--text-main, #f4f4f5);
-}
+.chat-close-btn:hover { background: var(--panel-bg-2); color: var(--text-main); }
+.chat-close-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
 
 .chat-panel-body {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    padding: 0 12px 12px;
-    gap: 8px;
 }
-
 .chat-messages {
     flex: 1;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding-top: 10px;
+    gap: 16px;
+    padding: 18px 20px 20px;
     min-height: 0;
-}
-
-.chat-messages::-webkit-scrollbar {
-    width: 3px;
-}
-
-.chat-messages::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.chat-messages::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 2px;
+    scrollbar-gutter: stable;
 }
 
 .chat-msg {
     font-family: var(--font-body);
-    font-size: 0.78rem;
-    line-height: 1.55;
-    padding: 8px 12px;
-    border-radius: 12px;
-    max-width: 85%;
-    word-break: break-word;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
 }
-
 .chat-msg-user {
     align-self: flex-end;
-    background: rgba(47, 111, 237, 0.22);
-    color: var(--text-main, #f4f4f5);
-    border: 1px solid rgba(47, 111, 237, 0.3);
-    /* sharper corner on the anchored (bottom-right) side */
-    border-radius: 12px 12px 4px 12px;
+    max-width: 85%;
+    padding: 9px 14px;
+    background: var(--panel-bg-2);
+    border-radius: 10px;
 }
-
 .chat-msg-assistant {
-    align-self: flex-start;
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text-main, #f4f4f5);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    /* sharper corner on the anchored (bottom-left) side */
-    border-radius: 12px 12px 12px 4px;
+    align-self: stretch;
+    padding: 0;
+    background: none;
 }
-
-.chat-msg-typing {
-    align-self: flex-start;
-    color: var(--text-sub, #a1a1aa);
-    font-style: italic;
-    font-size: 0.7rem;
-    background: transparent;
-    padding: 4px 8px;
-    border: none;
-}
-
 .chat-msg-welcome {
     white-space: pre-line;
+    color: var(--text-sub);
 }
 
-/* Empty-state suggestion chips below the welcome message */
-.chat-suggestions {
+/* 생각 중 — 한 줄 문구 아래로 가는 빛 한 줄(장식 하나, 줄이기 설정이면 멈춤) */
+.chat-msg-typing {
     align-self: flex-start;
+    position: relative;
+    font-size: 13px;
+    color: var(--text-dim);
+    padding-bottom: 6px;
+}
+.chat-msg-typing::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--secondary), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: chatScan 1.4s ease-in-out infinite;
+}
+@keyframes chatScan {
+    from { background-position: -50% 0; }
+    to   { background-position: 150% 0; }
+}
+
+/* 첫 화면 예시 질문 — 한 줄씩, 눌러 바로 묻는다 */
+.chat-suggestions {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 6px;
-    margin-top: 2px;
 }
-
 .chat-suggestion-btn {
-    background: var(--primary-muted);
-    border: 1px solid var(--primary-glow);
-    color: var(--text-main, #f4f4f5);
+    text-align: left;
+    background: transparent;
+    border: 1px solid var(--rule);
+    color: var(--text-main);
     font-family: var(--font-ui);
-    font-size: 0.7rem;
-    padding: 6px 12px;
-    border-radius: var(--radius-full);
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 10px 14px;
+    border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--dur-micro) ease, border-color var(--dur-micro) ease;
 }
+.chat-suggestion-btn:hover { background: var(--panel-bg-2); border-color: transparent; }
+.chat-suggestion-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
 
-.chat-suggestion-btn:hover {
-    background: var(--primary-glow);
-    border-color: var(--primary);
-}
-
-/* 분석 에이전트 — 단계 기록(접힘), 근거 칩, 근거 없는 값, 요청 카드 */
+/* 도구 단계 — 답 위의 한 줄, 펼치면 세로 기록 */
 .chat-steps {
     align-self: flex-start;
-    max-width: 90%;
     font-family: var(--font-body);
-    font-size: 0.7rem;
-    color: var(--text-sub, #a1a1aa);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: -8px;
 }
-.chat-steps summary { cursor: pointer; list-style: none; }
-.chat-steps summary::before { content: '▸ '; }
-.chat-steps[open] summary::before { content: '▾ '; }
-.chat-steps ol { margin: 4px 0 0; padding-left: 18px; }
-.chat-steps .chat-step-fail { color: var(--text-main, #f4f4f5); text-decoration: underline dotted; }
-.chat-ev {
-    font: 600 0.62rem/1 var(--font-mono, ui-monospace, monospace);
-    color: var(--primary, #2f6fed);
-    background: rgba(47, 111, 237, 0.1);
-    border: 1px solid rgba(47, 111, 237, 0.35);
-    border-radius: 4px;
-    padding: 2px 4px;
-    margin: 0 1px;
+.chat-steps summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    background: var(--panel-bg-2);
+    color: var(--text-sub);
     cursor: pointer;
-    vertical-align: 1px;
-}
-.chat-ev:hover, .chat-ev:focus-visible { background: rgba(47, 111, 237, 0.22); outline: none; }
-.chat-ev-plain { font: 0.62rem var(--font-mono, ui-monospace, monospace); color: var(--text-sub, #a1a1aa); }
-.chat-ungrounded {
-    background: rgba(245, 158, 11, 0.16);
-    color: inherit;
-    border-bottom: 1px dashed rgba(245, 158, 11, 0.8);
-    padding: 0 2px;
-}
-.chat-ungrounded-note {
-    align-self: flex-start;
-    max-width: 90%;
-    font-size: 0.68rem;
-    color: var(--text-sub, #a1a1aa);
-    border-left: 2px solid rgba(245, 158, 11, 0.8);
-    padding-left: 7px;
-}
-.chat-card {
-    align-self: flex-start;
-    max-width: 90%;
-    border: 1px solid rgba(47, 111, 237, 0.35);
-    border-left: 2px solid var(--primary, #2f6fed);
-    border-radius: 8px;
-    padding: 8px 11px;
-    font-family: var(--font-body);
-    font-size: 0.74rem;
-    color: var(--text-main, #f4f4f5);
-}
-.chat-card.is-dismissed { opacity: 0.55; }
-.chat-card-title { font-weight: 600; }
-.chat-card-reason, .chat-card-note { color: var(--text-sub, #a1a1aa); margin-top: 3px; }
-.chat-card-actions { display: flex; gap: 6px; margin-top: 7px; }
-.chat-card-actions button {
-    font: 600 0.7rem var(--font-body);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: transparent;
-    color: var(--text-main, #f4f4f5);
-}
-.chat-card-actions .chat-card-send { background: var(--primary, #2f6fed); border-color: var(--primary, #2f6fed); color: #fff; }
-.chat-card-actions button:disabled { opacity: 0.5; cursor: default; }
-
-/* Agent execution plan — checklist card shown above the answer on multi-step turns */
-.chat-plan {
-    align-self: flex-start;
-    max-width: 90%;
-    background: rgba(47, 111, 237, 0.06);
-    border: 1px solid var(--primary-glow, rgba(47, 111, 237, 0.3));
-    border-left: 2px solid var(--primary, #2f6fed);
-    border-radius: 8px;
-    padding: 8px 11px 7px;
-    font-family: var(--font-body);
-}
-
-.chat-plan-head {
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    margin-bottom: 7px;
-}
-
-.chat-plan-label {
-    font-size: 0.6rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--primary, #2f6fed);
-    font-weight: 700;
-    flex: none;
-}
-
-.chat-plan-goal {
-    font-size: 0.7rem;
-    color: var(--text-sub, #a1a1aa);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.chat-plan-steps {
     list-style: none;
-    margin: 0;
-    padding: 0;
+    transition: color var(--dur-micro) ease;
+}
+.chat-steps summary::-webkit-details-marker { display: none; }
+.chat-steps summary::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    rotate: -45deg;
+    transition: rotate var(--dur-micro) ease;
+}
+.chat-steps[open] summary::before { rotate: 45deg; }
+.chat-steps summary:hover { color: var(--text-main); }
+.chat-steps summary:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+.chat-steps ol {
+    margin: 8px 0 0 4px;
+    padding: 0 0 0 14px;
+    border-left: 1px solid var(--rule);
+    list-style: none;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
+.chat-steps .chat-step-fail { color: var(--sev-caution); }
 
+/* 근거 칩 — 하늘색 한 가지, 누르면 그 근거로 */
+.chat-ev {
+    font: 600 11px/1 var(--font-body);
+    color: var(--secondary);
+    background: color-mix(in oklch, var(--secondary) 10%, transparent);
+    border: 1px solid color-mix(in oklch, var(--secondary) 35%, transparent);
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin: 0 2px;
+    cursor: pointer;
+    vertical-align: 1px;
+    transition: background-color var(--dur-micro) ease;
+}
+.chat-ev:hover { background: color-mix(in oklch, var(--secondary) 22%, transparent); }
+.chat-ev:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+.chat-ev-plain { font: 11px var(--font-body); color: var(--text-dim); }
+.chat-ungrounded {
+    background: var(--caution-muted);
+    color: inherit;
+    border-bottom: 1px dashed var(--caution);
+    padding: 0 2px;
+}
+.chat-ungrounded-note {
+    font-size: 12px;
+    color: var(--text-sub);
+    padding: 8px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--caution-muted);
+    margin-top: -6px;
+}
+
+/* 요청 카드 — 사람이 눌러야 나간다 */
+.chat-card {
+    background: var(--panel-bg-2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-main);
+}
+.chat-card.is-dismissed { opacity: 0.55; }
+.chat-card-title { font-weight: 600; }
+.chat-card-reason, .chat-card-note { color: var(--text-sub); margin-top: 4px; }
+.chat-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+.chat-card-actions button {
+    font: 600 13px var(--font-body);
+    min-height: 32px;
+    border-radius: var(--radius-pill);
+    padding: 0 14px;
+    cursor: pointer;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--text-main);
+    transition: background-color var(--dur-micro) ease, border-color var(--dur-micro) ease;
+}
+.chat-card-actions button:hover:not(:disabled) { background: var(--panel-bg); }
+.chat-card-actions button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+.chat-card-actions .chat-card-send { background: var(--primary); border-color: var(--primary); }
+.chat-card-actions .chat-card-send:hover:not(:disabled) { background: color-mix(in oklch, var(--primary) 86%, var(--text-main)); }
+.chat-card-actions button:disabled { background: transparent; border-color: var(--rule); color: var(--text-muted); cursor: default; }
+
+/* 실행 계획(기존 어시스턴트) — 카드와 같은 면 */
+.chat-plan {
+    background: var(--panel-bg-2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--font-body);
+}
+.chat-plan-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.chat-plan-label { font-size: 12px; font-weight: 600; color: var(--secondary); flex: none; }
+.chat-plan-goal { font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-plan-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .chat-plan-step {
     display: flex;
     align-items: flex-start;
-    gap: 7px;
-    font-size: 0.74rem;
-    color: var(--text-main, #f4f4f5);
-    opacity: 0;
-    animation: chatPlanStepIn 0.28s ease forwards;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-main);
+    animation: chatPlanStepIn var(--dur-enter) var(--ease-spring) backwards;
 }
-
 .chat-plan-check {
     flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 1px;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
     border-radius: 50%;
-    background: var(--primary, #2f6fed);
-    color: #fff;
-    font-size: 0.58rem;
-    line-height: 14px;
+    background: var(--primary);
+    color: var(--bg-color);
+    font-size: 11px;
+    line-height: 16px;
     text-align: center;
     font-weight: 700;
 }
-
-.chat-plan-text {
-    flex: 1;
-    line-height: 1.4;
-}
-
+.chat-plan-text { flex: 1; line-height: 1.45; }
 @keyframes chatPlanStepIn {
-    from { opacity: 0; transform: translateY(3px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; translate: 0 3px; }
 }
 
-/* Markdown rendering inside assistant chat bubbles */
+/* 에이전트 답 — 마크다운을 문서처럼 */
 .chat-msg-assistant > *:first-child { margin-top: 0; }
 .chat-msg-assistant > *:last-child { margin-bottom: 0; }
-.chat-msg-assistant p { margin: 0 0 8px; }
-.chat-msg-assistant strong { color: var(--text-main, #f4f4f5); font-weight: 600; }
-.chat-msg-assistant em { color: var(--text-main, #f4f4f5); }
-.chat-msg-assistant h1,
-.chat-msg-assistant h2,
-.chat-msg-assistant h3,
-.chat-msg-assistant h4 {
-    margin: 10px 0 6px;
-    color: var(--text-main, #f4f4f5);
+.chat-msg-assistant p { margin: 0 0 10px; }
+.chat-msg-assistant strong { color: var(--text-main); font-weight: 600; }
+.chat-msg-assistant em { color: var(--text-main); font-style: normal; font-weight: 500; }
+.chat-msg-assistant :is(h1, h2, h3, h4) {
+    margin: 16px 0 6px;
+    color: var(--text-main);
+    font-size: 14px;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.35;
+    text-wrap: balance;
 }
-.chat-msg-assistant h1 { font-size: 0.95rem; }
-.chat-msg-assistant h2 { font-size: 0.875rem; }
-.chat-msg-assistant h3 { font-size: 0.8rem; }
-.chat-msg-assistant h4 { font-size: 0.78rem; }
-.chat-msg-assistant ul,
-.chat-msg-assistant ol {
-    margin: 4px 0 8px;
-    padding-left: 18px;
-}
-.chat-msg-assistant li { margin: 2px 0; }
+.chat-msg-assistant h1 { font-size: 16px; }
+.chat-msg-assistant h2 { font-size: 15px; }
+.chat-msg-assistant :is(ul, ol) { margin: 4px 0 10px; padding-left: 20px; }
+.chat-msg-assistant li { margin: 3px 0; }
+.chat-msg-assistant li::marker { color: var(--text-dim); }
 .chat-msg-assistant code {
-    background: rgba(255, 255, 255, 0.08);
-    padding: 1px 4px;
+    background: var(--panel-bg-2);
+    padding: 1px 5px;
     border-radius: 4px;
     font-family: var(--font-data);
-    font-size: 0.72rem;
-    color: var(--sev-caution);
+    font-size: 13px;
+    color: var(--text-main);
 }
 .chat-msg-assistant pre {
-    background: rgba(0, 0, 0, 0.35);
-    padding: 8px 10px;
-    border-radius: 6px;
+    background: var(--panel-bg-2);
+    padding: 10px 12px;
+    border-radius: var(--radius-pill);
     overflow-x: auto;
-    margin: 6px 0;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    margin: 8px 0;
 }
-.chat-msg-assistant pre code {
-    background: transparent;
-    padding: 0;
-    color: var(--text-main, #f4f4f5);
-}
-.chat-msg-assistant table {
-    border-collapse: collapse;
-    width: 100%;
-    margin: 6px 0 8px;
-    font-size: 0.7rem;
-    background: rgba(255, 255, 255, 0.02);
-}
-.chat-msg-assistant th,
-.chat-msg-assistant td {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 4px 8px;
-    text-align: left;
-    vertical-align: top;
-}
-.chat-msg-assistant th {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-main, #f4f4f5);
-    font-weight: 600;
-}
+.chat-msg-assistant pre code { background: transparent; padding: 0; }
+.chat-msg-assistant table { border-collapse: collapse; width: 100%; margin: 8px 0 10px; font-size: 13px; }
+.chat-msg-assistant :is(th, td) { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+.chat-msg-assistant th { color: var(--text-sub); font-weight: 500; }
 .chat-msg-assistant blockquote {
-    border-left: 2px solid rgba(255, 255, 255, 0.2);
-    padding: 2px 0 2px 8px;
-    margin: 6px 0;
-    color: var(--text-sub, #a1a1aa);
+    border-left: 2px solid var(--rule);
+    padding: 2px 0 2px 10px;
+    margin: 8px 0;
+    color: var(--text-sub);
 }
 .chat-msg-assistant a {
     color: var(--secondary);
     text-decoration: underline;
-    text-decoration-color: rgba(91, 142, 245, 0.4);
+    text-decoration-color: color-mix(in oklch, var(--secondary) 40%, transparent);
 }
 
+/* 입력 — 패널 바닥에 붙은 한 줄 */
 .chat-input-row {
     display: flex;
     gap: 8px;
     align-items: center;
     flex-shrink: 0;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--rule);
 }
-
 .chat-input {
     flex: 1;
-    background: transparent;
-    border: 1px solid var(--panel-border);
+    height: 44px;
+    background: var(--panel-bg);
+    border: 1px solid var(--rule);
     border-radius: 10px;
-    padding: 8px 12px;
+    padding: 0 14px;
     font-family: var(--font-ui);
-    font-size: 13px;
-    color: var(--text-main, #f4f4f5);
+    font-size: 14px;
+    color: var(--text-main);
     outline: none;
-    transition: border-color 0.2s;
+    transition: border-color var(--dur-micro) ease;
 }
-
-.chat-input::placeholder {
-    color: var(--text-sub, #a1a1aa);
-}
-
-.chat-input:focus {
-    border-color: rgba(47, 111, 237, 0.4);
-}
-
+.chat-input::placeholder { color: var(--text-dim); }
+.chat-input:hover:not(:disabled) { border-color: color-mix(in oklch, var(--text-main) 22%, transparent); }
+.chat-input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+.chat-input:disabled { color: var(--text-dim); background: transparent; }
 .chat-send-btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
-    background: var(--primary, #2f6fed);
-    color: #fff;
-    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--text-main);
+    border: none;
     border-radius: 10px;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
-    transition: var(--btn-transition);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    transition: background-color var(--dur-micro) ease, transform var(--dur-press) ease;
 }
+.chat-send-btn:hover:not(:disabled) { background: color-mix(in oklch, var(--primary) 86%, var(--text-main)); }
+.chat-send-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+.chat-send-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.chat-send-btn:disabled { background: var(--panel-bg-2); color: var(--text-dim); cursor: not-allowed; }
 
-.chat-send-btn:hover:not(:disabled) {
-    filter: brightness(1.12);
-}
-
-.chat-send-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+@media (prefers-reduced-motion: reduce) {
+    .chat-msg-typing::after { animation: none; background-position: 50% 0; }
+    .chat-plan-step { animation: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -6164,8 +6054,6 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     color: rgba(91, 142, 245, 0.75);
     font-size: 0.625rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 .hud-value {
     color: var(--text-main);
@@ -6287,7 +6175,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     color: var(--secondary);
     margin-bottom: 10px;
     letter-spacing: -0.01em;
-    text-transform: uppercase;
 }
 
 .hlp-item {
@@ -6327,7 +6214,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     align-items: center;
     gap: 4px;
     margin-bottom: 8px;
-    letter-spacing: 0.02em;
 }
 
 .hlp-warn-icon { font-size: 0.8rem; }
@@ -6401,8 +6287,8 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 .hazard-popup-wrapper .leaflet-popup-content-wrapper {
     background: rgba(6, 14, 30, 0.93) !important;
     border-radius: 8px !important;
-    border: 1px solid rgba(47, 111, 237, 0.25) !important;
-    box-shadow: 0 6px 24px rgba(0,0,0,0.6), 0 0 12px rgba(47, 111, 237,0.08) !important;
+    border: 1px solid rgba(84, 104, 230, 0.25) !important;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6), 0 0 12px rgba(84, 104, 230,0.08) !important;
     padding: 0 !important;
     backdrop-filter: blur(12px);
 }
@@ -6425,7 +6311,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     padding-bottom: 6px;
     border-bottom: 1px solid rgba(255,255,255,0.08);
     font-family: var(--font-data);
-    letter-spacing: 0.03em;
 }
 
 .hpop-row {
@@ -6450,7 +6335,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     padding-top: 6px;
     border-top: 1px solid rgba(255,255,255,0.06);
     font-weight: 600;
-    letter-spacing: 0.02em;
 }
 
 /* ── Scale bar — dark nautical ── */
@@ -6461,7 +6345,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .leaflet-control-scale-line {
     background: rgba(6, 14, 30, 0.82) !important;
-    border: 2px solid rgba(47, 111, 237, 0.4) !important;
+    border: 2px solid rgba(84, 104, 230, 0.4) !important;
     border-top: none !important;
     color: #94a3b8 !important;
     font-family: var(--font-data) !important;
@@ -6493,7 +6377,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     font-family: var(--font-ui);
     align-items: center;
     gap: 6px;
@@ -6506,7 +6390,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .map-area-select-btn:hover {
     background: rgba(15, 30, 60, 0.92);
-    color: #fff;
+    color: var(--text-main);
     border-color: rgba(91, 142, 245, 0.85);
     box-shadow: 0 0 16px rgba(91, 142, 245, 0.35), 0 2px 12px rgba(0, 0, 0, 0.5);
 }
@@ -6514,13 +6398,13 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 #mapArea.hazard-active .map-area-select-btn { display: inline-flex; }
 
 .map-area-select-btn.active {
-    background: rgba(47, 111, 237, 0.85);
-    color: #fff;
+    background: rgba(84, 104, 230, 0.85);
+    color: var(--text-main);
     border-color: var(--primary);
-    box-shadow: 0 0 18px rgba(47, 111, 237, 0.5);
+    box-shadow: 0 0 18px rgba(84, 104, 230, 0.5);
 }
 
-.map-area-select-btn.active i { color: #fff; }
+.map-area-select-btn.active i { color: var(--text-main); }
 
 #leafletContainer.area-select-mode,
 #leafletContainer.area-select-mode .leaflet-grab,
@@ -6645,8 +6529,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     font-size: 0.625rem;
     color: var(--text-sub);
     margin-bottom: 3px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     font-family: var(--font-data);
 }
 
@@ -6669,8 +6551,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     font-size: 0.625rem;
     color: var(--text-sub);
     font-weight: 700;
-    letter-spacing: 0.10em;
-    text-transform: uppercase;
     font-family: var(--font-data);
 }
 
@@ -6714,7 +6594,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     border-top: 1px solid rgba(255,255,255,0.04);
 }
 
-.har-row:hover { background: rgba(47, 111, 237,0.10); }
+.har-row:hover { background: rgba(84, 104, 230,0.10); }
 
 /* Transient ring flashed on the map after clicking a 위험 해역 목록 row */
 .har-fly-highlight {
@@ -6889,7 +6769,7 @@ button, .btn, [class*="-btn"] {
 }
 #rv-act-capsize:hover {
     background: rgba(244, 63, 94, 0.2);
-    color: #ffffff;
+    color: var(--text-main);
     border-color: rgba(244, 63, 94, 0.5);
     box-shadow: 0 0 10px rgba(244, 63, 94, 0.2);
 }
@@ -6920,7 +6800,7 @@ button, .btn, [class*="-btn"] {
 .rv-trace-head { display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 14px; }
 .rv-trace-title {
     display: flex; align-items: center;
-    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+    font-size: 0.75rem; font-weight: 600;
     color: var(--text-sub); font-family: var(--font-display);
 }
 .rv-trace-title::before {
@@ -7121,8 +7001,8 @@ body.panel-open #layerChips {
     font-size: 13px; color: var(--rv-ink2); cursor: pointer; white-space: nowrap;
     transition: background var(--dur-micro) var(--ease-spring), color var(--dur-micro) var(--ease-spring);
 }
-.rv-seg-btn:hover { color: #fff; }
-.rv-seg-btn.active { background: rgba(255, 255, 255, .12); color: #fff; }
+.rv-seg-btn:hover { color: var(--text-main); }
+.rv-seg-btn.active { background: rgba(255, 255, 255, .12); color: var(--text-main); }
 .rv-seg-btn:active { transform: scale(var(--press-scale)); }
 .rv-seg-sm .rv-seg-btn { padding: 5px 9px; font-size: 12px; }
 
@@ -7134,7 +7014,7 @@ body.panel-open #layerChips {
     font-size: 13px; color: var(--rv-ink2); cursor: pointer;
     transition: color var(--dur-micro) ease, transform var(--dur-press) ease;
 }
-.rv-sim .rv-back:hover { color: #fff; }
+.rv-sim .rv-back:hover { color: var(--text-main); }
 .rv-sim .rv-back:active { transform: scale(var(--press-scale)); }
 .rv-sim .rv-titlebar {
     position: absolute; top: var(--rv-top); left: calc(var(--rv-left) + var(--rv-back-w) + var(--rv-gap)); right: var(--rv-gap); z-index: 6;
@@ -7145,8 +7025,8 @@ body.panel-open #layerChips {
     height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .06);
     display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rv-ink2); cursor: pointer;
 }
-.rv-sim .rv-tb-btn:hover { color: #fff; background: rgba(255, 255, 255, .10); }
-.rv-sim .rv-tb-btn.active { color: #fff; background: rgba(47, 111, 237, .35); }
+.rv-sim .rv-tb-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, .10); }
+.rv-sim .rv-tb-btn.active { color: var(--text-main); background: rgba(84, 104, 230, .35); }
 .rv-sim .rv-tb-id { display: flex; flex-direction: column; min-width: 0; }
 .rv-sim .rv-tb-name { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-sim .rv-tb-meta { font-size: 12px; color: var(--rv-ink2); margin-top: 2px; }
@@ -7280,7 +7160,7 @@ body.panel-open #layerChips {
 }
 .rv-drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 8px 16px; }
 .rv-icon-btn { width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .06); color: var(--rv-ink2); cursor: pointer; }
-.rv-icon-btn:hover { color: #fff; background: rgba(255, 255, 255, .10); }
+.rv-icon-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, .10); }
 .rv-drawer-body { flex: 1 1 auto; overflow-y: auto; padding: 0 2px 12px; }
 .rv-drawer .roll-viewer-panel { position: static; width: auto; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; }
 .rv-drawer .roll-viewer-section { padding: 10px 14px; }
@@ -7323,7 +7203,7 @@ body.panel-open #layerChips {
 .rv-pick-row > i { flex: 0 0 auto; font-size: 11px; color: var(--rv-ink3); }
 .rv-pick-empty { margin: 14px 2px 4px; font-size: 13px; color: var(--rv-ink2); }
 
-/* ══ 두 색 규칙 — 로고 아랫반(--primary #2f6fed) = 흰 글자가 올라가는 채워진 바탕(버튼·선택된 탭 바탕·토글),
+/* ══ 두 색 규칙 — 주색(--primary #5468e6, 로고 #2f6fed 보다 인디고 쪽) = 흰 글자가 올라가는 채워진 바탕(버튼·선택된 탭 바탕·토글),
    로고 윗반(--secondary #9dbcff) = 바탕 없이 가리키는 강조(선·글자·아이콘·작은 점·슬라이더 채움·선택된 글자·포커스).
    위험도 색(빨강·주황·금)은 따로. ══ */
 :is(.detail-wx-loc, .stat-card-label, .model-card-icon, .region-toggle, .region-dropdown .region-item.active,
@@ -7368,7 +7248,7 @@ body.panel-open #layerChips {
 .dsp-main span { color: var(--text-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dsp-main:hover b { color: var(--secondary); }
 .dsp-main:focus-visible, .dsp-cue:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 6px; }
-.dsp-cue { padding: 7px 10px; border-radius: 10px; border: 0; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dsp-cue { padding: 7px 10px; border-radius: 10px; border: 0; background: var(--primary); color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .dsp-cue:disabled { background: rgba(255, 255, 255, .06); color: var(--text-sub); cursor: not-allowed; font-weight: 500; }
 
 .dsp-new { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: rgba(155, 140, 224, .22); color: #d6cff7; font: 600 11px var(--font-ui); font-style: normal; }
@@ -7391,7 +7271,7 @@ body.panel-open #layerChips {
 .dark-alarm-body span { color: var(--text-sub); font-size: 13px; }
 .dark-alarm-actions { display: flex; gap: 8px; margin-top: 8px; }
 .dark-alarm-actions button { padding: 6px 10px; border-radius: 10px; border: var(--glass-border); background: rgba(255, 255, 255, .06); color: var(--text-main); font: 500 13px var(--font-ui); cursor: pointer; }
-.dark-alarm-actions button.primary { background: var(--primary); border-color: transparent; color: #fff; font-weight: 600; }
+.dark-alarm-actions button.primary { background: var(--primary); border-color: transparent; color: var(--text-main); font-weight: 600; }
 .dark-alarm-close { all: unset; cursor: pointer; color: var(--text-sub); padding: 2px 4px; }
 .dark-alarm button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
 
@@ -7401,5 +7281,103 @@ body.panel-open #layerChips {
 .dsp-replay-note { color: #d6cff7 !important; }
 .dsp-empty b { color: var(--text-main); font-weight: 600; }
 
-.dsp-cue.dsp-sent:disabled { background: rgba(47, 111, 237, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
+.dsp-cue.dsp-sent:disabled { background: rgba(84, 104, 230, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
 .dsp-err { color: #f3d79b !important; }
+
+/* 빈 상태 — 기울임 없이, 무엇이 여기에 쌓이는지 한 줄 */
+.feed-empty {
+    text-align: center;
+    color: var(--text-sub);
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 20px;
+}
+
+/* ══ 2026-12 콘솔 개편 — 마무리 검토 반영 ══ */
+/* 읽기 버거운 작은 글자: 기능 글자 11px, 라벨 12px 이상 */
+.stat-card-loc, .risk-area-tag { font-size: 11px; }
+.flag-top5-tag { font: 500 11px var(--font-body); padding: 1px 5px; }
+
+/* 레일: 화면(라이브 등)만 채운 바탕, 패널 토글(피드·충돌)은 아래 점 하나 — 두 칸이 같이 켜져 보이지 않게 */
+.rail-icon[data-action="right-panel"].active,
+.rail-icon[data-action="right-panel"].active:hover { background: transparent; color: var(--text-main); }
+.rail-icon[data-action="right-panel"].active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--secondary);
+}
+
+/* 선박 패널: 유리 안의 채운 상자 대신 패널 바탕 위 1px 선 */
+.ship-stat-card,
+.ship-stat-card--primary { background: transparent; box-shadow: none; border: 1px solid var(--rule); }
+.ship-stat-card--primary .ship-stat-value,
+.ship-stat-card--primary .ship-stat-icon { color: var(--secondary); }
+.ship-stat-card--primary :is(.ship-stat-label, .ship-stat-unit) { color: var(--text-sub); }
+.ship-detail-card { background: transparent; border-top: 1px solid var(--rule); border-radius: 0; }
+.ship-detail-row { border-bottom-color: var(--rule); padding-left: 2px; padding-right: 2px; }
+
+/* 숫자가 핵심인 곳 — Midnight 의 넓고 가는 컷 */
+.ship-stat-value, .drawer-total b {
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    letter-spacing: -0.02em;
+}
+.ship-stat-value { font-size: 20px; }
+.bottom-val { font-weight: 400; font-stretch: 115%; font-size: 15px; }
+
+/* 충돌 칩 줄: 탭과 사이를 띄운다 */
+.ml-risk-summary { padding-top: 8px; }
+
+/* 챗: 예시 질문은 입력칸 바로 위로, 기다림 문구는 본문 크기 */
+.chat-suggestions { margin-top: auto; }
+.chat-msg-typing { font-size: 14px; color: var(--text-sub); }
+
+/* ══ 버튼 정리 (2026-12) — 지도 위 컨트롤은 상단 바와 같은 유리, 누름은 밝기 한 단계와 살짝 눌림.
+   파란 빛번짐·볼록 하이라이트 없음. 브랜드 파랑은 "선택됨"(3D/2D·토글)과 전송에만 ══ */
+.map-nav-btn,
+.nav-zoom-group .map-nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-panel);
+    background: var(--glass-chrome-bg);
+    border: var(--glass-border);
+    color: var(--text-sub);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+}
+.map-nav-btn:hover { background: var(--panel-bg-2); border-color: transparent; color: var(--text-main); box-shadow: var(--glass-shadow); }
+.map-nav-btn:active { background: var(--panel-bg-2); border-color: transparent; color: var(--text-main); transform: scale(var(--press-scale)); box-shadow: var(--glass-shadow); }
+.nav-zoom-group { display: flex; flex-direction: column; gap: 6px; }
+
+.map-mode-btn { font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: var(--text-sub); }
+
+/* 레이어 토글 줄: 칸 가르는 선을 토큰으로, 마우스 올림은 밝기 한 단계 */
+#layerChips .chip-open:hover { background: var(--panel-bg-2); }
+#layerChips .chip-toggle-zone::before { background: var(--rule); }
+
+/* 패널 탭(AI 분석·CPA 분석): 선택은 한 단계 밝은 면 */
+.collision-tab-btn { color: var(--text-sub); }
+.collision-tab-btn:hover { background: var(--panel-bg-2); color: var(--text-main); }
+.collision-tab-btn.active { background: var(--panel-bg-2); color: var(--text-main); }
+.collision-tab-btn.active i { color: var(--secondary); }
+.collision-tabs { background: var(--panel-bg); }
+
+/* 충돌 위험 칩: 테두리 없는 알약, 선택은 1px 선 */
+.risk-stat { background: transparent; border-color: var(--rule); }
+.risk-stat:hover { background: var(--panel-bg-2); }
+.risk-stat.active { background: var(--panel-bg-2); border-color: color-mix(in oklch, var(--text-main) 30%, transparent); }
+
+/* 패널 닫기·뒤로 */
+.right-panel-close, .right-panel-back { color: var(--text-sub); border-radius: var(--radius-pill); }
+.right-panel-close:hover, .right-panel-back:hover { background: var(--panel-bg-2); color: var(--text-main); }
+:is(.map-nav-btn, .map-mode-btn, .right-panel-close, .right-panel-back, .collision-tab-btn, .risk-stat, .rail-icon):focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+}

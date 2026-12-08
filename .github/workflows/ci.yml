@@ -33,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
 
       # 제안 스토어·알림 판정·조사 뷰 로직은 Node 테스트로 검증한다(브라우저 불필요).
       - name: JavaScript tests

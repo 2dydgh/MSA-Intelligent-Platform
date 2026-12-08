@@ -3,8 +3,9 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=1024">
     <title>MariTower | 해양 관제</title>
+    <meta name="description" content="실시간 AIS 선박·위성·항공기를 3D 글로브 하나에 모으고, 분석 에이전트가 실제 이력으로 조사해 근거를 답하는 해양 상황인식 콘솔">
     <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -24,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;600;700&family=Rajdhani:wght@600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100..125,300..700&display=swap"
         rel="stylesheet">
     <!-- Pretendard Variable — provides Korean glyphs for the font-family fallback chain. -->
     <link rel="stylesheet" as="style" crossorigin
@@ -33,7 +34,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=351">
+    <link rel="stylesheet" href="css/main.css?v=359">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -428,9 +429,7 @@
                 <h2><span>이상 선박 탐지</span></h2>
                 <div class="degraded-notice">⏸ 라이브 끊김 — 실시간 탐지 일시중지</div>
                 <div class="feed-list" id="eventFeed">
-                    <div style="text-align:center; color:var(--text-dim); font-style:italic; margin-top:20px; font-size:0.9rem;">
-                        정보 수신 대기중...
-                    </div>
+                    <div class="feed-empty">정보 수신 대기중…</div>
                 </div>
             </div>
         </div>
@@ -524,18 +523,18 @@
     </div><!-- /app-layout -->
 
     <!-- Chat Floating Bubble + Panel -->
-    <button id="chat-bubble" class="chat-bubble" title="AI 어시스턴트">
+    <button id="chat-bubble" class="chat-bubble" title="분석 에이전트" aria-label="분석 에이전트 열기">
         <i class="fa fa-comment-dots"></i>
     </button>
     <div id="chat-panel" class="chat-panel">
         <div class="chat-panel-header">
-            <span class="chat-panel-title">AI 어시스턴트</span>
-            <button id="chat-close-btn" class="chat-close-btn" title="닫기">&times;</button>
+            <span class="chat-panel-title">분석 에이전트</span>
+            <button id="chat-close-btn" class="chat-close-btn" title="닫기" aria-label="닫기">&times;</button>
         </div>
         <div class="chat-panel-body">
             <div class="chat-messages" id="chat-messages"></div>
             <div class="chat-input-row">
-                <input type="text" id="chat-input" class="chat-input" placeholder="질문을 입력하세요..." autocomplete="off" />
+                <input type="text" id="chat-input" class="chat-input" placeholder="해역, 기간, 선박을 넣어 물어보세요" autocomplete="off" />
                 <button id="chat-send-btn" class="chat-send-btn" title="전송"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
@@ -562,7 +561,7 @@
     <script src="js/roll-risk.js?v=4"></script>
     <script src="js/quality-tiers.js?v=1"></script>
     <script src="js/roll-physics.js?v=4"></script>
-    <script src="js/roll-viewer.js?v=193"></script>
+    <script src="js/roll-viewer.js?v=194"></script>
     <script src="js/route-viewer.js?v=35"></script>
     <script src="js/app.js?v=9"></script>
     <script src="js/map-cesium.js?v=10"></script>
@@ -576,11 +575,11 @@
     <script src="js/risk-display.js?v=1"></script>
     <script src="js/collision.js?v=22"></script>
     <script src="js/risk-overlay.js?v=2"></script>
-    <script src="js/websocket.js?v=33"></script>
-    <script src="js/ui-controls.js?v=40"></script>
-    <script src="js/charts.js?v=6"></script>
+    <script src="js/websocket.js?v=34"></script>
+    <script src="js/ui-controls.js?v=43"></script>
+    <script src="js/charts.js?v=7"></script>
     <script src="js/chat-evidence.js?v=3"></script>
-    <script src="js/chat.js?v=14"></script>
+    <script src="js/chat.js?v=16"></script>
     <script>
         // ── 앱 부트스트랩 ──
         document.addEventListener('DOMContentLoaded', function() {

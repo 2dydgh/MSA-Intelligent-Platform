@@ -3494,7 +3494,7 @@ var RollViewer = (function () {
             m.polygonOffsetFactor = 2;
             m.polygonOffsetUnits = 4;
             if (m.color) m.color.setHex(0x8fc4ff);
-            if (m.emissive) { m.emissive.setHex(0x2f6fed); m.emissiveIntensity = 0.25; }
+            if (m.emissive) { m.emissive.setHex(0x5468e6); m.emissiveIntensity = 0.25; }
             if ('metalness' in m) m.metalness = 0.0;
             if ('roughness' in m) m.roughness = 1.0;
             if ('map' in m) m.map = null;

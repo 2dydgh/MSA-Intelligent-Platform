@@ -22,7 +22,7 @@ TOTAL_S = 120   # 평가: 27B 응답 95% 53 s, 30 s 호출 한도에서 시간 �
 CALL_S = 60
 HISTORY_TURNS = 6
 TOOL_RESULT_CHARS = 6000
-LLM_URL = os.getenv("ANALYST_LLM_URL", "")
+LLM_URL = os.getenv("ANALYST_LLM_URL", "")   # 사내 서버 주소는 .env 에만 둔다(공개 저장소)
 LLM_MODEL = os.getenv("ANALYST_LLM_MODEL", "Qwen/Qwen3.6-27B")
 
 SYSTEM = """당신은 해양 상황인식(MDA) 정보 분석 보조입니다. 도구로 실제 AIS 기록·실시간 선박·위성 궤도를 조회해 답합니다.

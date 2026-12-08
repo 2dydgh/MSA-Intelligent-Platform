@@ -18,13 +18,14 @@ OpenSky 항공기, Sentinel-2 위성 영상, ML 기반 충돌 예측을 단일 3
 
 ```bash
 uv sync                                                      # 의존성 설치
-uv run uvicorn backend.main:app --host 0.0.0.0 --port 8001   # 정식 실행 (README 기준)
+uv run uvicorn backend.main:app --host 0.0.0.0 --port 12081  # 실행 — 서버는 이것 하나만 띄운다
 ```
 
 - **활성 앱은 `backend.main:app`** 이다.
-- 개발 서버는 보통 **포트 12081**로 띄워 확인한다. 서버를 멈출 때는 `kill -9`.
+- **서버는 12081 하나만** 띄운다(2026-12-08 통일, 예전 12082·8001 사본은 쓰지 않음). 사용자가 자기 터미널에서 켜고, 멈출 때는 `kill -9`.
+- 도커 이미지 안에서는 8001(`Dockerfile`·`docker-compose.yml`·`deploy/`) — 컨테이너 내부 포트라 로컬 실행과 별개.
 - 모니터링 포함 전체 스택: `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d`
-  - App `:8001` · Prometheus `:9090` · Grafana `:3001` (admin/admin) · Redis `:6379`
+  - App `:12081`(로컬 실행) · Prometheus `:9090` · Grafana `:3001` (admin/admin) · Redis `:6379`
 
 ## 테스트
 

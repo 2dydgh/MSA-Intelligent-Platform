@@ -92,3 +92,9 @@ docs/reference/
 
 # git worktree
 .worktrees/
+
+# 브랜드 키트: 원본(masters·source)과 README 그림만 추적, 파생물은 로컬에만
+docs/brand/maritower/board/
+docs/brand/maritower/web/
+docs/brand/maritower/png/*
+!docs/brand/maritower/png/maritower-horizontal-light.png

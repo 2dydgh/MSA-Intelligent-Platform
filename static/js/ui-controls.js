@@ -760,7 +760,7 @@ async function fetchData() {
 
         var eventsSrc = await Cesium.GeoJsonDataSource.load(eventsJson, {
             markerSymbol: 'cross',
-            markerColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            markerColor: Cesium.Color.fromCssColorString('#5468e6'),
             markerSize: 40
         });
         await viewer.dataSources.add(eventsSrc);
@@ -771,7 +771,7 @@ async function fetchData() {
         function alertIcon(type) {
             if (type === 'speeding') return { icon: 'fa-gauge-high', color: '#9fbdf7', label: '과속' };
             if (type === 'signal_lost') return { icon: 'fa-satellite-dish', color: '#5b8ef5', label: '신호 끊김' };
-            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#2f6fed', label: '목적지 변경' };
+            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#5468e6', label: '목적지 변경' };
             return { icon: 'fa-triangle-exclamation', color: '#bfdbfe', label: '알림' };
         }
 
@@ -842,7 +842,7 @@ async function fetchData() {
 
                 var feedContainer = document.getElementById('eventFeed');
 
-                var placeholder = feedContainer.querySelector(':scope > div[style]');
+                var placeholder = feedContainer.querySelector(':scope > .feed-empty, :scope > div[style]');
                 if (placeholder) placeholder.remove();
 
                 var newCount = 0;
@@ -932,7 +932,7 @@ function _addSentinelMarker(lat, lng) {
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#2f6fed';
+                ctx.fillStyle = '#5468e6';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -953,7 +953,7 @@ function _addSentinelMarker(lat, lng) {
         label: {
             text: 'Sentinel-2',
             font: '10px JetBrains Mono, Pretendard Variable, monospace',
-            fillColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            fillColor: Cesium.Color.fromCssColorString('#5468e6'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,
@@ -1027,7 +1027,7 @@ document.getElementById('sentinelMenuBtn').addEventListener('click', async funct
             '<tr><th>\ud50c\ub7ab\ud3fc</th><td>' + (data.platform || 'Sentinel-2') + '</td></tr>' +
             '<tr><th>\uc88c\ud45c</th><td>' + _sentinelLat + '\u00b0, ' + _sentinelLng + '\u00b0</td></tr>' +
             '</table>' +
-            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(47, 111, 237,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(47, 111, 237,0.12)\'" onmouseout="this.style.background=\'rgba(47, 111, 237,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
+            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(84, 104, 230,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(84, 104, 230,0.12)\'" onmouseout="this.style.background=\'rgba(84, 104, 230,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
     } catch (err) {
         body.innerHTML = '<div style="text-align:center;color:#ef4444;font-size:0.75rem;padding:20px;">Error: ' + err.message + '</div>';
     }
@@ -1113,6 +1113,9 @@ function showShipInfo(entityOrMmsi) {
     var body = document.getElementById('shipInfoBody');
     if (!title || !body) return;
 
+    // 챗이 "이 배"를 알 수 있게, 패널에 띄운 실시간 선박만 기억 (chat.js 가 읽음)
+    window.shipInfoMmsi = null;
+
     // Entity 객체 또는 mmsi 문자열 둘 다 지원 (히스토리 모드 호환)
     var s;
     if (typeof entityOrMmsi === 'object' && entityOrMmsi !== null) {
@@ -1150,6 +1153,7 @@ function showShipInfo(entityOrMmsi) {
     }
 
     title.textContent = s.name || 'UNKNOWN';
+    window.shipInfoMmsi = s.mmsi;
 
     // Speed display
     var speed = (s.sog && Math.abs(parseFloat(s.sog) - 102.3) < 0.2) ? 'N/A' : (parseFloat(s.sog) || 0).toFixed(1);
@@ -1493,7 +1497,7 @@ var _searchLeafletMarker = null;
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#2f6fed';
+                ctx.fillStyle = '#5468e6';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -1513,7 +1517,7 @@ var _searchLeafletMarker = null;
             position: pos,
             text: name,
             font: '11px Pretendard Variable, Inter, sans-serif',
-            fillColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            fillColor: Cesium.Color.fromCssColorString('#5468e6'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,

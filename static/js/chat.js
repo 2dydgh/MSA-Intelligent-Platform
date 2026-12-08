@@ -13,11 +13,11 @@ var ChatUI = (function () {
     var _history = [];
     var _typing = null;
 
-    var WELCOME_TEXT = '안녕하세요. 해양 상황 AI 어시스턴트입니다.\n선박, 위험 해역, 기상 상황 등 무엇이든 물어보세요.';
+    var WELCOME_TEXT = '실제 AIS 기록을 도구로 조사해 답하고, 주장마다 근거 칩을 답니다. 칩을 누르면 지도에서 그 근거를 봅니다.';
     var SUGGESTIONS = [
-        '말라카해협 위험도 요약해줘',
-        '부산 앞바다로 이동해줘',
-        'Cargo 선박만 보여줘'
+        '2026년 6월 16일 부산 앞바다에서 AIS 끊기고 움직인 배 있어?',
+        '6월 15일부터 18일까지 부산 앞바다에서 조우한 배들 보여줘',
+        '지금 인천 앞바다에 있는 유조선 알려줘'
     ];
 
     function init() {
@@ -120,6 +120,11 @@ var ChatUI = (function () {
                     is_turning: !!(window.RollViewer.isTurnActive && window.RollViewer.isTurnActive())
                 };
             }
+        }
+        // 글로브에서 선박 정보 패널이 열려 있을 때만 그 배를 전달 (닫으면 안 보냄 — 낡은 선택이 답에 끼지 않게)
+        if (window.LayoutManager && LayoutManager.getActivePanel() === 'ship' && window.shipInfoMmsi) {
+            var sel = window.shipDataMap && window.shipDataMap[window.shipInfoMmsi];
+            if (sel) context.selected_ship = { mmsi: sel.mmsi, name: sel.name || 'UNKNOWN', type: sel.type || 'unknown' };
         }
         // 항로 화면 상태 (열려 있으면 출발/도착/크기를 LLM에 전달)
         if (window.RouteViewer && window.RouteViewer.getState) {
@@ -465,7 +470,7 @@ var ChatUI = (function () {
         if (_typing) return;
         _typing = document.createElement('div');
         _typing.className = 'chat-msg chat-msg-typing';
-        _typing.textContent = '생각 중...';
+        _typing.textContent = '도구로 조사하는 중…';
         _messages.appendChild(_typing);
         _messages.scrollTop = _messages.scrollHeight;
     }
