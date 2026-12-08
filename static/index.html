@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=359">
+    <link rel="stylesheet" href="css/main.css?v=361">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -107,6 +107,11 @@
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <span class="rail-label">충돌</span>
                 <span class="rail-badge rail-badge-danger" id="collisionBadge" style="display:none;">0</span>
+            </button>
+            <button class="rail-icon" data-panel="watch" data-action="right-panel" aria-label="감시 재생">
+                <i class="fa-solid fa-binoculars"></i>
+                <span class="rail-label">감시</span>
+                <span class="rail-badge" id="watchBadge" style="display:none;">0</span>
             </button>
 
             <!-- divider also anchors where ModelRegistry inserts model buttons -->
@@ -434,6 +439,24 @@
             </div>
         </div>
 
+        <!-- Watch Panel — 6월 이력 재생 감시: AI 가 먼저 조사한 보고를 사람이 확인·기각 (watch-panel.js) -->
+        <div class="right-panel-view" id="rightView-watch">
+            <div class="right-panel-header">
+                <span>감시 재생</span>
+                <button class="right-panel-close">&#x2715;</button>
+            </div>
+            <div class="watch-head" id="watchHead">
+                <div class="watch-state"><span class="watch-dot" id="watchDot"></span><span id="watchState">멈춤</span></div>
+                <div class="watch-clock" id="watchClock">재생 시각 —</div>
+                <div class="watch-sub" id="watchSub">6월 이력을 재생하며 AI 가 끊김·조우·배회를 먼저 조사합니다</div>
+                <button type="button" class="watch-toggle" id="watchToggle">재생 시작</button>
+            </div>
+            <div class="feed-list scrolling watch-list" id="watchList">
+                <div class="feed-empty">아직 보고 없음</div>
+            </div>
+            <div class="watch-foot" id="watchStats">아직 판단 없음</div>
+        </div>
+
         <!-- Settings Panel -->
         <div class="right-panel-view" id="rightView-settings">
             <div class="right-panel-header">
@@ -527,6 +550,7 @@
         <i class="fa fa-comment-dots"></i>
     </button>
     <div id="chat-panel" class="chat-panel">
+        <div class="chat-resize" role="separator" aria-orientation="vertical" aria-label="챗 너비 조절 (←/→, 두 번 누르면 기본값)" tabindex="0"></div>
         <div class="chat-panel-header">
             <span class="chat-panel-title">분석 에이전트</span>
             <button id="chat-close-btn" class="chat-close-btn" title="닫기" aria-label="닫기">&times;</button>
@@ -579,7 +603,9 @@
     <script src="js/ui-controls.js?v=43"></script>
     <script src="js/charts.js?v=7"></script>
     <script src="js/chat-evidence.js?v=3"></script>
-    <script src="js/chat.js?v=16"></script>
+    <script src="js/evidence-map.js?v=3"></script>
+    <script src="js/chat.js?v=20"></script>
+    <script src="js/watch-panel.js?v=1"></script>
     <script>
         // ── 앱 부트스트랩 ──
         document.addEventListener('DOMContentLoaded', function() {

@@ -8,9 +8,9 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from backend.services import ais_stream, port_search, satellite_tracker
+from backend.services import ais_stream, collision_analyzer, port_search, satellite_tracker
 
-from . import analytics, db, imagery, identity, places, satpass
+from . import analytics, db, evidence, imagery, identity, places, satpass
 
 MAX_EVENTS = 50
 TOOL_S = 30   # 도구 하나의 상한(DB 25 s·외부 영상 검색 등)
@@ -22,16 +22,31 @@ class Ctx:
     now: datetime
     vessels: list[dict] | None = None   # None 이면 실시간 피드에서(처음 쓸 때 한 번)
     gps: list[dict] | None = None       # None 이면 위성 캐시에서
+    collisions: dict | None = None      # None 이면 충돌 탭과 같은 캐시에서 {distance, ml, ml_available}
     results: dict[str, dict] = field(default_factory=dict)
     cards: list[dict] = field(default_factory=list)
     actions: list[dict] = field(default_factory=list)
+    replay: bool = False   # 이력 재생 — now 이후 기록·실시간 피드 금지(감시 루프)
+
+    def _no_live(self):
+        if self.replay:
+            raise ToolError("재생 중엔 실시간 피드를 쓸 수 없음 — 이력 도구(track_history 등)로")
 
     async def live(self) -> list[dict]:
+        self._no_live()
         if self.vessels is None:   # 30k 척 목록 만들기는 이벤트 루프 밖에서(CLAUDE.md)
             self.vessels = await asyncio.to_thread(ais_stream.get_ais_vessels)
         return self.vessels
 
+    def collision_risks(self) -> dict:
+        self._no_live()
+        if self.collisions is None:
+            self.collisions = {"distance": collision_analyzer.get_distance_risks(),
+                               "ml": collision_analyzer.get_ml_risks(), "ml_available": collision_analyzer.get_ml_available()}
+        return self.collisions
+
     async def satellites(self) -> list[dict]:
+        self._no_live()
         if self.gps is None:
             self.gps = await asyncio.to_thread(satellite_tracker.classified_gp)
         return self.gps
@@ -44,6 +59,7 @@ class Tool:
     parameters: dict
     fn: object
     kind: str = "read"
+    live: bool = False   # 실시간 상태를 보는 도구 — 재생 중 금지
 
 
 TOOLS: dict[str, Tool] = {}
@@ -57,9 +73,9 @@ class BadArgs(ToolError):
     """인자 형식 오류(LLM 의 잘못된 도구 호출) — 평가에서 따로 센다"""
 
 
-def tool(name, description, props, required=(), kind="read"):
+def tool(name, description, props, required=(), kind="read", live=False):
     def deco(fn):
-        TOOLS[name] = Tool(name, description, {"type": "object", "properties": props, "required": list(required)}, fn, kind)
+        TOOLS[name] = Tool(name, description, {"type": "object", "properties": props, "required": list(required)}, fn, kind, live)
         return fn
     return deco
 
@@ -130,8 +146,15 @@ async def call(ctx: Ctx, name: str, args: dict) -> dict:
         if t is None:
             raise BadArgs(f"모르는 도구: {name}")
         _validate(t, args)
+        if ctx.replay:
+            if t.live:
+                raise BadArgs("재생 중엔 실시간 도구를 쓸 수 없음 — 이력 도구로")
+            if args.get("end") and _time(args["end"]) > ctx.now:
+                raise BadArgs(f"재생 시각({ctx.now:%Y-%m-%dT%H:%MZ}) 이후 기록은 볼 수 없음 — end 를 그 전으로")
         data = await asyncio.wait_for(t.fn(ctx, **args), timeout=TOOL_S)
         out = {"rid": rid, "ok": True, "data": data}
+        if isinstance(data, dict) and (act := evidence.draw_action(rid, name, data)):
+            ctx.actions.append(act)
     except asyncio.TimeoutError:
         out = {"rid": rid, "ok": False, "error": f"도구 시간 초과({TOOL_S} s) — 범위를 줄이거나 나중에 다시"}
     except (ToolError, db.RangeError, db.OutOfHistory, db.HistoryUnavailable) as e:
@@ -185,7 +208,7 @@ def _in(area, lat, lon):
 @tool("search_ships", "지금 떠 있는 선박(실시간 AIS) 검색. 해역·선종·국적으로 거른다",
       {"area": _AREA, "type": {"type": "string", "enum": ["cargo", "tanker", "passenger", "fishing", "tug", "yacht",
                                                           "military_vessel", "unknown"]},
-       "country": {"type": "string", "description": "영문 국가명(예 South Korea, China)"}, "limit": {"type": "integer"}})
+       "country": {"type": "string", "description": "영문 국가명(예 South Korea, China)"}, "limit": {"type": "integer"}}, live=True)
 async def _search_ships(ctx, area=None, type=None, country=None, limit=20):
     a = _area(area) if area is not None else None
     hit = [v for v in await ctx.live() if (a is None or _in(a, v["lat"], v["lng"])) and (type is None or v["type"] == type)
@@ -195,7 +218,7 @@ async def _search_ships(ctx, area=None, type=None, country=None, limit=20):
 
 
 @tool("get_ship", "실시간 선박 한 척의 위치·정적 정보(선명·호출부호·IMO·목적지·길이·폭·흘수). MMSI 또는 선명",
-      {"mmsi": {"type": "integer"}, "name": {"type": "string"}})
+      {"mmsi": {"type": "integer"}, "name": {"type": "string"}}, live=True)
 async def _get_ship(ctx, mmsi=None, name=None):
     v = next((v for v in await ctx.live() if (mmsi is not None and v["mmsi"] == mmsi)
               or (name and v.get("name", "").strip().lower() == name.strip().lower())), None)
@@ -258,7 +281,7 @@ async def _find_loitering(ctx, area, start, end, min_hours=2):
 @tool("check_identity", "신원 검사: MMSI 국가 코드, IMO 검증 숫자, 길이·폭과 선종, (기간을 주면) 이력의 불가능한 이동. 정적 정보는 지금 떠 있는 배만",
       {"mmsi": {"type": "integer"}, "start": _START, "end": _END}, ["mmsi"])
 async def _check_identity(ctx, mmsi, start=None, end=None):
-    v = next((v for v in await ctx.live() if v["mmsi"] == mmsi), None)
+    v = None if ctx.replay else next((v for v in await ctx.live() if v["mmsi"] == mmsi), None)
     pts = await db.fetch_track(str(mmsi), _time(start), _time(end)) if start and end else []
     r = identity.check_identity(v or {"mmsi": mmsi}, pts)   # 떠 있지 않으면 MMSI 형식만(+ 기간을 주면 이력의 이동)
     r["mid_country"] = identity.mid_country(mmsi)
@@ -266,9 +289,41 @@ async def _check_identity(ctx, mmsi, start=None, end=None):
     return r
 
 
+_SEV = {"danger": 0, "caution": 1, "warning": 2}
+
+
+def _risk_pair(r: dict) -> dict:
+    a, b = r["ship_a"], r["ship_b"]
+    out = {"mmsi": [a["mmsi"], b["mmsi"]], "names": [a.get("name"), b.get("name")], "types": [a.get("type"), b.get("type")],
+           "lat": round((a["lat"] + b["lat"]) / 2, 4), "lon": round((a["lng"] + b["lng"]) / 2, 4),
+           "tcpa_min": r.get("tcpa_min"), "dcpa_nm": r.get("dcpa_nm"), "current_dist_nm": r.get("current_dist_nm")}
+    for k in ("severity", "encounter", "risk_level", "risk_label"):
+        if k in r:
+            out[k] = r[k]
+    return out
+
+
+@tool("get_collision_risks", "지금 충돌 위험이 있는 선박 쌍(충돌 분석 탭과 같은 데이터): 거리 기준(DCPA·TCPA 임계값, severity danger·caution·warning)과 "
+      "ML 예측. 실시간 피드 기준이라 과거 기간은 못 본다. 해역을 안 주면 전 세계 피드 전체",
+      {"area": {"type": "array", "description": "[남, 서, 북, 동] 위경도. 크기 제한 없음 — '아시아'처럼 넓은 범위도 상자로 직접 준다"},
+       "severity": {"type": "string", "enum": ["danger", "caution", "warning"]}, "limit": {"type": "integer"}}, live=True)
+async def _get_collision_risks(ctx, area=None, severity=None, limit=20):
+    a = _area(area) if area is not None else None
+    risks = ctx.collision_risks()
+    keep = lambda r: a is None or _in(a, r["ship_a"]["lat"], r["ship_a"]["lng"]) or _in(a, r["ship_b"]["lat"], r["ship_b"]["lng"])
+    n = min(limit, MAX_SHIPS)
+    dist = sorted((r for r in risks["distance"] if keep(r) and (severity is None or r.get("severity") == severity)),
+                  key=lambda r: (_SEV.get(r.get("severity"), 9), r.get("tcpa_min") or 0))
+    ml = sorted((r for r in risks["ml"] if keep(r)), key=lambda r: -(r.get("risk_level") or 0))
+    ml_out = {"total": len(ml), "available": risks["ml_available"], "pairs": [_risk_pair(r) for r in ml[:n]]}
+    if not risks["ml_available"]:
+        ml_out["note"] = "ML 모델 응답이 없거나 오래됨 — 빈 목록을 '위험 없음'으로 읽지 말 것"
+    return {"distance": {"total": len(dist), "pairs": [_risk_pair(r) for r in dist[:n]]}, "ml": ml_out}
+
+
 @tool("next_satellite_passes", "지점 위를 지나는 위성(직하점 통과 근사, 촬영 가능 여부 아님). kind: SAR·optical·any",
       {"lat": {"type": "number"}, "lon": {"type": "number"}, "hours": {"type": "number", "description": "기본 24, 최대 72"},
-       "kind": {"type": "string", "enum": ["SAR", "optical", "any"]}, "max_ground_km": {"type": "number"}}, ["lat", "lon"])
+       "kind": {"type": "string", "enum": ["SAR", "optical", "any"]}, "max_ground_km": {"type": "number"}}, ["lat", "lon"], live=True)
 async def _next_satellite_passes(ctx, lat, lon, hours=24, kind="any", max_ground_km=500):
     kinds = {"SAR", "optical"} if kind == "any" else {kind}
     ps = await asyncio.to_thread(satpass.passes, await ctx.satellites(), lat, lon, ctx.now, min(float(hours), 72.0), kinds, max_ground_km)
@@ -292,7 +347,7 @@ async def _show_on_map(ctx, lat, lon, label="", zoom=11):
 
 
 @tool("request_unitower_search", "UniTower(무인체 C2)에 확인 수색을 요청하는 카드를 사용자에게 올린다. 실제 전송은 사용자가 누를 때",
-      {"mmsi": {"type": "integer"}, "reason": {"type": "string"}}, ["mmsi"], kind="request")
+      {"mmsi": {"type": "integer"}, "reason": {"type": "string"}}, ["mmsi"], kind="request", live=True)
 async def _request_unitower_search(ctx, mmsi, reason=""):
     dark = next((d for d in ais_stream.get_dark_vessels() if d["mmsi"] == mmsi), None) if ctx.vessels is None else None
     v = next((v for v in await ctx.live() if v["mmsi"] == mmsi), None)

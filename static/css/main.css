@@ -5611,7 +5611,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     top: 70px;
     bottom: 68px;
     left: 92px;   /* 레일 오른쪽 끝(80px)에서 12px */
-    width: 420px;
+    width: var(--chat-w, 420px);   /* 오른쪽 가장자리 손잡이로 조절(chat.js) */
     display: flex;
     flex-direction: column;
     background: var(--glass-panel-bg);
@@ -7381,3 +7381,93 @@ body.panel-open #layerChips {
     outline: 2px solid var(--secondary);
     outline-offset: 2px;
 }
+
+/* 챗 너비 손잡이 — 오른쪽 가장자리, 올리거나 포커스하면 가는 선 하나 */
+.chat-resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+    z-index: 2;
+    touch-action: none;
+}
+.chat-resize::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    width: 2px;
+    height: 48px;
+    translate: 0 -50%;
+    border-radius: 1px;
+    background: var(--secondary);
+    opacity: 0;
+    transition: opacity var(--dur-exit) var(--ease-exit);
+}
+.chat-resize:hover::after,
+.chat-resize.dragging::after { opacity: .7; }
+.chat-resize:focus-visible { outline: none; }
+.chat-resize:focus-visible::after { opacity: 1; transition: none; }
+.chat-panel.resizing { transition: none; user-select: none; }
+
+/* ══ 감시 재생 패널 (watch-panel.js) — 피드 카드 언어 그대로, 재생 상태는 늘 위에 ══ */
+.watch-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: center;
+    padding: 12px 14px;
+    margin: 0 10px 10px;
+    border-radius: var(--radius-row);
+    background: var(--panel-bg-2);
+}
+.watch-state { display: flex; align-items: center; gap: 8px; font: 600 14px/1.3 var(--font-body); color: var(--text-main); }
+.watch-head.watch-hold .watch-state { font-size: 16px; color: var(--secondary); }
+.watch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-sub); flex: none; }
+.watch-dot.on { background: var(--secondary); }
+.watch-dot.hold { background: var(--caution); }
+.watch-clock { grid-column: 1; font: 500 13px/1.4 var(--font-body); color: var(--text-main); font-variant-numeric: tabular-nums; }
+.watch-sub { grid-column: 1 / -1; font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+.watch-toggle {
+    grid-column: 2; grid-row: 1 / span 2;
+    height: 34px; padding: 0 14px; border-radius: var(--radius-row);
+    border: 0; background: var(--primary); color: var(--text-main);
+    font: 600 13px/1 var(--font-body); cursor: pointer;
+    transition: filter var(--dur-micro) ease;
+}
+.watch-toggle:hover { filter: brightness(1.12); }
+.watch-toggle:focus-visible, .watch-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; transition: none; }
+.watch-card { border-left: 3px solid var(--secondary); cursor: pointer; }
+.watch-card.watch-warn { border-left-color: var(--sev-warning); }
+.watch-card.watch-closed { border-left-color: var(--rule); opacity: .72; }
+.watch-answer { margin-top: 6px; font-size: 13px; }
+.watch-answer > summary { cursor: pointer; color: var(--secondary); font-size: 12px; font-weight: 600; }
+.watch-answer > div { margin-top: 6px; line-height: 1.55; color: var(--text-main); max-height: 240px; overflow-y: auto; }
+.watch-actions { display: flex; gap: 6px; margin-top: 8px; }
+.watch-btn {
+    flex: 1; height: 30px; border-radius: var(--radius-row);
+    border: 1px solid var(--rule); background: transparent; color: var(--text-main);
+    font: 600 12px/1 var(--font-body); cursor: pointer;
+    transition: background-color var(--dur-micro) ease;
+}
+.watch-btn:hover { background: var(--panel-bg-2); }
+.watch-btn-primary { background: var(--primary); border-color: transparent; }
+.watch-btn-primary:hover { background: var(--primary); filter: brightness(1.12); }
+.watch-btn:disabled { opacity: .5; cursor: default; }
+.watch-status { margin-top: 6px; font-size: 12px; color: var(--text-sub); }
+.watch-foot { padding: 10px 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+
+/* 챗: 감시 보고를 이어 조사하는 동안 재생 기준임을 늘 보인다 */
+.chat-replay-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--radius-row);
+    background: color-mix(in oklch, var(--caution) 12%, transparent);
+    color: var(--text-main); font-size: 12px;
+}
+.chat-replay-note button {
+    border: 1px solid var(--rule); background: transparent; color: var(--text-main);
+    border-radius: 6px; padding: 3px 8px; font: 600 11px/1 var(--font-body); cursor: pointer;
+}
+.chat-replay-note button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }

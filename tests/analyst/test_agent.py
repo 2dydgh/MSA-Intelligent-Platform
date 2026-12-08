@@ -153,3 +153,23 @@ async def test_bad_model_response_is_not_called_connection_failure():
     llm = FakeLLM([ValueError("bad json")])
     r = await agent.run("q", [], {}, ctx=ctx(), llm=llm)
     assert "응답 오류" in r["text"] and "연결할 수 없음" not in r["text"]
+
+
+@pytest.mark.asyncio
+async def test_replay_system_prompt_has_no_dates_from_the_future():
+    llm = FakeLLM([say("ok")])
+    c = Ctx(now=datetime(2026, 6, 12, tzinfo=timezone.utc), vessels=[], gps=[], replay=True)
+    await agent.run("q", [], {}, ctx=c, llm=llm)
+    sys = llm.calls[0][0][0]["content"]
+    assert "재생 모드" in sys and "06-17" not in sys and "06-14" not in sys
+    llm = FakeLLM([say("ok")])
+    await agent.run("q", [], {}, ctx=ctx(), llm=llm)
+    assert "재생 모드" not in llm.calls[0][0][0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_run_marks_failure():
+    r = await agent.run("q", [], {}, ctx=ctx(), llm=FakeLLM([KeyError("choices")]))
+    assert r["failed"] is True
+    r = await agent.run("q", [], {}, ctx=ctx(), llm=FakeLLM([say("ok")]))
+    assert r["failed"] is False

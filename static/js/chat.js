@@ -20,6 +20,43 @@ var ChatUI = (function () {
         '지금 인천 앞바다에 있는 유조선 알려줘'
     ];
 
+    // 챗 너비: 오른쪽 손잡이 끌기·←/→·두 번 누르면 기본값. 고른 값은 localStorage 에.
+    var CHAT_W_DEFAULT = 420, CHAT_W_MIN = 360, CHAT_W_KEY = 'chatWidth';
+    function setWidth(w) {
+        var max = Math.max(CHAT_W_MIN, Math.round(window.innerWidth * 0.45));
+        w = Math.round(Math.min(max, Math.max(CHAT_W_MIN, w)));
+        _panel.style.setProperty('--chat-w', w + 'px');
+        return w;
+    }
+    function initResize() {
+        var h = _panel.querySelector('.chat-resize');
+        if (!h) return;
+        var saved = parseInt(localStorage.getItem(CHAT_W_KEY), 10);
+        var w = setWidth(saved || CHAT_W_DEFAULT);
+        var save = function (nw) { w = setWidth(nw); localStorage.setItem(CHAT_W_KEY, w); };
+        h.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            h.setPointerCapture(e.pointerId);
+            var x0 = e.clientX, w0 = w;
+            h.classList.add('dragging'); _panel.classList.add('resizing');
+            var move = function (ev) { w = setWidth(w0 + ev.clientX - x0); };
+            var up = function () {
+                h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+                h.classList.remove('dragging'); _panel.classList.remove('resizing');
+                save(w);
+            };
+            h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+        });
+        h.addEventListener('dblclick', function () { save(CHAT_W_DEFAULT); });
+        h.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                save(w + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 80 : 20));
+            }
+        });
+        window.addEventListener('resize', function () { w = setWidth(w); });
+    }
+
     function init() {
         _bubble = document.getElementById('chat-bubble');
         _panel = document.getElementById('chat-panel');
@@ -34,6 +71,7 @@ var ChatUI = (function () {
         }
 
         _bubble.addEventListener('click', open);
+        initResize();
         if (_closeBtn) _closeBtn.addEventListener('click', close);
 
         _sendBtn.addEventListener('click', function () { send(); });
@@ -135,6 +173,8 @@ var ChatUI = (function () {
         if (typeof window.isHazardZonesActive === 'function') {
             context.hazard_zones_active = !!window.isHazardZonesActive();
         }
+        // 감시 보고 '더 조사' — 해제할 때까지 재생 시각 기준(서버가 미래·실시간 기록을 막는다)
+        if (_watchReport) context.watch_report = _watchReport;
 
         fetch('/api/v1/chat', {
             method: 'POST',
@@ -169,10 +209,14 @@ var ChatUI = (function () {
                 data.cards.forEach(_renderCard);
             }
 
+            if (window.EvidenceMap) window.EvidenceMap.clear();   // 이전 답의 근거 그림은 지운다
             if (data && Array.isArray(data.actions)) {
                 data.actions.forEach(function (action) {
                     _dispatchAction(action);
                 });
+                var flies = data.actions.some(function (a) { return a && a.action === 'fly_to'; });
+                var draws = data.actions.some(function (a) { return a && a.action === 'draw_evidence'; });
+                if (window.EvidenceMap && draws && !flies) window.EvidenceMap.fit();
             }
         })
         .catch(function (err) {
@@ -210,6 +254,9 @@ var ChatUI = (function () {
     var ACTION_HANDLERS = {
         fly_to: function (a) {
             EventBus.emit('command:flyTo', { lat: a.lat, lon: a.lon });
+        },
+        draw_evidence: function (a) {
+            if (window.EvidenceMap) window.EvidenceMap.draw(a);
         },
         filter_ships: function (a) {
             EventBus.emit('command:filter', { shipType: a.ship_type || a.types });
@@ -393,7 +440,9 @@ var ChatUI = (function () {
             // 근거 칩 → 그 도구 결과의 위치로 지도 이동
             el.addEventListener('click', function (e) {
                 var b = e.target.closest && e.target.closest('.chat-ev');
-                var loc = b && evidence && evidence[b.getAttribute('data-rid')];
+                var rid = b && b.getAttribute('data-rid');
+                if (rid && window.EvidenceMap && window.EvidenceMap.focus(rid)) return;   // 그려 둔 근거가 있으면 강조
+                var loc = rid && evidence && evidence[rid];
                 if (loc) _dispatchAction({ action: 'fly_to', lat: loc.lat, lon: loc.lon, label: loc.label });
             });
         } else {
@@ -482,8 +531,41 @@ var ChatUI = (function () {
         _typing = null;
     }
 
+    // ── 감시 보고 이어 조사 (watch-panel.js) ──
+    var _watchReport = null;
+    function _renderReplayNote() {
+        var body = _panel && _panel.querySelector('.chat-panel-body');
+        if (!body) return;
+        var n = body.querySelector('.chat-replay-note');
+        if (!_watchReport) { if (n) n.remove(); return; }
+        if (!n) {
+            n = document.createElement('div');
+            n.className = 'chat-replay-note';
+            body.insertBefore(n, body.firstChild);
+        }
+        n.innerHTML = '';
+        var t = document.createElement('span');
+        t.textContent = '재생 보고 조사 · ' + String(_watchReport.replay_now).slice(0, 16).replace('T', ' ') + ' UTC 기준';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = '해제';
+        b.setAttribute('aria-label', '재생 기준 해제하고 실시간으로 묻기');
+        b.addEventListener('click', function () { _watchReport = null; _renderReplayNote(); });
+        n.appendChild(t); n.appendChild(b);
+    }
+    function investigate(report) {
+        if (!report) return;
+        _watchReport = { id: report.id, replay_now: report.replay_now, title: report.title, summary: report.summary };
+        _history = [];   // 앞선 실시간 대화(현재 위치 등)가 재생 조사 프롬프트에 섞이지 않게 새로 시작
+        open();
+        _renderReplayNote();
+        _input.value = '이 보고 더 조사해줘: ' + report.title + ' (' + report.summary + ')';
+        _input.focus();
+    }
+
     return {
         init: init,
+        investigate: investigate,
         open: open,
         close: close,
         toggle: toggle,

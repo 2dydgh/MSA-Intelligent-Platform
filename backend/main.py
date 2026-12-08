@@ -27,6 +27,7 @@ from .routers import (
     satellites,
     sentinel,
     ships,
+    watch,
     weather,
 )
 from .routers.hazard import warm_cache as warm_hazard_cache
@@ -233,6 +234,10 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down OSINT 4D Backend...")
     ais_stream.stop_ais_stream()
     aircraft_tracker.stop_aircraft_tracker()
+    try:
+        await watch.stop_watch()   # 감시 재생 루프(돌고 있으면) 취소
+    except Exception:
+        logger.exception("watch stop failed")
 
     async def _cancel(task, name):
         """Cancel a background task and bound the wait so shutdown can't hang."""
@@ -380,6 +385,7 @@ app.include_router(weather.router, prefix="/api/v1")
 app.include_router(route.router, prefix="/api/v1")
 app.include_router(aircraft.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
+app.include_router(watch.router, prefix="/api/v1")
 app.include_router(hazard.router, prefix="/api/v1")
 app.include_router(datasets.router, prefix="/api/v1")
 

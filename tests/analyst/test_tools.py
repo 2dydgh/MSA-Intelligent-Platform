@@ -131,3 +131,49 @@ async def test_gaps_tool_counts_stationary_gaps_separately(monkeypatch):
     r = await call(ctx(), "find_ais_gaps", {"area": BUSAN, "start": "2026-06-16T00:00Z", "end": "2026-06-16T06:00Z"})
     assert r["ok"] and r["data"]["total"] == 1 and r["data"]["stationary_gaps"] == 1
     assert [e["mmsi"] for e in r["data"]["events"]] == ["M"]
+
+
+def _pair(a, b, lat, lng, **kw):
+    s = lambda m: {"mmsi": m, "name": f"S{m}", "type": "cargo", "lat": lat, "lng": lng, "sog": 10.0, "cog": 0.0, "country": "X"}
+    return {"ship_a": s(a), "ship_b": s(b), "tcpa_min": 5.0, "dcpa_nm": 0.2, "current_dist_nm": 1.0, **kw}
+
+
+@pytest.mark.asyncio
+async def test_collision_risks_same_data_as_collision_tab():
+    risks = {"distance": [_pair(1, 2, 35.05, 129.1, severity="caution"), _pair(3, 4, 35.0, 129.0, severity="danger"),
+                          _pair(5, 6, 1.3, 103.8, severity="danger")],
+             "ml": [_pair(1, 2, 35.05, 129.1, risk_level=3, risk_label="위험")], "ml_available": True}
+    c = ctx(collisions=risks)
+    r = await call(c, "get_collision_risks", {"area": BUSAN})
+    d = r["data"]
+    assert [p["mmsi"] for p in d["distance"]["pairs"]] == [[3, 4], [1, 2]]   # 위험 → 경고 순, 부산 밖 제외
+    assert d["distance"]["total"] == 2 and d["ml"]["available"] is True and d["ml"]["pairs"][0]["risk_label"] == "위험"
+    r = await call(c, "get_collision_risks", {"severity": "danger"})   # 해역 없으면 전체(전 세계 피드)
+    assert {tuple(p["mmsi"]) for p in r["data"]["distance"]["pairs"]} == {(3, 4), (5, 6)}
+
+
+@pytest.mark.asyncio
+async def test_collision_risks_flags_stale_ml():
+    c = ctx(collisions={"distance": [], "ml": [], "ml_available": False})
+    r = await call(c, "get_collision_risks", {})
+    assert r["data"]["ml"]["available"] is False and "note" in r["data"]["ml"]
+
+
+@pytest.mark.asyncio
+async def test_replay_blocks_future_and_live_tools():
+    c = Ctx(now=NOW, vessels=[V], gps=[], replay=True)
+    r = await call(c, "find_ais_gaps", {"area": BUSAN, "start": "2026-06-16T00:00Z", "end": "2026-06-16T13:00Z"})
+    assert r["ok"] is False and "재생 시각" in r["error"] and r.get("bad_args")
+    for name, args in [("get_ship", {"mmsi": V["mmsi"]}), ("search_ships", {}), ("get_collision_risks", {}),
+                       ("next_satellite_passes", {"lat": 35.0, "lon": 129.0}), ("request_unitower_search", {"mmsi": 1})]:
+        r = await call(c, name, args)
+        assert r["ok"] is False and "실시간" in r["error"], name
+    r = await call(c, "area_around", {"mmsi": V["mmsi"]})   # mmsi 로 해역 잡기도 실시간 피드를 본다
+    assert r["ok"] is False and "실시간" in r["error"]
+
+
+@pytest.mark.asyncio
+async def test_replay_identity_does_not_read_live_feed():
+    c = Ctx(now=NOW, vessels=None, gps=[], replay=True)   # live() 를 부르면 실제 피드를 건드린다
+    r = await call(c, "check_identity", {"mmsi": 440123456})
+    assert r["ok"] and r["data"]["live"] is False and c.vessels is None

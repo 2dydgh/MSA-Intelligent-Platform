@@ -36,9 +36,13 @@ SYSTEM = """당신은 해양 상황인식(MDA) 정보 분석 보조입니다. �
 - 도구가 오류를 돌려주면 이유를 읽고 인자를 고쳐 다시 시도하거나, 범위를 줄이거나, 사용자에게 묻는다.
 - 답 형식: 결론 먼저 → 의심 지표 목록(무엇·언제·어디·근거) → 한계. 한국어로 간결하게. 시각은 UTC 로 쓰고 'UTC' 를 붙인다.
 데이터 한계
-- AIS 이력은 2026-06-02, 06-10–12, 06-14–19 에만 촘촘하다(그 밖은 대부분 비어 있음). 일부 날(예: 06-15·16 의 09–23 UTC)은 수집이 끊겨 있다 — find_ais_gaps 결과의 feed_outages 를 보고 말한다(06-17 은 하루 종일 있음).
+{limits}
 - 기록 간격은 배마다 대개 2분 안팎(짧게 30초). 수신 범위 밖이면 끊김으로 보인다.
 지금 시각: {now} UTC"""
+
+
+_LIMITS_LIVE = """- AIS 이력은 2026-06-02, 06-10–12, 06-14–19 에만 촘촘하다(그 밖은 대부분 비어 있음). 일부 날(예: 06-15·16 의 09–23 UTC)은 수집이 끊겨 있다 — find_ais_gaps 결과의 feed_outages 를 보고 말한다(06-17 은 하루 종일 있음)."""
+_LIMITS_REPLAY = "- 재생 모드: 지금 시각 이후 기록은 없다. 일부 시간대는 수집이 끊겨 있다 — find_ais_gaps 결과의 feed_outages 를 보고 말한다."
 
 
 class OpenAIChat:
@@ -98,7 +102,7 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
     ctx = ctx or Ctx(now=datetime.now(timezone.utc))
     llm = llm or OpenAIChat()
     t0 = time.monotonic()
-    sys_text = SYSTEM.format(now=ctx.now.strftime("%Y-%m-%d %H:%M"))
+    sys_text = SYSTEM.format(now=ctx.now.strftime("%Y-%m-%d %H:%M"), limits=_LIMITS_REPLAY if ctx.replay else _LIMITS_LIVE)
     if (c := _context_line(context)):   # system 은 맨 앞 하나만(Qwen 채팅 틀) — 화면 문맥도 여기에
         sys_text += "\n" + c
     msgs = [{"role": "system", "content": sys_text}]
@@ -144,6 +148,7 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
                 if len(steps) >= MAX_TOOL_CALLS:
                     break
 
+    failed = False   # 모델 연결·형식·시간 실패 — 감시 루프가 문구 대신 이걸 본다
     try:
         async with asyncio.timeout(TOTAL_S):   # 차례마다 보는 것만으론 한 차례(LLM 60 s + 도구 여러 개)가 한도를 넘는다 — 전체를 묶는다
             text = await answer()
@@ -161,12 +166,12 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
         else:
             text = _mark(text, bad)
     except TimeoutError:
-        text, bad = _partial(steps, f"전체 시간 한도({TOTAL_S} s)"), []
+        text, bad, failed = _partial(steps, f"전체 시간 한도({TOTAL_S} s)"), [], True
     except httpx.HTTPError as e:
-        text, bad = _partial(steps, f"분석 모델에 연결할 수 없음({type(e).__name__})"), []
+        text, bad, failed = _partial(steps, f"분석 모델에 연결할 수 없음({type(e).__name__})"), [], True
     except (KeyError, ValueError, TypeError) as e:
-        text, bad = _partial(steps, f"분석 모델 응답 오류({type(e).__name__})"), []
+        text, bad, failed = _partial(steps, f"분석 모델 응답 오류({type(e).__name__})"), [], True
     stats["ms"] = round((time.monotonic() - t0) * 1000)
     evidence = {rid: loc for rid, r in ctx.results.items() if (loc := _locate(r))}
     return {"text": text, "actions": ctx.actions, "cards": ctx.cards, "steps": steps, "ungrounded": bad,
-            "evidence": evidence, "stats": stats}
+            "evidence": evidence, "stats": stats, "failed": failed}
