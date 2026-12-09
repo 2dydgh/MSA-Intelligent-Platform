@@ -207,8 +207,8 @@ function _renderDarkShipList(list) {
             ? '<span class="dsp-replay-note">재생 중 · ' + (_darkReplay ? _replayClock(_darkReplay.t) + ' · ' + _darkReplay.speed + '배속 · 과거 끊김 ' + _darkReplay.events + '건' : '불러오는 중…') + '</span>'
             : '<span>AIS 30분 넘게 끊김 · 30초마다 갱신</span>') + '</header>';
     if (!rows.length) {
-        html += '<p class="dsp-empty">' + (_darkReplayOn ? '재생 시각에 끊긴 배가 없어요. 몇 초 기다리면 다음 사건이 나와요.'
-            : '지금은 없어요. 실시간으로 받던 화물선·유조선·군함이 30분 넘게 끊기면 여기에 나타나요. 시험해 보려면 <b>과거 재생</b>.') + '</p>';
+        html += '<p class="dsp-empty">' + (_darkReplayOn ? '재생 시각에 끊긴 배가 없습니다. 몇 초 뒤 다음 사건이 나옵니다.'
+            : '지금은 없습니다. 실시간으로 받던 화물선·유조선·군함이 30분 넘게 끊기면 여기에 나타납니다. 시험해 보려면 <b>과거 재생</b>을 누르세요.') + '</p>';
     } else {
         html += '<ol class="dsp-list">';
         rows.forEach(function(d) {

@@ -5,11 +5,11 @@
 /* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V3 · weakest: E, ~550 colour literals remain in rules for the other screens (route, roll, hazard); the live screen and the chat read tokens only */
 /* Hallmark · waive 29 · glass is the user's stated material for chrome floating over the live map; one layer, no lit edge, no glass inside glass */
 /* Hallmark · reworded "AI 어시스턴트" to "분석 에이전트", the welcome line and three example questions · the owner asked that the chat read as an analyst, not a helper */
-@import url('theme.css?v=19');
+@import url('theme.css?v=24');
 
 /* 키보드 포커스 링 — 전역 */
 :focus-visible {
-    outline: 2px solid rgba(84, 104, 230, 0.7);
+    outline: 2px solid rgba(64, 117, 221, 0.7);
     outline-offset: 2px;
     border-radius: 4px;
 }
@@ -285,9 +285,9 @@
     padding: 14px 16px 10px;
     font-family: var(--font-ui);
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-main);
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     border-bottom: 0;
     background: transparent;
     flex-shrink: 0;
@@ -318,7 +318,7 @@
 }
 .drawer-total b {
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     color: var(--total-sev, var(--text-main));
     font-variant-numeric: tabular-nums;
@@ -334,7 +334,7 @@
 .right-panel-close {
     margin-left: auto;
     background: none;
-    border: none;
+    border: 1px solid var(--control-line);
     color: rgba(235, 240, 250, 0.62);
     cursor: pointer;
     font-size: 0.9rem;
@@ -395,7 +395,7 @@
 .ship-stat-value {
     color: var(--text-main);
     font-size: 16px;
-    font-weight: 650;
+    font-weight: 600;
     font-family: var(--font-ui);
     font-variant-numeric: tabular-nums;
 }
@@ -415,10 +415,10 @@
 }
 
 /* Primary stat (live speed) — the one accent-filled card, like the reference.
-   Uses --primary (#5468e6), the app's real dominant accent. */
+   Uses --primary (#4075dd), the app's real dominant accent. */
 .ship-stat-card--primary {
     background: var(--primary);
-    box-shadow: 0 4px 14px rgba(84, 104, 230, 0.3);
+    box-shadow: 0 4px 14px rgba(64, 117, 221, 0.3);
 }
 
 .ship-stat-card--primary .ship-stat-icon,
@@ -596,7 +596,7 @@
 .stat-card {
     flex: 0.6;
     background: rgba(38, 38, 42, 0.92);
-    border: 1px solid rgba(84, 104, 230, 0.15);
+    border: 1px solid rgba(64, 117, 221, 0.15);
     border-radius: 6px;
     padding: 4px 10px;
     display: flex;
@@ -609,13 +609,13 @@
 }
 
 .stat-card:hover {
-    border-color: rgba(84, 104, 230, 0.4);
+    border-color: rgba(64, 117, 221, 0.4);
     background: rgba(255, 255, 255, 0.06);
 }
 
 .stat-card.active {
     border-color: var(--primary);
-    background: rgba(84, 104, 230, 0.08);
+    background: rgba(64, 117, 221, 0.08);
 }
 
 /* Bottom Detail Popup */
@@ -676,7 +676,7 @@
 .detail-title {
     font-family: var(--font-body);
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
     letter-spacing: 0;
 }
@@ -793,7 +793,7 @@
 .detail-wx-val {
     font-family: var(--font-data);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
 }
 
@@ -812,7 +812,7 @@
 .flag-top5-tag {
     margin-left: auto;          /* push TOP5 + flags together to the cell's right edge */
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-sub);
     font-family: var(--font-data);
     padding: 1px 4px;
@@ -846,7 +846,7 @@
 .flag-chip-code {
     font-family: var(--font-data);
     font-size: 0.64rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-sub);
     line-height: 1;
 }
@@ -873,7 +873,7 @@
 .stat-card-value {
     font-family: var(--font-data);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
 }
 
@@ -1001,7 +1001,7 @@
 
 .risk-area-tag b {
     color: var(--text-main);
-    font-weight: 700;
+    font-weight: 600;
     margin-left: 2px;
 }
 
@@ -1268,65 +1268,36 @@
 
 /* ── Reusable empty-state guidance card (route / roll / hazard screens) ── */
 .screen-empty-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
+    /* 한 줄 안내 — 지도 가운데를 가리지 않게 '영역 분석' 버튼 바로 아래 */
     box-sizing: border-box;
-    width: 300px;
-    min-height: 168px;
-    padding: 26px 28px;
+    padding: 8px 14px;
     background: var(--glass-panel-bg);
     border: var(--glass-border);
-    border-radius: var(--radius-panel);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    border-radius: var(--radius-control, 10px);
+    box-shadow: var(--glass-shadow);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
+    font: 400 13px/1.5 var(--font-ui);
+    color: var(--text-sub);
+    white-space: nowrap;
 }
+.screen-empty-card b { font-weight: 600; color: var(--text-main); }
 
-.screen-empty-card > i {
-    font-size: 38px;
-    color: rgba(91, 142, 245, 0.9);
-    margin-bottom: 14px;
-    filter: drop-shadow(0 0 14px rgba(84, 104, 230, 0.5));
-    animation: routeEmptyFloat 3s ease-in-out 3;
-}
-
-.screen-empty-title {
-    font-family: var(--font-ui);
-    font-size: 17px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    margin-bottom: 6px;
-    color: var(--text-main);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
-}
-
-.screen-empty-sub {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: #d4dcea;
-    line-height: 1.65;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-    font-family: var(--font-ui);
-}
-
-/* 사고 mode entry hint — centered over the 2D map */
+/* 사고 화면 안내 — '영역 분석' 버튼 아래 한 줄 */
 .hazard-entry-hint {
     position: absolute;
-    top: 50%;
+    top: 112px;
     left: 50%;
-    transform: translate(-50%, -50%) translateY(8px);
+    transform: translate(-50%, -4px);
     z-index: 500;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.4s ease, transform 0.4s ease;
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .hazard-entry-hint.active {
     opacity: 1;
-    transform: translate(-50%, -50%) translateY(0);
+    transform: translate(-50%, 0);
 }
 
 @keyframes rv-blink {
@@ -1341,7 +1312,7 @@
 
 .rv-turn-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--primary), rgba(84, 104, 230, 0.5));
+    background: linear-gradient(90deg, var(--primary), rgba(64, 117, 221, 0.5));
     border-radius: 2px;
     transition: width 0.1s linear;
 }
@@ -1413,27 +1384,24 @@
 .rv-period-marker-tn span { color: var(--text-sub); }
 
 .rv-period-marker-te {
-    background: var(--primary, #5468e6);
-    box-shadow: 0 0 6px rgba(84, 104, 230, 0.5);
+    background: var(--primary);
 }
 
 /* 조우 label sits inside the track so it never collides with the 고유 label above */
 .rv-period-marker-te span {
     top: auto;
     bottom: 2px;
-    color: var(--primary, #5468e6);
+    color: var(--primary, #4075dd);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .rv-period-marker-te[data-level="caution"] {
     background: var(--sev-caution);
-    box-shadow: 0 0 6px rgba(251, 191, 36, 0.5);
 }
 .rv-period-marker-te[data-level="caution"] span { color: var(--sev-caution); }
 
 .rv-period-marker-te[data-level="danger"] {
     background: var(--accent-red);
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
 }
 .rv-period-marker-te[data-level="danger"] span { color: var(--accent-red); }
 
@@ -1469,7 +1437,7 @@
 }
 
 .rv-an-swatch-tn { width: 2px; border-radius: 0; background: rgba(203, 213, 225, 0.9); }
-.rv-an-swatch-te { width: 2px; border-radius: 0; background: var(--primary, #5468e6); }
+.rv-an-swatch-te { width: 2px; border-radius: 0; background: var(--primary, #4075dd); }
 .rv-an-swatch-caution { background: rgba(245, 166, 35, 0.35); }
 .rv-an-swatch-danger { background: rgba(239, 68, 68, 0.45); }
 
@@ -1477,7 +1445,7 @@
     margin-top: 10px;
     padding: 8px 10px;
     background: rgba(255, 255, 255, 0.03);
-    border-left: 2px solid rgba(84, 104, 230, 0.4);
+    border-left: 2px solid rgba(64, 117, 221, 0.4);
     border-radius: 0 4px 4px 0;
     font-size: 0.72rem;
     line-height: 1.55;
@@ -1567,19 +1535,6 @@ body {
     color: var(--text-main);
     font: 600 14px/1 'Pretendard Variable', sans-serif;
     letter-spacing: -0.015em;
-}
-
-.brand-mark {
-    width: 22px;
-    height: 22px;
-    border-radius: 7px;
-    background: linear-gradient(145deg, #5b8cff, #2a5bd7);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    display: grid;
-    place-items: center;
-    color: var(--text-main);
-    font: 700 13px/1 'Pretendard Variable', sans-serif;
-    letter-spacing: 0;
 }
 
 /* 통계 알약 — 숫자만 제자리에서 바뀐다 */
@@ -1673,41 +1628,13 @@ body {
     position: relative;
 }
 
-.region-toggle {
-    background: rgba(84, 104, 230, 0.08);
-    border: 1px solid rgba(84, 104, 230, 0.15);
-    color: var(--primary);
-    padding: 4px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: var(--font-body);
-    font-size: 0.72rem;
-    font-weight: 600;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-}
-
-.region-toggle:hover {
-    background: rgba(84, 104, 230, 0.15);
-    box-shadow: none;
-}
-
-.region-toggle.open {
-    background: rgba(84, 104, 230, 0.2);
-    border-color: rgba(84, 104, 230, 0.4);
-    box-shadow: 0 0 16px rgba(84, 104, 230, 0.15);
-}
-
 .region-dropdown {
     display: none;
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
     background: rgba(24, 24, 27, 0.95);
-    border: 1px solid rgba(84, 104, 230, 0.12);
+    border: 1px solid rgba(64, 117, 221, 0.12);
     border-radius: 10px;
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 20px var(--glow-blue);
     min-width: 180px;
@@ -1722,7 +1649,7 @@ body {
 .region-dropdown .region-group-label {
     font-family: var(--font-body);
     font-size: 0.625rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-dim);
     padding: 8px 14px 4px;
 }
@@ -1741,12 +1668,12 @@ body {
 }
 
 .region-dropdown .region-item:hover {
-    background: rgba(84, 104, 230, 0.1);
+    background: rgba(64, 117, 221, 0.1);
 }
 
 .region-dropdown .region-item.active {
     color: var(--primary);
-    background: rgba(84, 104, 230, 0.08);
+    background: rgba(64, 117, 221, 0.08);
 }
 
 .region-dropdown .region-item i {
@@ -1776,7 +1703,7 @@ body {
 
 .stat-value {
     color: var(--text-main);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.78rem;
     display: flex;
     align-items: center;
@@ -1801,7 +1728,7 @@ body {
 
 .panel-section h2 {
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary);
     margin: 0 0 8px 0;
 }
@@ -1844,7 +1771,7 @@ body {
 .feed-panel-header {
     padding: 10px 14px;
     font-size: 0.85rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary);
     letter-spacing: 1.5px;
     border-bottom: 1px solid var(--panel-border);
@@ -1974,7 +1901,7 @@ body {
     line-height: 1.25;
     margin: 2px 0 1px;
     color: var(--text-main);
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
 }
 
 .feed-card .feed-body {
@@ -2181,7 +2108,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .cesium-timeline-bar {
-    background: rgba(84, 104, 230, 0.06) !important;
+    background: rgba(64, 117, 221, 0.06) !important;
 }
 
 .cesium-viewer-animationContainer {
@@ -2250,7 +2177,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 /* Layer group — a distinct section within the panel */
 .layer-group+.layer-group {
-    border-top: 1px solid rgba(84, 104, 230, 0.06);
+    border-top: 1px solid rgba(64, 117, 221, 0.06);
 }
 
 .layer-group-header {
@@ -2264,7 +2191,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .layer-group-header:hover {
-    background: rgba(84, 104, 230, 0.04);
+    background: rgba(64, 117, 221, 0.04);
 }
 
 .layer-group-header .lg-icon {
@@ -2290,9 +2217,9 @@ body.dedicated-open #mapSearchWrap { display: none; }
     font-size: 0.65rem;
     padding: 2px 8px;
     border-radius: 8px;
-    background: rgba(84, 104, 230, 0.1);
+    background: rgba(64, 117, 221, 0.1);
     color: var(--primary);
-    border: 1px solid rgba(84, 104, 230, 0.12);
+    border: 1px solid rgba(64, 117, 221, 0.12);
 }
 
 .layer-group-header .lg-chevron {
@@ -2409,8 +2336,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* Partial (some sub-filters off) → semi-blue track + knob parked in the middle
    so it reads as "on, but filtered" rather than fully on. */
 .layer-master:indeterminate {
-    background: rgba(84, 104, 230, 0.4);
-    border-color: rgba(84, 104, 230, 0.55);
+    background: rgba(64, 117, 221, 0.4);
+    border-color: rgba(64, 117, 221, 0.55);
 }
 
 .layer-master:indeterminate::after {
@@ -2431,7 +2358,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     padding-bottom: 8px;
 }
 .filter-item-master label {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
 }
 
@@ -2620,12 +2547,12 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .drawer-header-bar:hover {
-    background: linear-gradient(180deg, rgba(84, 104, 230, 0.1), rgba(84, 104, 230, 0.04));
+    background: linear-gradient(180deg, rgba(64, 117, 221, 0.1), rgba(64, 117, 221, 0.04));
 }
 
 .drawer-header-title {
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary);
     letter-spacing: 1.5px;
     display: flex;
@@ -2653,7 +2580,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .collision-count-badge {
-    background: rgba(84, 104, 230, 0.15);
+    background: rgba(64, 117, 221, 0.15);
     color: var(--primary);
     font-size: 0.65rem;
     font-family: var(--font-body);
@@ -2916,7 +2843,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .risk-stat-count {
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-main);
     font-family: var(--font-ui);
     font-variant-numeric: tabular-nums;
@@ -2963,50 +2890,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     display: flex;
     gap: 20px;
     pointer-events: auto;
-}
-
-.hud-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    cursor: pointer;
-    padding: 8px 12px;
-    transition: opacity 0.2s;
-    opacity: 0.85;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(4px);
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    min-width: 80px;
-}
-
-.hud-stat:hover {
-    opacity: 1;
-    background: rgba(0, 0, 0, 0.6);
-}
-
-.hud-stat-value {
-    font-family: var(--font-data);
-    font-size: 1.8rem;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--text-main);
-    text-shadow: 0 0 20px rgba(84, 104, 230, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-}
-
-.hud-stat-label {
-    font-family: var(--font-data);
-    font-size: 0.625rem;
-    font-weight: 600;
-    color: rgba(148, 163, 184, 0.9);
-    margin-top: 4px;
-}
-
-.hud-stat-alert .hud-stat-value {
-    color: var(--sev-danger);
-    text-shadow: 0 0 20px rgba(244, 63, 94, 0.5), 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 /* Map Navigation Controls */
@@ -3106,8 +2989,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
     color: var(--text-main);
     font-family: var(--font-ui);
     font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3395,7 +3278,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     padding: 4px 9px 4px 8px;
     font-family: var(--font-display);
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-dim);
     cursor: pointer;
     transition: background 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
@@ -3403,7 +3286,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 /* 한글 라벨은 같은 font-size에서 라틴('3D')보다 커 보여, 살짝 줄여 시각적으로 맞춤 */
-.chip-label { display: inline; font-weight: 700; letter-spacing: 0.01em; font-size: 0.7rem; }
+.chip-label { display: inline; font-weight: 600; letter-spacing: 0.01em; font-size: 0.7rem; }
 
 .layer-chip > i {
     font-size: 0.78rem;
@@ -3421,7 +3304,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     background: var(--primary);
     border-color: var(--primary);
     color: var(--text-main);
-    box-shadow: 0 2px 10px rgba(84, 104, 230, 0.35);
+    box-shadow: 0 2px 10px rgba(64, 117, 221, 0.35);
 }
 .layer-chip.active > i {
     color: var(--text-main);
@@ -3430,7 +3313,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* Count — abbreviated (data-ab), shown only when active */
 .chip-count {
     font-family: var(--font-data);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: rgba(255, 255, 255, 0.9);   /* 솔리드 primary 위에서 잘 보이게 */
     font-size: 0;
@@ -3621,7 +3504,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 #regionPresets .preset-btn:hover {
     background: var(--primary-muted);
-    border-color: rgba(84, 104, 230, 0.3);
+    border-color: rgba(64, 117, 221, 0.3);
     color: var(--text-main);
 }
 
@@ -3667,7 +3550,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .search-result-item:hover {
-    background: rgba(84, 104, 230, 0.15);
+    background: rgba(64, 117, 221, 0.15);
 }
 
 .search-result-item .sri-icon {
@@ -3801,7 +3684,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .place-info-name {
     color: var(--text-main);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.88rem;
     margin-bottom: 2px;
 }
@@ -3858,8 +3741,8 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .place-info-wiki {
     display: block;
     padding: 6px;
-    background: rgba(84, 104, 230, 0.08);
-    border: 1px solid rgba(84, 104, 230, 0.15);
+    background: rgba(64, 117, 221, 0.08);
+    border: 1px solid rgba(64, 117, 221, 0.15);
     border-radius: 6px;
     text-align: center;
     text-decoration: none;
@@ -3869,7 +3752,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .place-info-wiki:hover {
-    background: rgba(84, 104, 230, 0.15);
+    background: rgba(64, 117, 221, 0.15);
 }
 
 .place-info-wiki.hidden {
@@ -3894,7 +3777,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border: 1.5px solid white;
     border-radius: 50% 50% 50% 0;
     transform: rotate(-45deg);
-    box-shadow: 0 0 10px rgba(84, 104, 230, 0.5);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .search-marker-dot::after {
@@ -3982,7 +3865,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     cursor: pointer;
     font-family: var(--font-display);
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     transition: color 0.25s ease;
     display: flex;
     align-items: center;
@@ -4081,9 +3964,9 @@ body.dedicated-open #mapSearchWrap { display: none; }
     width: 8px;
     height: 8px;
     background: #2f6fed;
-    border: 1px solid rgba(84, 104, 230, 0.5);
+    border: 1px solid rgba(64, 117, 221, 0.5);
     border-radius: 2px;
-    box-shadow: 0 0 6px rgba(84, 104, 230, 0.4);
+    box-shadow: 0 0 6px rgba(64, 117, 221, 0.4);
 }
 
 /* Left group: icon + title + count */
@@ -4115,7 +3998,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .summary-total-badge {
-    background: rgba(84, 104, 230, 0.12);
+    background: rgba(64, 117, 221, 0.12);
     color: var(--primary);
     font-size: 0.625rem;
     font-family: var(--font-data);
@@ -4124,7 +4007,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     border-radius: 8px;
     min-width: 20px;
     text-align: center;
-    border: 1px solid rgba(84, 104, 230, 0.1);
+    border: 1px solid rgba(64, 117, 221, 0.1);
 }
 
 /* Header risk count pills */
@@ -4158,7 +4041,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .drawer-risk-counts .s-pill .s-count {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.65rem;
 }
 
@@ -4267,7 +4150,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 }
 
 .collision-row:active {
-    background: rgba(84, 104, 230, 0.1);
+    background: rgba(64, 117, 221, 0.1);
     transform: scale(var(--press-scale));
 }
 
@@ -4336,7 +4219,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 /* ── Gradient section dividers ── */
 .layer-group+.layer-group {
     border-top: 1px solid transparent;
-    border-image: linear-gradient(90deg, transparent, rgba(84, 104, 230, 0.15), transparent) 1;
+    border-image: linear-gradient(90deg, transparent, rgba(64, 117, 221, 0.15), transparent) 1;
 }
 
 /* Weather legend */
@@ -4392,7 +4275,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     z-index: 101;
     padding: 6px 20px;
     background: rgba(9, 9, 11, 0.75);
-    border: 1px solid rgba(84, 104, 230, 0.55);
+    border: 1px solid rgba(64, 117, 221, 0.55);
     pointer-events: auto;
     border-radius: 20px;
     color: var(--text-main);
@@ -4402,23 +4285,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
     backdrop-filter: blur(4px);
     opacity: 0;
     transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.route-mode-bar-dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--primary);
-    margin-right: 8px;
-    vertical-align: middle;
-    box-shadow: 0 0 8px var(--primary);
-    animation: routeModeBarPulse 1.5s ease-in-out 3;
-}
-
-@keyframes routeModeBarPulse {
-    0%, 100% { opacity: 1;    box-shadow: 0 0 6px var(--primary); }
-    50%      { opacity: 0.6;  box-shadow: 0 0 12px var(--primary); }
 }
 
 .route-mode-bar.active {
@@ -4497,7 +4363,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     inset: 0;
     z-index: 6;
     pointer-events: none;
-    background: radial-gradient(ellipse at center, rgba(84, 104, 230, 0.22) 0%, rgba(84, 104, 230, 0) 62%);
+    background: radial-gradient(ellipse at center, rgba(64, 117, 221, 0.22) 0%, rgba(64, 117, 221, 0) 62%);
     animation: routeEnterFlash 0.85s ease-out forwards;
 }
 
@@ -4509,27 +4375,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 /* Empty-state guidance shown before a route is generated */
 /* positioning-only wrapper — the panel itself is the shared .screen-empty-card */
-.route-empty-hint {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) translateY(10px);
-    z-index: 60;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s ease, transform 0.5s ease;
-}
-
-.route-empty-hint.active {
-    opacity: 1;
-    transform: translate(-50%, -50%) translateY(0);
-}
-
-@keyframes routeEmptyFloat {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-6px); }
-}
-
 /* 2D nautical route map — fills the route dedicated screen; panels overlay it */
 #route-leaflet {
     position: absolute;
@@ -4582,7 +4427,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .rp-tag {
     display: inline-block;
     font-size: 9px;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.4;
     padding: 0 5px;
     border-radius: 3px;
@@ -4627,7 +4472,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .route-dropdown-head {
     padding: 6px 10px 4px;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     color: #6b7c8f;
 }
 
@@ -4666,9 +4511,9 @@ body.dedicated-open #mapSearchWrap { display: none; }
     display: inline-flex;
     align-items: center;
     font-family: var(--font-ui);
-    font-weight: 650;
+    font-weight: 600;
     font-size: 15px;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     color: var(--text-main);
 }
 /* Shared navy marker — same as the other panel headers */
@@ -4931,7 +4776,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
     left: 0;
     right: 0;
     background: rgba(10, 15, 30, 0.96);
-    border: 1px solid rgba(84, 104, 230, 0.3);
+    border: 1px solid rgba(64, 117, 221, 0.3);
     border-radius: 6px;
     max-height: 200px;
     overflow-y: auto;
@@ -4962,7 +4807,7 @@ body.dedicated-open #mapSearchWrap { display: none; }
 
 .route-dropdown-item:hover,
 .route-dropdown-item.highlighted {
-    background: rgba(84, 104, 230, 0.15);
+    background: rgba(64, 117, 221, 0.15);
 }
 
 .route-dropdown-item.disabled {
@@ -5138,8 +4983,8 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 
 .route-play-btn {
-    background: rgba(84, 104, 230, 0.15);
-    border: 1px solid rgba(84, 104, 230, 0.3);
+    background: rgba(64, 117, 221, 0.15);
+    border: 1px solid rgba(64, 117, 221, 0.3);
     border-radius: 50%;
     width: 36px;
     height: 36px;
@@ -5154,7 +4999,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 
 .route-play-btn:hover {
-    background: rgba(84, 104, 230, 0.25);
+    background: rgba(64, 117, 221, 0.25);
 }
 
 .route-progress-wrap {
@@ -5240,7 +5085,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     font-size: 12px;
     font-weight: 600;
     font-family: var(--font-data);
-    letter-spacing: -0.3px;
+    letter-spacing: 0;
     transition: var(--btn-transition);
 }
 
@@ -5389,7 +5234,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .nearby-modal-count {
     font-family: var(--font-data);
     font-size: 0.65rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary);
     background: var(--primary-muted);
     padding: 2px 8px;
@@ -5573,7 +5418,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .modal-dim-val {
     font-family: var(--font-data);
     font-size: 0.85rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
 }
 
@@ -5581,27 +5426,25 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
    레일 옆에 세로로 붙은 조사 기록. 사용자 질문은 한 단계 밝은 면, 에이전트 답은 말풍선 없이 문서처럼.
    도구 단계·근거 칩·근거 없음 표시가 답과 같은 줄기에서 읽힌다. 유리는 패널 한 겹뿐. */
 .chat-bubble {
-    /* 지도 위 다른 컨트롤과 같은 유리 원형 — 하늘색 아이콘 하나로 "여기서 묻는다" */
+    /* 원형 챗 버튼 */
     position: fixed;
     bottom: 12px;
     left: 22px;   /* 레일(12–80) 가운데 줄에 맞춤 */
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: var(--glass-chrome-bg);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: var(--glass-border);
-    color: var(--secondary);
+    background: var(--primary);   /* 주색 원 — 지도 위에서 "여기서 묻는다"가 한눈에 */
+    border: none;
+    color: var(--text-main);
     cursor: pointer;
     z-index: 1100;
     display: grid;
     place-items: center;
     font-size: 1.15rem;
     box-shadow: var(--glass-shadow);
-    transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease, transform var(--dur-press) ease;
+    transition: filter var(--dur-micro) ease, transform var(--dur-press) ease;
 }
-.chat-bubble:hover { background: var(--panel-bg-2); color: var(--text-main); }
+.chat-bubble:hover { background: var(--primary); filter: brightness(1.12); }
 .chat-bubble:active { transform: scale(var(--press-scale)); }
 .chat-bubble:focus-visible { outline: 2px solid var(--secondary); outline-offset: 3px; }
 .chat-bubble.chat-bubble-hidden { display: none; }
@@ -5665,7 +5508,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     width: 32px;
     height: 32px;
     border-radius: var(--radius-pill);
-    border: none;
+    border: 1px solid var(--control-line);
     background: transparent;
     color: var(--text-sub);
     font-size: 1.1rem;
@@ -5705,7 +5548,8 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     align-self: flex-end;
     max-width: 85%;
     padding: 9px 14px;
-    background: var(--panel-bg-2);
+    background: color-mix(in oklch, var(--primary) 26%, transparent);   /* 옅은 주색 = 내 말. 반투명이라 패널 투명도를 따라 비친다 */
+    border: 1px solid color-mix(in oklch, var(--primary) 45%, transparent);
     border-radius: 10px;
 }
 .chat-msg-assistant {
@@ -5752,8 +5596,8 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 .chat-suggestion-btn {
     text-align: left;
-    background: transparent;
-    border: 1px solid var(--rule);
+    background: var(--control-fill);
+    border: 1px solid var(--control-line);
     color: var(--text-main);
     font-family: var(--font-ui);
     font-size: 13px;
@@ -5763,7 +5607,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     cursor: pointer;
     transition: background-color var(--dur-micro) ease, border-color var(--dur-micro) ease;
 }
-.chat-suggestion-btn:hover { background: var(--panel-bg-2); border-color: transparent; }
+.chat-suggestion-btn:hover { background: var(--panel-bg-2); }
 .chat-suggestion-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
 
 /* 도구 단계 — 답 위의 한 줄, 펼치면 세로 기록 */
@@ -5826,7 +5670,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 }
 .chat-ev:hover { background: color-mix(in oklch, var(--secondary) 22%, transparent); }
 .chat-ev:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
-.chat-ev-plain { font: 11px var(--font-body); color: var(--text-dim); }
+.chat-ev-plain { font: 11px var(--font-body); color: var(--text-dim); margin: 0 2px; }   /* 붙어 나온 [r9][r10] 이 'r9r10' 으로 엉기지 않게 */
 .chat-ungrounded {
     background: var(--caution-muted);
     color: inherit;
@@ -5902,7 +5746,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
     font-size: 11px;
     line-height: 16px;
     text-align: center;
-    font-weight: 700;
+    font-weight: 600;
 }
 .chat-plan-text { flex: 1; line-height: 1.45; }
 @keyframes chatPlanStepIn {
@@ -5971,8 +5815,8 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .chat-input {
     flex: 1;
     height: 44px;
-    background: var(--panel-bg);
-    border: 1px solid var(--rule);
+    background: oklch(10% 0.04 264 / .35);   /* 입력칸은 한 단계 어둡게, 그래도 비치게 */
+    border: 1px solid var(--control-line);
     border-radius: 10px;
     padding: 0 14px;
     font-family: var(--font-ui);
@@ -6053,7 +5897,7 @@ input[type="range"]#routeSpeedSlider::-moz-range-thumb {
 .hud-label {
     color: rgba(91, 142, 245, 0.75);
     font-size: 0.625rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 .hud-value {
     color: var(--text-main);
@@ -6170,11 +6014,11 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .hlp-title {
     font-family: var(--font-ui);
-    font-weight: 650;
+    font-weight: 600;
     font-size: 15px;
     color: var(--secondary);
     margin-bottom: 10px;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
 }
 
 .hlp-item {
@@ -6201,29 +6045,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .hlp-hex-high { background: #f97316; box-shadow: 0 0 6px rgba(249,115,22,0.5); }
 .hlp-hex-danger { background: var(--sev-danger); box-shadow: 0 0 6px rgba(var(--sev-danger-rgb),0.5); }
-
-.hlp-warning-section {
-    margin-bottom: 0;
-}
-
-.hlp-warning-title {
-    font-weight: 700;
-    font-size: 0.75rem;
-    color: #f87171;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 8px;
-}
-
-.hlp-warn-icon { font-size: 0.8rem; }
-
-.hlp-warning-body {
-    font-size: 0.70rem;
-    color: #cbd5e1;
-    line-height: 1.6;
-    font-family: var(--font-body);
-}
 
 .hlp-source {
     font-size: 0.65rem;
@@ -6259,7 +6080,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .hlp-popup-name {
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #f87171;
     margin-bottom: 2px;
     letter-spacing: 0.01em;
@@ -6273,7 +6094,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .hlp-popup-score b {
     color: #f87171;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .hlp-popup-cause {
@@ -6287,8 +6108,8 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 .hazard-popup-wrapper .leaflet-popup-content-wrapper {
     background: rgba(6, 14, 30, 0.93) !important;
     border-radius: 8px !important;
-    border: 1px solid rgba(84, 104, 230, 0.25) !important;
-    box-shadow: 0 6px 24px rgba(0,0,0,0.6), 0 0 12px rgba(84, 104, 230,0.08) !important;
+    border: 1px solid rgba(64, 117, 221, 0.25) !important;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6), 0 0 12px rgba(64, 117, 221,0.08) !important;
     padding: 0 !important;
     backdrop-filter: blur(12px);
 }
@@ -6305,7 +6126,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .hpop-title {
     font-size: 0.76rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #e2f0ff;
     margin-bottom: 8px;
     padding-bottom: 6px;
@@ -6328,15 +6149,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     font-weight: 600;
 }
 
-.hpop-warn {
-    font-size: 0.625rem;
-    color: #f87171;
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255,255,255,0.06);
-    font-weight: 600;
-}
-
 /* ── Scale bar — dark nautical ── */
 .leaflet-control-scale {
     margin-left: 12px !important;
@@ -6345,7 +6157,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .leaflet-control-scale-line {
     background: rgba(6, 14, 30, 0.82) !important;
-    border: 2px solid rgba(84, 104, 230, 0.4) !important;
+    border: 2px solid rgba(64, 117, 221, 0.4) !important;
     border-top: none !important;
     color: #94a3b8 !important;
     font-family: var(--font-data) !important;
@@ -6392,16 +6204,15 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     background: rgba(15, 30, 60, 0.92);
     color: var(--text-main);
     border-color: rgba(91, 142, 245, 0.85);
-    box-shadow: 0 0 16px rgba(91, 142, 245, 0.35), 0 2px 12px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
 #mapArea.hazard-active .map-area-select-btn { display: inline-flex; }
 
 .map-area-select-btn.active {
-    background: rgba(84, 104, 230, 0.85);
+    background: rgba(64, 117, 221, 0.85);
     color: var(--text-main);
     border-color: var(--primary);
-    box-shadow: 0 0 18px rgba(84, 104, 230, 0.5);
 }
 
 .map-area-select-btn.active i { color: var(--text-main); }
@@ -6474,7 +6285,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 .har-title {
     font-family: var(--font-display);
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-sub);
     display: flex;
     align-items: center;
@@ -6490,7 +6301,6 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     height: 6px;
     border-radius: 1px;
     background: var(--primary);
-    box-shadow: 0 0 6px var(--primary-glow);
     flex-shrink: 0;
 }
 
@@ -6534,7 +6344,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 
 .har-stat-val {
     font-size: 1.15rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
     font-family: var(--font-data);
@@ -6550,7 +6360,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     margin: 0;
     font-size: 0.625rem;
     color: var(--text-sub);
-    font-weight: 700;
+    font-weight: 600;
     font-family: var(--font-data);
 }
 
@@ -6562,7 +6372,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
 /* Count of rows, shown beside the 위험 해역 목록 eyebrow */
 .har-list-count {
     font-size: 0.66rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-main);
     letter-spacing: 0;
 }
@@ -6594,7 +6404,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     border-top: 1px solid rgba(255,255,255,0.04);
 }
 
-.har-row:hover { background: rgba(84, 104, 230,0.10); }
+.har-row:hover { background: rgba(64, 117, 221,0.10); }
 
 /* Transient ring flashed on the map after clicking a 위험 해역 목록 row */
 .har-fly-highlight {
@@ -6632,7 +6442,7 @@ body:has(.chat-panel.chat-panel-open) .hazard-legend-panel {
     grid-area: score;
     font-family: var(--font-data);
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .har-empty {
@@ -6740,7 +6550,7 @@ button,
 /* Adjust button text sizing slightly since Rajdhani is compact */
 button, .btn, [class*="-btn"] {
     letter-spacing: 0.05em;
-    font-weight: 700;
+    font-weight: 600;
 }
 /* Douglas sea-state readout in the 해상 상태 eyebrow — color tracks severity. */
 .rv-sea-state {
@@ -6825,7 +6635,7 @@ button, .btn, [class*="-btn"] {
 .rv-trace-tip-t { font-size: 0.6rem; color: var(--text-sub); letter-spacing: 0.5px; margin-bottom: 5px; }
 .rv-trace-tip-row { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-sub); padding: 1px 0; }
 .rv-trace-tip-row i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
-.rv-trace-tip-row b { margin-left: auto; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.rv-trace-tip-row b { margin-left: auto; font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .rv-trace-tip-gap i { background: rgba(148, 170, 190, 0.5); }
 
 /* 실행(액션) zone — set apart from the 설정(해상·선박) groups so it reads as the run area,
@@ -7026,9 +6836,9 @@ body.panel-open #layerChips {
     display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rv-ink2); cursor: pointer;
 }
 .rv-sim .rv-tb-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, .10); }
-.rv-sim .rv-tb-btn.active { color: var(--text-main); background: rgba(84, 104, 230, .35); }
+.rv-sim .rv-tb-btn.active { color: var(--text-main); background: rgba(64, 117, 221, .35); }
 .rv-sim .rv-tb-id { display: flex; flex-direction: column; min-width: 0; }
-.rv-sim .rv-tb-name { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-sim .rv-tb-name { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-sim .rv-tb-meta { font-size: 12px; color: var(--rv-ink2); margin-top: 2px; }
 .rv-sim .rv-titlebar > .rv-seg { margin-left: auto; }
 .rv-compare-opts { display: flex; align-items: center; gap: 8px; }
@@ -7047,7 +6857,7 @@ body.panel-open #layerChips {
 }
 .rv-v-pill {
     display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-full);
-    font-size: 18px; font-weight: 700; line-height: 1; white-space: nowrap;
+    font-size: 18px; font-weight: 600; line-height: 1; white-space: nowrap;
     color: #c9f3df; background: rgba(62, 207, 142, .18);
     transition: background var(--dur-enter) var(--ease-spring), color var(--dur-enter) var(--ease-spring);
 }
@@ -7067,7 +6877,7 @@ body.panel-open #layerChips {
 .rv-sp-zero { stroke: rgba(255, 255, 255, .12); stroke-width: 1; }
 .rv-sp-line { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .rv-v-roll { text-align: right; white-space: nowrap; }
-.rv-v-roll strong { display: block; font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rv-v-roll strong { display: block; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rv-v-roll small { display: block; font-size: 11px; color: var(--rv-ink2); margin-top: 3px; font-variant-numeric: tabular-nums; }
 
 /* ── 시뮬레이션 조건 — 오른쪽 상시 패널 ── */
@@ -7078,7 +6888,7 @@ body.panel-open #layerChips {
     padding: 14px 14px 12px; border-radius: var(--radius-panel);
 }
 .rv-cond-head { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 4px; }
-.rv-cond-head h3, .rv-drawer-head h3 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.rv-cond-head h3, .rv-drawer-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
 .rv-link { border: 0; background: none; padding: 0; font-size: 12px; color: #8fb2ff; cursor: pointer; }
 .rv-link:hover { text-decoration: underline; }
 .rv-link:disabled { color: var(--rv-ink3); cursor: default; text-decoration: none; }
@@ -7186,7 +6996,7 @@ body.panel-open #layerChips {
     padding: 16px 14px 12px; border-radius: var(--radius-panel);
 }
 .rv-pick-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 2px; }
-.rv-pick-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; }
+.rv-pick-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .rv-pick-head p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--rv-ink2); }
 .rv-pick-list { overflow-y: auto; margin: 0 -4px; padding: 0 4px; display: flex; flex-direction: column; gap: 2px; }
 .rv-pick-row {
@@ -7199,14 +7009,13 @@ body.panel-open #layerChips {
 .rv-pick-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rv-pick-main b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-pick-main small { font-size: 12px; color: var(--rv-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rv-pick-tag { flex: 0 0 auto; font-size: 11px; color: var(--rv-ink2); padding: 2px 7px; border-radius: var(--radius-full); background: rgba(255, 255, 255, .06); }
 .rv-pick-row > i { flex: 0 0 auto; font-size: 11px; color: var(--rv-ink3); }
 .rv-pick-empty { margin: 14px 2px 4px; font-size: 13px; color: var(--rv-ink2); }
 
-/* ══ 두 색 규칙 — 주색(--primary #5468e6, 로고 #2f6fed 보다 인디고 쪽) = 흰 글자가 올라가는 채워진 바탕(버튼·선택된 탭 바탕·토글),
+/* ══ 두 색 규칙 — 주색(--primary #4075dd, 로고 #2f6fed 보다 인디고 쪽) = 흰 글자가 올라가는 채워진 바탕(버튼·선택된 탭 바탕·토글),
    로고 윗반(--secondary #9dbcff) = 바탕 없이 가리키는 강조(선·글자·아이콘·작은 점·슬라이더 채움·선택된 글자·포커스).
    위험도 색(빨강·주황·금)은 따로. ══ */
-:is(.detail-wx-loc, .stat-card-label, .model-card-icon, .region-toggle, .region-dropdown .region-item.active,
+:is(.detail-wx-loc, .stat-card-label, .model-card-icon, .region-dropdown .region-item.active,
     .panel-section h2, .feed-panel-header, #shipFilterPanel > .panel-master-header h3, .layer-group-header .lg-badge,
     .drawer-header-title, .collision-count-badge, .collision-tab-btn.active i, #mapSearchIcon, .search-result-item .sri-icon,
     .place-info-wiki, .search-marker-label, .summary-total-badge, .nearby-modal-count, .chat-plan-label,
@@ -7254,7 +7063,7 @@ body.panel-open #layerChips {
 .dsp-new { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: rgba(155, 140, 224, .22); color: #d6cff7; font: 600 11px var(--font-ui); font-style: normal; }
 
 /* ── 다크쉽 알람 카드 — 위 가운데, 15초 뒤 사라짐. 보라 = 지도 고스트와 같은 다크쉽 색. 움직임은 나타날 때 한 번만 ── */
-.rail-badge-dark { background: #7c6fd0; }
+.rail-badge-dark { background: var(--primary); }   /* 레일 숫자는 앱 주색 — 보라는 지도 고스트·알람 카드에만 */
 .dark-alarm {
     position: absolute; top: 72px; left: 50%; translate: -50% -6px; z-index: 1065; width: 380px; box-sizing: border-box;
     display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 14px;
@@ -7281,7 +7090,7 @@ body.panel-open #layerChips {
 .dsp-replay-note { color: #d6cff7 !important; }
 .dsp-empty b { color: var(--text-main); font-weight: 600; }
 
-.dsp-cue.dsp-sent:disabled { background: rgba(84, 104, 230, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
+.dsp-cue.dsp-sent:disabled { background: rgba(64, 117, 221, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
 .dsp-err { color: #f3d79b !important; }
 
 /* 빈 상태 — 기울임 없이, 무엇이 여기에 쌓이는지 한 줄 */
@@ -7412,7 +7221,17 @@ body.panel-open #layerChips {
 .chat-resize:focus-visible::after { opacity: 1; transition: none; }
 .chat-panel.resizing { transition: none; user-select: none; }
 
-/* ══ 감시 재생 패널 (watch-panel.js) — 피드 카드 언어 그대로, 재생 상태는 늘 위에 ══ */
+/* ══ 감시 패널 (watch-panel.js) — 피드 카드 언어 그대로, 감시 상태는 늘 위에 ══ */
+.watch-modes { display: flex; gap: 4px; margin: 0 10px 8px; }
+.watch-mode {
+    flex: 1; height: 28px; border-radius: var(--radius-row);
+    border: 1px solid var(--control-line); background: transparent; color: var(--text-sub);
+    font: 500 12px/1 var(--font-body); cursor: pointer;
+    transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease;
+}
+.watch-mode:hover { color: var(--text-main); }
+.watch-mode[aria-pressed="true"] { background: var(--panel-bg-2); color: var(--text-main); border-color: var(--primary); }
+.watch-mode:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; transition: none; }
 .watch-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -7471,3 +7290,8 @@ body.panel-open #layerChips {
     border-radius: 6px; padding: 3px 8px; font: 600 11px/1 var(--font-body); cursor: pointer;
 }
 .chat-replay-note button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+
+.setting-note { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--text-sub); }
+.setting-val { font: 500 12px var(--font-ui); color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.setting-range { width: 100%; margin: 2px 0 10px; accent-color: var(--primary); cursor: pointer; }
+.setting-range:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }

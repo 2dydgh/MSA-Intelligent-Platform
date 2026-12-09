@@ -501,7 +501,7 @@ def check_signal_loss():
                         "minutes_ago": minutes_ago,
                         "vessel_type": v_type,
                         "country": get_country_from_mmsi(mmsi),
-                        "message": f"AIS 신호 소실 ({minutes_ago}분 전 마지막 수신)",
+                        "message": f"마지막 수신 {minutes_ago}분 전",
                         "severity": "high" if updated < cutoff else "medium",
                     },
                 )
@@ -780,7 +780,7 @@ def _ais_stream_loop():
                                 "sog": round(sog, 1),
                                 "vessel_type": v_type,
                                 "country": get_country_from_mmsi(mmsi),
-                                "message": f"속도 신호 없음 (SOG 측정 한계 초과, 유형: {vessel_type_ko(v_type)})",
+                                "message": f"{vessel_type_ko(v_type)} · 속도 값을 보내지 않음(102.3 kt = 미측정)",
                                 "severity": "medium",
                             },
                         )
@@ -796,7 +796,7 @@ def _ais_stream_loop():
                                 "sog": round(sog, 1),
                                 "vessel_type": v_type,
                                 "country": get_country_from_mmsi(mmsi),
-                                "message": f"과속 감지 ({sog:.1f} kts, 유형: {vessel_type_ko(v_type)})",
+                                "message": f"{vessel_type_ko(v_type)} · {sog:.1f} kt",
                                 "severity": "high" if sog > 35 else "medium",
                             },
                         )
@@ -878,7 +878,7 @@ def _ais_stream_loop():
                                 "new_destination": new_dest,
                                 "vessel_type": classify_vessel(ais_type, mmsi),
                                 "country": get_country_from_mmsi(mmsi),
-                                "message": f"목적지 변경: {old_dest} → {new_dest}",
+                                "message": f"{old_dest} → {new_dest}",
                                 "severity": "medium",
                             },
                         )

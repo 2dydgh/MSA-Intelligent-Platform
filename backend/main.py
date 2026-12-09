@@ -228,6 +228,12 @@ async def lifespan(app: FastAPI):
 
     collision_task = asyncio.create_task(collision_scanner())
 
+    if config.WATCH_LIVE_AUTOSTART:
+        try:
+            await watch.autostart_live()
+        except Exception:
+            logger.exception("live watch autostart failed")   # 실패해도 서버는 뜬다
+
     yield
 
     # Shutdown logic
@@ -235,7 +241,7 @@ async def lifespan(app: FastAPI):
     ais_stream.stop_ais_stream()
     aircraft_tracker.stop_aircraft_tracker()
     try:
-        await watch.stop_watch()   # 감시 재생 루프(돌고 있으면) 취소
+        await watch.stop_watch()   # 감시 루프(재생·실시간, 돌고 있으면) 취소
     except Exception:
         logger.exception("watch stop failed")
 

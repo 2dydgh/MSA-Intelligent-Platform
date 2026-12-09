@@ -496,6 +496,13 @@ var BottomBar = (function() {
         return '';
     }
 
+    // 영어 나라 이름(MID 표) → 한국어 — 브라우저 내장 Intl 로, 모르는 이름은 그대로
+    var _koRegion = (typeof Intl !== 'undefined' && Intl.DisplayNames) ? new Intl.DisplayNames(['ko'], { type: 'region' }) : null;
+    function countryKo(name) {
+        var iso = _countryToISO(name);
+        try { return (iso && _koRegion && _koRegion.of(iso)) || name; } catch (e) { return name; }
+    }
+
     // Return flag icon HTML using flag-icons CSS
     // 국기+ISO 코드 칩 — 국기는 즉각 인식, 코드는 정확한 판독 (아는 나라는 국기로,
     // 모르는 기국(PA/LR/MH 등)은 코드로 읽힌다). 칩 스타일은 .flag-chip 공용.
@@ -563,6 +570,7 @@ var BottomBar = (function() {
         updateAircraftTypes: updateAircraftTypes,
         updateRiskLevels: updateRiskLevels,
         updateValue: updateValue,
+        countryKo: countryKo,
         updateFlagDistribution: updateFlagDistribution,
         showDetail: showDetail,
         closeDetail: closeDetail,

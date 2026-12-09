@@ -3,6 +3,15 @@
 
 <head>
     <meta charset="utf-8">
+    <script>
+        // 패널 투명도(설정 슬라이더, %) — 저장값이 없으면 기본 50, 운영체제 '투명도 줄이기'면 4
+        (function () {
+            var t = parseInt(localStorage.getItem('glassT'), 10);
+            if (isNaN(t)) t = window.matchMedia && matchMedia('(prefers-reduced-transparency: reduce)').matches ? 4 : 50;
+            window.__glassT = t;
+            document.documentElement.style.setProperty('--glass-alpha', String(1 - t / 100));
+        })();
+    </script>
     <meta name="viewport" content="width=1024">
     <title>MariTower | 해양 관제</title>
     <meta name="description" content="실시간 AIS 선박·위성·항공기를 3D 글로브 하나에 모으고, 분석 에이전트가 실제 이력으로 조사해 근거를 답하는 해양 상황인식 콘솔">
@@ -34,7 +43,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=361">
+    <link rel="stylesheet" href="css/main.css?v=373">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -108,7 +117,7 @@
                 <span class="rail-label">충돌</span>
                 <span class="rail-badge rail-badge-danger" id="collisionBadge" style="display:none;">0</span>
             </button>
-            <button class="rail-icon" data-panel="watch" data-action="right-panel" aria-label="감시 재생">
+            <button class="rail-icon" data-panel="watch" data-action="right-panel" aria-label="감시">
                 <i class="fa-solid fa-binoculars"></i>
                 <span class="rail-label">감시</span>
                 <span class="rail-badge" id="watchBadge" style="display:none;">0</span>
@@ -404,7 +413,7 @@
                 <button class="right-panel-close" id="rightPanelClose">&#x2715;</button>
             </div>
             <div class="drawer-tab-row">
-                <button class="collision-tab-btn active" data-tab="ml" id="collisionTabMl">AI 분석</button>
+                <button class="collision-tab-btn active" data-tab="ml" id="collisionTabMl">ML 예측</button>
                 <button class="collision-tab-btn" data-tab="distance" id="collisionTabDistance">CPA 분석</button>
             </div>
             <div id="collisionSection">
@@ -439,11 +448,15 @@
             </div>
         </div>
 
-        <!-- Watch Panel — 6월 이력 재생 감시: AI 가 먼저 조사한 보고를 사람이 확인·기각 (watch-panel.js) -->
+        <!-- Watch Panel — 실시간 / 6월 재생 감시: AI 가 먼저 조사한 보고를 사람이 확인·기각 (watch-panel.js) -->
         <div class="right-panel-view" id="rightView-watch">
             <div class="right-panel-header">
-                <span>감시 재생</span>
+                <span>감시</span>
                 <button class="right-panel-close">&#x2715;</button>
+            </div>
+            <div class="watch-modes" role="group" aria-label="감시 모드">
+                <button type="button" class="watch-mode" id="watchModeLive" aria-pressed="false">실시간</button>
+                <button type="button" class="watch-mode" id="watchModeReplay" aria-pressed="false">6월 재생</button>
             </div>
             <div class="watch-head" id="watchHead">
                 <div class="watch-state"><span class="watch-dot" id="watchDot"></span><span id="watchState">멈춤</span></div>
@@ -464,7 +477,15 @@
                 <button class="right-panel-close">&#x2715;</button>
             </div>
             <div class="rail-panel-body" id="settingsBody">
-                <div class="layer-sub-label">SIGINT</div>
+                <div class="layer-sub-label">화면</div>
+                <div class="filter-item">
+                    <label for="setting-glass">패널 투명도</label>
+                    <output class="setting-val" id="settingGlassVal" for="setting-glass">50%</output>
+                </div>
+                <input type="range" class="setting-range" id="setting-glass" min="4" max="60" step="2" value="50">
+                <p class="setting-note">높이면 지도가 더 비치고, 낮추면 글자가 또렷합니다</p>
+                <!-- 레이어 체크박스 — 아직 아무 기능에도 연결돼 있지 않아 숨김, 기능을 붙이면 꺼낸다
+                <div class="layer-sub-label">신호 정보</div>
                 <div class="filter-item">
                     <label><input type="checkbox" id="layer-sigint-ais"><span class="color-dot color-sigint-ais"></span> AIS 이상 탐지</label>
                 </div>
@@ -472,7 +493,7 @@
                     <label><input type="checkbox" id="layer-sigint-rf"><span class="color-dot color-sigint-rf"></span> RF 신호 감지</label>
                 </div>
                 <div class="filter-item">
-                    <label><input type="checkbox" id="layer-sigint-darkship"><span class="color-dot color-sigint-dark"></span> Dark Ship 탐지</label>
+                    <label><input type="checkbox" id="layer-sigint-darkship"><span class="color-dot color-sigint-dark"></span> 다크쉽 탐지</label>
                 </div>
                 <div class="layer-sub-label" style="margin-top:12px;">뉴스</div>
                 <div class="filter-item">
@@ -494,6 +515,7 @@
                 <div class="filter-item">
                     <label><input type="checkbox" id="layer-base-chokepoint"><span class="color-dot color-base-choke"></span> 전략 요충지</label>
                 </div>
+                -->
             </div>
         </div>
 
@@ -522,13 +544,13 @@
         <div class="bottom-sep"></div>
         <div class="bottom-stat" id="statWind">
             <span class="bottom-label">풍속</span>
-            <span class="stat-card-value bottom-val" id="bottomWind">0<span class="stat-card-unit">kt</span></span>
+            <span class="stat-card-value bottom-val" id="bottomWind">—<span class="stat-card-unit">kt</span></span>
             <span class="stat-card-loc" id="bottomWindLoc"></span>
         </div>
         <div class="bottom-sep"></div>
         <div class="bottom-stat" id="statWave">
             <span class="bottom-label">파고</span>
-            <span class="stat-card-value bottom-val" id="bottomWave">0<span class="stat-card-unit">m</span></span>
+            <span class="stat-card-value bottom-val" id="bottomWave">—<span class="stat-card-unit">m</span></span>
             <span class="stat-card-loc" id="bottomWaveLoc"></span>
         </div>
         <div class="bottom-sep"></div>
@@ -574,10 +596,10 @@
     <script src="js/event-bus.js?v=1"></script>
     <script src="js/data-service.js?v=1"></script>
     <script src="js/top-bar.js?v=1"></script>
-    <script src="js/sparkline.js?v=7"></script>
+    <script src="js/sparkline.js?v=8"></script>
     <script src="js/layout-manager.js?v=14"></script>
-    <script src="js/model-registry.js?v=13"></script>
-    <script src="js/dark-ship.js?v=8"></script>
+    <script src="js/model-registry.js?v=14"></script>
+    <script src="js/dark-ship.js?v=9"></script>
     <script src="js/ship-builders.js?v=11"></script>
     <script src="js/ship-preview-3d.js?v=6"></script>
     <script src="js/roll-prediction.js?v=2"></script>
@@ -585,33 +607,40 @@
     <script src="js/roll-risk.js?v=4"></script>
     <script src="js/quality-tiers.js?v=1"></script>
     <script src="js/roll-physics.js?v=4"></script>
-    <script src="js/roll-viewer.js?v=194"></script>
-    <script src="js/route-viewer.js?v=35"></script>
+    <script src="js/roll-viewer.js?v=195"></script>
+    <script src="js/route-viewer.js?v=36"></script>
     <script src="js/app.js?v=9"></script>
     <script src="js/map-cesium.js?v=10"></script>
     <script src="js/intro.js?v=3"></script>
     <script src="js/ship-models-3d.js?v=2"></script>
-    <script src="js/map-leaflet.js?v=41"></script>
-    <script src="js/weather-overlay.js?v=8"></script>
+    <script src="js/map-leaflet.js?v=42"></script>
+    <script src="js/weather-overlay.js?v=9"></script>
     <script src="js/satellite.js?v=9"></script>
     <script src="js/proximity.js?v=11"></script>
     <script src="js/ship-marker-style.js?v=1"></script>
     <script src="js/risk-display.js?v=1"></script>
-    <script src="js/collision.js?v=22"></script>
+    <script src="js/collision.js?v=23"></script>
     <script src="js/risk-overlay.js?v=2"></script>
-    <script src="js/websocket.js?v=34"></script>
-    <script src="js/ui-controls.js?v=43"></script>
-    <script src="js/charts.js?v=7"></script>
-    <script src="js/chat-evidence.js?v=3"></script>
-    <script src="js/evidence-map.js?v=3"></script>
-    <script src="js/chat.js?v=20"></script>
-    <script src="js/watch-panel.js?v=1"></script>
+    <script src="js/websocket.js?v=35"></script>
+    <script src="js/ui-controls.js?v=45"></script>
+    <script src="js/charts.js?v=8"></script>
+    <script src="js/chat-evidence.js?v=4"></script>
+    <script src="js/evidence-map.js?v=4"></script>
+    <script src="js/chat.js?v=21"></script>
+    <script src="js/watch-panel.js?v=4"></script>
     <script>
         // ── 앱 부트스트랩 ──
         document.addEventListener('DOMContentLoaded', function() {
             ModelRegistry.init();   // 1) 사이드바 버튼 + dedicated screen 생성
             LayoutManager.init();   // 2) 이벤트 위임 바인딩
             initCharts();
+            var glass = document.getElementById('setting-glass'), glassVal = document.getElementById('settingGlassVal');
+            glass.value = window.__glassT; glassVal.textContent = glass.value + '%';
+            glass.addEventListener('input', function () {
+                glassVal.textContent = glass.value + '%';
+                document.documentElement.style.setProperty('--glass-alpha', String(1 - glass.value / 100));
+                localStorage.setItem('glassT', glass.value);
+            });
         });
     </script>
 </body>

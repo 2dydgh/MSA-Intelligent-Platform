@@ -331,8 +331,7 @@ var RollViewer = (function () {
                     ? '<div class="rv-grp">추적 중인 선박 · 한국 근해 우선</div><div class="rv-pick-list">' + ships.map(function (sh) {
                         var meta = [sh.typeKo, sh.lenTxt, sh.sogTxt, sh.distTxt && ('한국 ' + sh.distTxt)].filter(Boolean).join(' · ');
                         return '<button type="button" class="rv-pick-row" data-mmsi="' + sh.mmsi + '">' +
-                            '<span class="rv-pick-main"><b>' + sh.name + '</b><small>' + meta + '</small></span>' +
-                            (sh.near ? '<span class="rv-pick-tag">근해</span>' : '') +
+                            '<span class="rv-pick-main"><b>' + _escHtml(sh.name) + '</b><small>' + meta + '</small></span>' +
                             '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>';
                     }).join('') + '</div>'
                     : '<p class="rv-pick-empty">추적 중인 선박이 아직 없습니다. 선박 정보가 들어오면 여기에 나타납니다.</p>') +

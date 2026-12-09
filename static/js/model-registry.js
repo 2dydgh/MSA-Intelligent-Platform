@@ -51,11 +51,11 @@ var ModelRegistry = (function() {
             }
         },
         'dark-ship': {
-            name: 'Dark Ship 탐지',
+            name: '다크쉽 탐지',
             icon: 'fa-solid fa-ghost',
             label: '다크쉽',
             type: 'globe-layer',
-            title: 'Dark Ship 탐지',
+            title: '다크쉽 탐지',
             init: function() {},
             activate: function() {
                 if (typeof window.activateDarkShips === 'function') window.activateDarkShips();

@@ -76,6 +76,35 @@ def gaps(tracks: dict[str, list[Point]], min_gap_min: float = 30,
     return sorted(out, key=lambda g: g["lost_t"])
 
 
+WITNESS_KM = 10    # 끊긴 자리 이 반경 안에서
+WITNESS_MIN = 1    # 다른 배가 이만큼 수신됐으면 '수신되던 자리' — 아니면 수신기가 놓친 공백일 수 있음
+
+
+def witnessed(g: dict, tracks: dict[str, list[Point]], km: float = WITNESS_KM, min_ships: int = WITNESS_MIN) -> bool:
+    """끊긴 동안(lost_t < t < back_t) 잃은 지점 반경 km 안에서 다른 배의 위치가 수신됐는가"""
+    n = 0
+    for m, pts in tracks.items():
+        if m == g["mmsi"]:
+            continue
+        if any(g["lost_t"] < t < g["back_t"] and haversine_km(g["lost_lat"], g["lost_lon"], la, lo) <= km
+               for t, la, lo, _ in pts):
+            n += 1
+            if n >= min_ships:
+                return True
+    return False
+
+
+def pad_area(area: tuple, km: float, max_side_km: float) -> tuple:
+    """사방 km 넓힌 사각형 — 각 변이 max_side_km 를 넘지 않게 여백을 줄인다(조회 한 변 제한)"""
+    s, w, n, e = area
+    ns, ew = haversine_km(s, w, n, w), haversine_km((s + n) / 2, w, (s + n) / 2, e)
+    pad_ns = max(0.0, min(km, (max_side_km * 0.99 - ns) / 2))
+    pad_ew = max(0.0, min(km, (max_side_km * 0.99 - ew) / 2))
+    dlat = pad_ns / 111.32
+    dlon = pad_ew / (111.32 * math.cos(math.radians((s + n) / 2)))
+    return (s - dlat, w - dlon, n + dlat, e + dlon)
+
+
 def _bins(pts: list[Point]) -> dict[int, tuple]:
     """칸 번호 → (대표 위도, 경도, 속력, 칸 안 첫 시각, 마지막 시각)"""
     by = defaultdict(list)

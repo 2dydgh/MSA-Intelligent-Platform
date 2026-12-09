@@ -1,14 +1,29 @@
-// ── 감시 재생 패널 — /api/v1/watch/* 를 패널이 열려 있는 동안만 2.5 초마다 폴링 ──
+// ── 감시 패널 — 실시간 / 6월 재생. /api/v1/watch/* 를 패널이 열려 있는 동안만 2.5 초마다 폴링 ──
 // 보고 카드: 종류 · 해역 / 한 줄 / AI 조사 결과(접힘) / [확인][기각][더 조사]. 카드 누르면 근거를 3D 지도에.
-// 순수 함수(statsLine·clockText·headLine)는 node:test 공용.
+// 순수 함수(statsLine·clockText·headLine·liveLines·statusLabel)는 node:test 공용.
 (function (root) {
   'use strict';
 
   var KIND = { gap: 'AIS 끊김', encounter: '해상 조우', loiter: '배회' };
 
+  var STATUS = { confirmed: '확인됨(의심 건)', dismissed: '기각됨(정상)', expired: '만료 — 24시간 판단 없음' };
+
+  function statusLabel(status) { return STATUS[status] || status; }
+
   function statsLine(st) {
-    if (!st || !st.decided) return '아직 판단 없음';
-    return '판단 ' + st.decided + '건 · 확인 ' + st.confirmed + ' (' + Math.round(st.precision * 100) + '%)';
+    var exp = st && st.expired ? ' · 만료 ' + st.expired : '';   // 실시간만 — 사람이 다 못 본 보고 수
+    if (!st || !st.decided) return '아직 판단 없음' + exp;
+    return '판단 ' + st.decided + '건 · 확인 ' + st.confirmed + ' (' + Math.round(st.precision * 100) + '%)' + exp;
+  }
+
+  function liveLines(s, nowMs) {
+    var areas = s.areas || [];
+    var on = areas.filter(function (a) { return a.receiving; });
+    var off = areas.filter(function (a) { return !a.receiving; }).map(function (a) { return a.name; });
+    var sub = '해역 ' + on.length + '/' + areas.length + ' 수신 중' + (off.length ? ' (' + off.join(' · ') + ' 수신 없음)' : '');
+    if (!s.running) return { clock: '실시간 감시 꺼짐', sub: sub };
+    var mins = s.next_scan_at ? Math.ceil((Date.parse(s.next_scan_at) - nowMs) / 60000) : 0;
+    return { clock: mins > 0 ? '다음 훑기 ' + mins + '분 뒤' : '곧 훑기', sub: sub };
   }
 
   function clockText(iso) {
@@ -20,7 +35,7 @@
   }
 
   // ── 브라우저 전용 ──
-  var _timer = null, _last = null, _busy = false;
+  var _timer = null, _last = null, _busy = false, _mode = null;   // _mode: 패널이 보고 있는 모드(처음엔 서버가 돌리는 모드)
   var API = '/api/v1/watch';
 
   function $(id) { return document.getElementById(id); }
@@ -46,7 +61,7 @@
   function _answerHtml(rep) {
     var text = (rep.answer && rep.answer.text) || '';
     var E = root.ChatEvidence;
-    if (!root.marked || !E) return null;
+    if (!root.marked || !E || !text) return null;   // 답이 없는 보고(만료 등)는 접힘을 안 그린다
     return E.chipify(E.sanitize(root.marked.parse(E.safeSource(text))), rep.answer.evidence || {});
   }
 
@@ -59,7 +74,7 @@
     var meta = document.createElement('div');
     meta.className = 'feed-meta';
     var k = document.createElement('span'); k.className = 'feed-alert-type'; k.textContent = (KIND[rep.kind] || rep.kind) + ' · ' + (rep.area || '');
-    var t = document.createElement('span'); t.className = 'feed-time'; t.textContent = String(rep.at || '').slice(5, 16).replace('T', ' ');
+    var t = document.createElement('span'); t.className = 'feed-time'; t.textContent = rep.at ? String(rep.at).slice(5, 16).replace('T', ' ') + ' UTC' : '';
     meta.appendChild(k); meta.appendChild(t);
 
     var title = document.createElement('div'); title.className = 'feed-title'; title.textContent = rep.title;
@@ -90,7 +105,7 @@
       c.appendChild(row);
     } else {
       var s = document.createElement('div'); s.className = 'watch-status';
-      s.textContent = rep.status === 'confirmed' ? '확인됨(의심 건)' : '기각됨(정상)';
+      s.textContent = statusLabel(rep.status);
       c.appendChild(s);
     }
     return c;
@@ -102,9 +117,21 @@
     st.textContent = s.state;
     dot.className = 'watch-dot' + (s.running ? ' on' : '') + (s.state === 'AI 조사 중' || s.state === '판단 대기' ? ' hold' : '');
     $('watchHead').classList.toggle('watch-hold', s.state === 'AI 조사 중' || s.state === '판단 대기');
-    $('watchClock').textContent = clockText(s.clock);
-    $('watchSub').textContent = s.running || s.open.length ? headLine(s) + ' · 1초에 30분' : '6월 이력을 재생하며 AI 가 끊김·조우·배회를 먼저 조사합니다';
-    $('watchToggle').textContent = s.running ? '정지' : '재생 시작';
+    if (!_mode) _mode = s.mode;
+    var live = s.mode === 'live';
+    [['watchModeLive', 'live'], ['watchModeReplay', 'replay']].forEach(function (m) {
+      var b = $(m[0]); if (b) b.setAttribute('aria-pressed', String(s.mode === m[1]));
+    });
+    if (live) {
+      var L = liveLines(s, Date.now());
+      $('watchClock').textContent = L.clock;
+      $('watchSub').textContent = L.sub + (s.running || s.open.length ? ' · ' + headLine(s) : '');
+      $('watchToggle').textContent = s.running ? '감시 멈춤' : '감시 시작';
+    } else {
+      $('watchClock').textContent = clockText(s.clock);
+      $('watchSub').textContent = s.running || s.open.length ? headLine(s) + ' · 1초에 30분' : '6월 이력을 재생하며 AI 가 끊김·조우·배회를 먼저 조사합니다';
+      $('watchToggle').textContent = s.running ? '정지' : '재생 시작';
+    }
     $('watchStats').textContent = statsLine(s.stats);
 
     var badge = $('watchBadge');
@@ -118,7 +145,7 @@
     list.innerHTML = '';
     if (!cards.length) {
       var e = document.createElement('div'); e.className = 'feed-empty';
-      e.textContent = s.running ? 'AI 가 재생 중인 기록을 보고 있습니다' : '아직 보고 없음';
+      e.textContent = !s.running ? '아직 보고 없음' : live ? 'AI 가 들어오는 AIS 를 보고 있습니다' : 'AI 가 재생 중인 기록을 보고 있습니다';
       list.appendChild(e);
       return;
     }
@@ -133,7 +160,7 @@
   function refresh() {
     if (_busy) return;
     _busy = true;
-    fetch(API + '/state').then(function (r) { return r.json(); }).then(render)
+    fetch(API + '/state' + (_mode ? '?mode=' + _mode : '')).then(function (r) { return r.json(); }).then(render)
       .catch(function () { $('watchState').textContent = '서버 응답 없음'; })
       .finally(function () { _busy = false; });
   }
@@ -145,8 +172,14 @@
   function init() {
     if (!$('rightView-watch')) return;
     $('watchToggle').addEventListener('click', function () {
-      var p = _last && _last.running ? _post('/stop') : _post('/start', { from: '2026-06-10T00:00Z' });
+      var p = _last && _last.running ? _post('/stop')
+        : _post('/start', _mode === 'live' ? { mode: 'live' } : { mode: 'replay', from: '2026-06-10T00:00Z' });
       p.then(render);
+    });
+    // 모드 전환 — 보고만 바꿔 보여 준다. 다른 모드가 돌고 있어도 '시작'을 눌러야 바뀐다(서버가 돌던 것을 멈춤)
+    [['watchModeLive', 'live'], ['watchModeReplay', 'replay']].forEach(function (m) {
+      var b = $(m[0]);
+      if (b) b.addEventListener('click', function () { if (_mode !== m[1]) { _mode = m[1]; refresh(); } });
     });
     $('watchList').addEventListener('click', function (e) {
       var card = e.target.closest('.watch-card');
@@ -164,7 +197,8 @@
     document.querySelector('.rail-icon[data-panel="watch"]').addEventListener('click', function () { setTimeout(refresh, 50); });
   }
 
-  var api = { statsLine: statsLine, clockText: clockText, headLine: headLine, init: init, refresh: refresh };
+  var api = { statsLine: statsLine, clockText: clockText, headLine: headLine, liveLines: liveLines, statusLabel: statusLabel,
+    init: init, refresh: refresh };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

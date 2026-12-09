@@ -62,8 +62,9 @@ async function fetchWeatherData() {
                 }
             });
 
-            BottomBar.updateValue('bottomWind', maxWind.val.toFixed(1));
-            BottomBar.updateValue('bottomWave', maxWave.val.toFixed(1));
+            // 값이 하나도 없으면(모두 0 — 해양 API 가 빈 자리 값만 줄 때) '0.0' 대신 '—': 무풍·무파로 읽히지 않게
+            BottomBar.updateValue('bottomWind', maxWind.val > 0 ? maxWind.val.toFixed(1) : '—');
+            BottomBar.updateValue('bottomWave', maxWave.val > 0 ? maxWave.val.toFixed(1) : '—');
 
             var windLocEl = document.getElementById('bottomWindLoc');
             var waveLocEl = document.getElementById('bottomWaveLoc');

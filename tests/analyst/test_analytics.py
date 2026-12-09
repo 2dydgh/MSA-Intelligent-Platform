@@ -111,3 +111,27 @@ def test_gap_without_movement_is_not_a_dark_event():
     still = [(0, 35.1, 129.04, 0), (72 * 60, 35.1, 129.0401, 0)]           # 72분, 약 9 m
     assert gaps({"S": still}) == []
     assert len(gaps({"S": still}, min_move_km=0)) == 1
+
+
+def test_witness_present_and_absent():
+    from backend.analyst.analytics import witnessed
+    g = {"mmsi": "1", "lost_t": 0, "back_t": 3600, "lost_lat": 35.0, "lost_lon": 129.0}
+    assert witnessed(g, {"2": [(1800, 35.02, 129.0, 5)]})            # 2.2 km, 끊긴 사이
+    assert not witnessed(g, {"2": [(1800, 35.3, 129.0, 5)]})         # 33 km
+    assert not witnessed(g, {"2": [(4000, 35.0, 129.0, 5)]})         # 다시 잡힌 뒤
+    assert not witnessed(g, {"1": [(1800, 35.0, 129.0, 5)]})         # 자기 자신은 증인 아님
+
+
+def test_padded_area_never_exceeds_limit():
+    from datetime import datetime, timedelta, timezone
+
+    from backend.analyst import db, places
+    from backend.analyst.analytics import pad_area
+    t0 = datetime(2026, 12, 9, tzinfo=timezone.utc)
+    for lat, r in [(24.5, 50), (34.5, 50), (35.05, 20), (1.22, 30)]:
+        a0 = places.area_around(lat, 120.0, r)
+        a = pad_area(a0, 10, db.MAX_SIDE_KM)
+        db.check_range(a, t0, t0 + timedelta(hours=6))   # RangeError 없음
+        assert a[0] <= a0[0] and a[2] >= a0[2]
+    small = places.area_around(35.05, 129.1, 20)
+    assert pad_area(small, 10, 100)[0] < small[0] - 0.08          # 넉넉한 해역은 10 km(≈0.09°) 다 넓힘

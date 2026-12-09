@@ -19,7 +19,7 @@ AIS_API_KEY = os.getenv("AIS_API_KEY", "")
 # `or` 로 받는다: .env.example 을 복사하면 `AIS_BOUNDING_BOX=` 가 빈 문자열로 들어오는데,
 # getenv 의 기본값은 "변수 없음" 에만 적용돼 빈 값이 그대로 프록시로 가고, 프록시는 빈 값을
 # 전세계(-90,-180,90,180)로 해석한다 — 위 경고의 2~3만 척 상태가 된다.
-AIS_BOUNDING_BOX = os.getenv("AIS_BOUNDING_BOX") or "20,110,45,145"
+AIS_BOUNDING_BOX = os.getenv("AIS_BOUNDING_BOX") or "-5,95,45,145"   # 동아시아+동남아(실시간 감시 해역 — 싱가포르 해협까지)
 # 개발 중 aisstream 연결을 끄는 플래그. 라이브 키가 rate-limit/throttle 됐을 때
 # 쿨다운을 방해하지 않으려고 프록시 자체를 안 띄운다. 끄면 DB fallback 으로 degrade.
 AIS_DISABLED = os.getenv("DISABLE_AIS", "False").lower() in ("1", "true")
@@ -45,3 +45,6 @@ DATA_PLATFORM_DB = os.getenv("DATA_PLATFORM_DB", "var/data-platform/journal.sqli
 
 # UniTower(무인체 수색) 게이트웨이 — 다크쉽 "UniTower 수색 요청"이 단서를 보낸다
 UNITOWER_URL = os.getenv("UNITOWER_URL", "http://127.0.0.1:12083")
+
+# 서버 기동 때 실시간 감시(backend/analyst/live_watch.py)를 켤지 — LLM 을 계속 쓰므로 기본 꺼짐
+WATCH_LIVE_AUTOSTART = os.getenv("WATCH_LIVE_AUTOSTART", "false").lower() in ("1", "true")

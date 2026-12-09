@@ -45,7 +45,7 @@
 
   function _color(s, alpha) {
     var C = root.Cesium;
-    var c = s.warn ? _css('--sev-warning', '#ec7a2c') : (s.kind === 'point' ? _css('--secondary', '#9dbcff') : _css('--primary', '#5468e6'));
+    var c = s.warn ? _css('--sev-warning', '#ec7a2c') : (s.kind === 'point' ? _css('--secondary', '#9dbcff') : _css('--primary', '#4075dd'));
     return C.Color.fromCssColorString(c).withAlpha(alpha);
   }
 

@@ -181,7 +181,7 @@ function renderCollisionList() {
     // 배지·HUD·상단 알약은 지구 위 고리와 같은 판단 — AI 가 꺼지면 함께 CPA '위험'으로 바뀐다
     var display = RiskDisplay.select(collisionData);
     var mlSerious = RiskDisplay.alertCount(display);
-    TopBar.status('ai', display.aiOff ? 'AI 분석 꺼짐 · CPA 기준 표시' : null, 'caution');
+    TopBar.status('ai', display.aiOff ? 'ML 예측 꺼짐 · CPA 기준 표시' : null, 'caution');
 
     // Update icon rail badge — pulse briefly only when the count rises
     var badge = document.getElementById('collisionBadge');
@@ -218,8 +218,8 @@ function renderCollisionList() {
     // AI 꺼짐: '위험 0'이 아니라 꺼졌다고 말한다
     if (collisionActiveTab === 'ml' && display.aiOff) {
         if (fixedSummary) { fixedSummary.style.display = 'none'; fixedSummary.innerHTML = ''; }
-        list.innerHTML = '<div class="collision-empty ai-off"><b>AI 분석 꺼짐</b>'
-            + '<span>CPA 탭에서 거리 기준 위험을 볼 수 있어요</span></div>';
+        list.innerHTML = '<div class="collision-empty ai-off"><b>ML 예측 꺼짐</b>'
+            + '<span>CPA 탭에서 거리 기준 위험을 볼 수 있습니다</span></div>';
         return;
     }
 
@@ -398,7 +398,7 @@ function _handleCollisionCardClick(card) {
     EventBus.emit('command:flyTo', { lat: midLat, lng: midLng, height: 15000 });
 
     if (collisionActiveTab === 'ml') {
-        // AI 분석 탭: 해당 두 선박만 표시 (근접 선박 전체 X)
+        // ML 예측 탭: 해당 두 선박만 표시 (근접 선박 전체 X)
         var riskLevel = parseInt(card.dataset.riskLevel) || 1;
         EventBus.emit('ship:selected', {
             mmsi: mmsiA,

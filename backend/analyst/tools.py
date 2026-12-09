@@ -240,19 +240,31 @@ async def _track_history(ctx, mmsi, start, end):
     return {"mmsi": str(mmsi), **s}
 
 
-@tool("find_ais_gaps", "해역·기간 안에서 AIS 가 끊긴 사건(이력 DB). 끊긴 사이 0.5 km 이상 움직인 것만(서 있던 배의 수신 공백은 stationary_gaps 로 따로 셈). 끊긴 사이 필요한 속력이 물리적으로 불가능하면 implausible",
+WITNESS_PAD_SPAN = timedelta(hours=24)   # 이보다 긴 끊김 질의는 증인용 여백 없이(원래 해역 안 배만 증인)
+
+
+@tool("find_ais_gaps", "해역·기간 안에서 AIS 가 끊긴 사건(이력 DB). 끊긴 사이 0.5 km 이상 움직인 것만(서 있던 배의 수신 공백은 stationary_gaps 로 따로 셈). 끊긴 사이 필요한 속력이 물리적으로 불가능하면 implausible. witnessed: 끊긴 동안 근처(10 km) 다른 배가 수신됐는가 — 아니면 수신 공백일 수 있음",
       {"area": _AREA, "start": _START, "end": _END, "min_gap_min": {"type": "number", "description": "기본 30"},
        "types": {"type": "array", "description": "선종 목록(없으면 전부)"}}, ["area", "start", "end"])
 async def _find_ais_gaps(ctx, area, start, end, min_gap_min=30, types=None):
     a, t0, t1 = _area(area), _time(start), _time(end)
-    tr, kind = await db.fetch_tracks_typed(a, t0, t1)   # 수집 중단은 모든 배로 판단 — 선종 거르기는 그 뒤에
-    outages = await asyncio.to_thread(analytics.feed_outages, tr)
+    db.check_range(a, t0, t1)   # 원래 해역으로 검사 — 넓힌 범위는 pad_area 가 한 변 제한 안으로
+    # 증인 배를 찾으려고 사방 10 km 넓혀 한 번에 가져온다. 사건·수집 중단은 원래 사각형 안 항적으로만(재생 결과 그대로).
+    # 하루 넘는 질의는 넓히지 않는다 — 면적 2배 넘게 늘면 행 상한(MAX_ROWS)·시간 한도에 걸려 예전에 되던 채팅 질의가 깨짐
+    pad = analytics.WITNESS_KM if t1 - t0 <= WITNESS_PAD_SPAN else 0
+    wide, kind = await db.fetch_tracks_typed(analytics.pad_area(a, pad, db.MAX_SIDE_KM) if pad else a, t0, t1)
+    s_, w_, n_, e_ = a
+    tr = {m: q for m, ps in wide.items() if (q := [p for p in ps if s_ <= p[1] <= n_ and w_ <= p[2] <= e_])}
+    outages = await asyncio.to_thread(analytics.feed_outages, tr)   # 수집 중단은 모든 배로 판단 — 선종 거르기는 그 뒤에
     if types:
         tr = {m: p for m, p in tr.items() if kind.get(m) in types}
     allg = await asyncio.to_thread(analytics.gaps, tr, min_gap_min, outages, 0)
     evs = [g for g in allg if g["dist_km"] >= analytics.MIN_MOVE_KM]
-    for g in evs:
-        g["ship_type"] = kind.get(g["mmsi"])
+    def mark():   # 끊김 수 × 넓힌 해역 점 수 — 이벤트 루프 밖에서
+        for g in evs:
+            g["ship_type"] = kind.get(g["mmsi"])
+            g["witnessed"] = analytics.witnessed(g, wide)
+    await asyncio.to_thread(mark)
     r = _events(evs, key=lambda g: (g["implausible"], g["dist_km"]), times=("lost_t", "back_t"))   # 끊긴 사이 많이 움직인 것부터
     r["feed_outages"] = [[_iso(a), _iso(b)] for a, b in outages][:20]
     r["stationary_gaps"] = len(allg) - len(evs)   # 끊긴 사이 0.5 km 미만 이동 — 정박 중 수신 공백, 끊김 사건 아님

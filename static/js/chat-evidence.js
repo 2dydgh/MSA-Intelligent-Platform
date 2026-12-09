@@ -6,10 +6,12 @@
   function chipify(html, evidence) {
     evidence = evidence || {};
     return String(html)
-      .replace(/\[(r\d+)\]/g, function (_, rid) {
-        return evidence[rid]
-          ? '<button type="button" class="chat-ev" data-rid="' + rid + '" title="근거 위치 보기">' + rid + '</button>'
-          : '<span class="chat-ev-plain">' + rid + '</span>';
+      .replace(/\[(r\d+(?:\s*,\s*r\d+)*)\]/g, function (_, group) {   // [r3] 도, 묶어 쓴 [r3, r4] 도
+        return group.split(/\s*,\s*/).map(function (rid) {
+          return evidence[rid]
+            ? '<button type="button" class="chat-ev" data-rid="' + rid + '" title="근거 위치 보기">' + rid + '</button>'
+            : '<span class="chat-ev-plain">' + rid + '</span>';
+        }).join('');
       })
       .replace(/([^\s<>()]+)\(근거 없음\)/g, function (_, v) {
         return '<mark class="chat-ungrounded" title="도구 결과에서 확인되지 않은 값">' + v + ' 근거 없음</mark>';

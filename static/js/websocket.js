@@ -897,9 +897,9 @@ function _getReticleImage() {
     var c = document.createElement('canvas');
     c.width = size; c.height = size;
     var ctx = c.getContext('2d');
-    ctx.strokeStyle = '#5468e6';
+    ctx.strokeStyle = '#4075dd';
     ctx.lineWidth = 2.5;
-    ctx.shadowColor = '#5468e6';
+    ctx.shadowColor = '#4075dd';
     ctx.shadowBlur = 6;
 
     // Top-left corner

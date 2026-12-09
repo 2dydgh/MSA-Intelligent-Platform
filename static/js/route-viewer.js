@@ -59,7 +59,6 @@ var RouteViewer = (function() {
         var coord = document.getElementById(coId);
         if (input) input.value = port.name;
         if (coord) coord.textContent = port.lat.toFixed(4) + ', ' + port.lng.toFixed(4);
-        setEmptyHint(false);  // a port is chosen — drop the guidance card
         updateSearchBtn();
         // Only recenter when the point is off-screen — panning on every pick makes
         // map clicking feel jumpy.
@@ -350,7 +349,7 @@ var RouteViewer = (function() {
                     '<div class="route-input-group">' +
                         '<div class="route-field-head">' +
                             '<label>속도</label>' +
-                            '<span class="route-readout"><span id="routeSpeedLabel">14</span> kts</span>' +
+                            '<span class="route-readout"><span id="routeSpeedLabel">14</span> kt</span>' +
                         '</div>' +
                         '<input type="range" id="routeSpeedSlider" min="5" max="30" value="14" step="1">' +
                     '</div>' +
@@ -442,26 +441,8 @@ var RouteViewer = (function() {
             '</div>';
         wrap.appendChild(infoPanel);
 
-        // Empty-state guidance — shown before a route is generated so the cleared
-        // globe reads as "route mode awaiting input" rather than a broken home screen.
-        var emptyHint = document.createElement('div');
-        emptyHint.id = 'route-empty-hint';
-        emptyHint.className = 'route-empty-hint';
-        emptyHint.innerHTML =
-            '<div class="screen-empty-card">' +
-                '<i class="fa-solid fa-route"></i>' +
-                '<div class="screen-empty-title">관습 항로 추론</div>' +
-                '<div class="screen-empty-sub">출발 · 도착 항구를 선택해<br>항로를 생성하세요</div>' +
-            '</div>';
-        wrap.appendChild(emptyHint);
 
         container.appendChild(wrap);
-    }
-
-    // Toggle the empty-state guidance.
-    function setEmptyHint(show) {
-        var el = document.getElementById('route-empty-hint');
-        if (el) el.classList.toggle('active', !!show);
     }
 
     // ── Port Search (client-side cached) ──
@@ -542,7 +523,6 @@ var RouteViewer = (function() {
                 var slider = document.getElementById('routeSpeedSlider');
                 if (slider) slider.focus();
             }
-            setEmptyHint(false);  // a port is chosen — drop the guidance hint
             updateSearchBtn();
             updateClickHint();
             highlightIdx = -1;
@@ -954,7 +934,6 @@ var RouteViewer = (function() {
         if (!routeMap || routeCoords.length < 2) return;
 
         clearRoute();
-        setEmptyHint(false);  // a route now exists
 
         // [lng,lat] → Leaflet [lat,lng]
         var latlngs = routeCoords.map(function(c) { return [c[1], c[0]]; });
@@ -1013,7 +992,6 @@ var RouteViewer = (function() {
         routeLine = routeFromMarker = routeToMarker = routeShipMarker = null;
         syncPortMarkerVisibility(false);  // restore all cyan port markers
         progress = 0;
-        if (active) setEmptyHint(true);  // back to awaiting-input state
     }
 
     function flyToRoute() {
@@ -1188,7 +1166,7 @@ var RouteViewer = (function() {
         if (elTo) elTo.textContent = toName;
         if (elDist) elDist.innerHTML = distStr + ' <span class="route-info-sub">' + distNm + '</span>';
         if (elTime) elTime.textContent = '약 ' + timeStr;
-        if (elSpeed) elSpeed.textContent = speedKts + ' kts';
+        if (elSpeed) elSpeed.textContent = speedKts + ' kt';
         if (elETA) elETA.textContent = etaStr;
 
         if (elSeas && routeCoords && routeCoords.length > 0) {
@@ -1314,7 +1292,7 @@ var RouteViewer = (function() {
             bar = document.createElement('div');
             bar.id = 'route-mode-bar';
             bar.className = 'route-mode-bar';
-            bar.innerHTML = '<span class="route-mode-bar-dot"></span><i class="fa-solid fa-route"></i> 항로 추론 모드';
+            bar.innerHTML = '<i class="fa-solid fa-route"></i> 항로 추론 모드';
             document.getElementById('dedicated-route-inference').appendChild(bar);
         }
         bar.classList.add('active');
@@ -1387,7 +1365,6 @@ var RouteViewer = (function() {
             showPlaybar();
         }
         // Guide the user when no route is loaded yet.
-        setEmptyHint(routeCoords.length < 2);
         updateClickHint();
 
         // Restore input values
@@ -1456,7 +1433,6 @@ var RouteViewer = (function() {
         clickMode = null;
         if (typeof updateClickBtnStates === 'function') updateClickBtnStates();
         if (typeof updateClickHint === 'function') updateClickHint();
-        if (typeof setEmptyHint === 'function') setEmptyHint(false);
         updateSearchBtn();
         var btn = document.getElementById('routeSearchBtn');
         if (btn && !btn.disabled) btn.click();

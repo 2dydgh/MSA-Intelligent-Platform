@@ -36,7 +36,7 @@ def test_nothing_to_draw_is_none_and_top_10():
 @pytest.mark.asyncio
 async def test_call_appends_draw_action(monkeypatch):
     async def fake(area, start, end, types=None):
-        return {"440123456": [(1781568000.0, 35.0, 129.1, 10.0), (1781571600.0, 35.5, 129.1, 10.0)]}, {"440123456": "tanker"}
+        return {"440123456": [(1781568000.0, 35.0, 129.1, 10.0), (1781571600.0, 35.14, 129.1, 10.0)]}, {"440123456": "tanker"}
 
     monkeypatch.setattr(db, "fetch_tracks_typed", fake)
     c = Ctx(now=datetime(2026, 6, 16, 12, tzinfo=timezone.utc), vessels=[], gps=[])

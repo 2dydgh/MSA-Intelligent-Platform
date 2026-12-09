@@ -760,7 +760,7 @@ async function fetchData() {
 
         var eventsSrc = await Cesium.GeoJsonDataSource.load(eventsJson, {
             markerSymbol: 'cross',
-            markerColor: Cesium.Color.fromCssColorString('#5468e6'),
+            markerColor: Cesium.Color.fromCssColorString('#4075dd'),
             markerSize: 40
         });
         await viewer.dataSources.add(eventsSrc);
@@ -771,8 +771,13 @@ async function fetchData() {
         function alertIcon(type) {
             if (type === 'speeding') return { icon: 'fa-gauge-high', color: '#9fbdf7', label: '과속' };
             if (type === 'signal_lost') return { icon: 'fa-satellite-dish', color: '#5b8ef5', label: '신호 끊김' };
-            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#5468e6', label: '목적지 변경' };
+            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#4075dd', label: '목적지 변경' };
             return { icon: 'fa-triangle-exclamation', color: '#bfdbfe', label: '알림' };
+        }
+
+        // 배 이름·목적지는 배가 스스로 보내는 값 — innerHTML 에 넣기 전에 무력화
+        function _esc(v) {
+            return String(v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
         }
 
         function _rebuildFeedTicker(container) {
@@ -790,10 +795,10 @@ async function fetchData() {
                         </span>\
                         <span class="feed-time">' + item.timeStr + '</span>\
                     </div>\
-                    <h3 class="feed-title">' + (alert.name || 'UNKNOWN VESSEL') + '</h3>\
+                    <h3 class="feed-title">' + _esc(alert.name && alert.name !== 'UNKNOWN' ? alert.name : '이름 없음') + '</h3>\
                     <div class="feed-body">\
-                        ' + (alert.message || '') + '\
-                        ' + (alert.country ? '<span class="feed-country">' + alert.country + '</span>' : '') + '\
+                        ' + _esc(alert.message || '') + '\
+                        ' + (alert.country && alert.country !== 'UNKNOWN' ? '<span class="feed-country">' + _esc(window.BottomBar && BottomBar.countryKo ? BottomBar.countryKo(alert.country) : alert.country) + '</span>' : '') + '\
                     </div>\
                     ' + (alert.mmsi ? '<div class="feed-mmsi">MMSI ' + alert.mmsi + '</div>' : '') + '\
                 </div>';
@@ -853,7 +858,7 @@ async function fetchData() {
                     newCount++;
 
                     var iconInfo = alertIcon(alert.type);
-                    var timeStr = new Date(alert.ts).toISOString().substring(11, 19) + 'Z';
+                    var timeStr = new Date(alert.ts).toISOString().substring(11, 16) + ' UTC';
                     var borderColor = iconInfo.color;
 
                     if (!window._feedAlerts) window._feedAlerts = [];
@@ -932,7 +937,7 @@ function _addSentinelMarker(lat, lng) {
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#5468e6';
+                ctx.fillStyle = '#4075dd';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -953,7 +958,7 @@ function _addSentinelMarker(lat, lng) {
         label: {
             text: 'Sentinel-2',
             font: '10px JetBrains Mono, Pretendard Variable, monospace',
-            fillColor: Cesium.Color.fromCssColorString('#5468e6'),
+            fillColor: Cesium.Color.fromCssColorString('#4075dd'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,
@@ -1027,7 +1032,7 @@ document.getElementById('sentinelMenuBtn').addEventListener('click', async funct
             '<tr><th>\ud50c\ub7ab\ud3fc</th><td>' + (data.platform || 'Sentinel-2') + '</td></tr>' +
             '<tr><th>\uc88c\ud45c</th><td>' + _sentinelLat + '\u00b0, ' + _sentinelLng + '\u00b0</td></tr>' +
             '</table>' +
-            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(84, 104, 230,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(84, 104, 230,0.12)\'" onmouseout="this.style.background=\'rgba(84, 104, 230,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
+            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(64, 117, 221,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(64, 117, 221,0.12)\'" onmouseout="this.style.background=\'rgba(64, 117, 221,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
     } catch (err) {
         body.innerHTML = '<div style="text-align:center;color:#ef4444;font-size:0.75rem;padding:20px;">Error: ' + err.message + '</div>';
     }
@@ -1497,7 +1502,7 @@ var _searchLeafletMarker = null;
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#5468e6';
+                ctx.fillStyle = '#4075dd';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -1517,7 +1522,7 @@ var _searchLeafletMarker = null;
             position: pos,
             text: name,
             font: '11px Pretendard Variable, Inter, sans-serif',
-            fillColor: Cesium.Color.fromCssColorString('#5468e6'),
+            fillColor: Cesium.Color.fromCssColorString('#4075dd'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,

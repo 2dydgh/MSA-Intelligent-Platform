@@ -171,20 +171,11 @@ function _injectHazardLegend() {
             '<div class="hlp-gradient-bar"></div>' +
             '<div class="hlp-scale-labels"><span>낮음</span><span>경계</span><span>위험</span></div>' +
         '</div>' +
-        '<div class="hlp-card hlp-warning-section">' +
-            '<div class="hlp-warning-title"><span class="hlp-warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> 위험 해역 경고</div>' +
-            '<div class="hlp-warning-body">최근 조류 통계 및 해상 사고 데이터를<br>기반으로 위험도가 높은 해역입니다.<br>항해 시 주의가 필요합니다.</div>' +
-        '</div>' +
-        '<div class="hlp-source hlp-card">데이터 출처: 해양수산부 해양안전정보시스템 (2023-2024)<br>기준일: <span id="hlpDate">--</span></div>';
-
-    var today = new Date();
-    var dateStr = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일';
+        '<div class="hlp-source hlp-card">데이터 출처: 해양수산부 해양안전정보시스템 (2023-2024)</div>';
     
     container.appendChild(el);
     leafletHazardLegendEl = el;
-    
-    var dateEl = el.querySelector('#hlpDate');
-    if (dateEl) dateEl.textContent = dateStr;
+
 }
 
 
@@ -1412,7 +1403,6 @@ function renderHazardHexGrid() {
                 '<div class="hpop-row"><span>선박 밀도</span><b>' + cell.ships + ' 척</b></div>' +
                 '<div class="hpop-row"><span>충돌 이벤트</span><b>' + cell.collisions + ' 건</b></div>' +
                 '<div class="hpop-row"><span>주요 원인</span><b>' + cause + '</b></div>' +
-                '<div class="hpop-warn">⚠ 항해 시 주의가 필요합니다</div>' +
             '</div>',
             { className: 'hazard-popup-wrapper', maxWidth: 220 }
         );
@@ -1496,11 +1486,7 @@ function _showHazardHint() {
         el.id = 'hazardEntryHint';
         el.className = 'hazard-entry-hint';
         el.innerHTML =
-            '<div class="screen-empty-card">' +
-                '<i class="fa-solid fa-vector-square"></i>' +
-                '<div class="screen-empty-title">위험 해역 분석</div>' +
-                '<div class="screen-empty-sub">상단 <b>‘영역 분석’</b> 버튼을 누른 뒤<br>지도를 드래그하면 위험도 통계가 표시됩니다</div>' +
-            '</div>';
+            '<div class="screen-empty-card"><b>영역 분석</b>을 누르고 지도를 드래그하면 위험도 통계가 표시됩니다</div>';
         area.appendChild(el);
     }
     el.classList.add('active');

@@ -16,6 +16,8 @@ _MMSI = re.compile(r"(?<!\d)\d{9}(?!\d)")
 _ISO = re.compile(r"(20\d\d)-(\d\d)-(\d\d)[T ](\d\d):(\d\d)")
 _KO_TIME = re.compile(r"(\d{1,2})월\s*(\d{1,2})일\s*(\d{1,2}):(\d\d)")
 _HM = re.compile(r"(\d+)\s*시간\s*(\d+)\s*분")
+_KO_DATE = re.compile(r"(\d{1,2})월\s*(\d{1,2})일")
+_BARE_DAY = re.compile(r"(?<![\d.])(\d{1,2})일(?![a-zA-Z가-힣])")
 _NUM_UNIT = re.compile(r"(\d+(?:\.\d+)?)\s*(노트|kn|knots?|km|㎞|m|미터|분|시간|일|척|건|해리|nm|%|°)(?![a-zA-Z가-힣])")
 # 환산: 단위 → 비교에 쓸 배수 후보(도구 결과는 노트·km·분·시간·m 가 섞여 있다)
 _SCALES = {"분": (1, 1 / 60, 60), "시간": (1, 60, 1 / 60), "km": (1, 1000, 1 / 1.852), "㎞": (1, 1000),
@@ -91,6 +93,21 @@ def ungrounded(answer: str, ctx: Ctx, question: str) -> list[str]:
         if dt is None or not _time_ok(dt, times):
             bad.append(m.group(0))
     text = _KO_TIME.sub(" ", text)
+    # 시각 없는 날짜("6월 16일") — '16일(기간)' 로 읽지 않는다. 도구 결과·조회 기간이 덮는 날이면 근거 있음
+    days = {(t + d).date() for t in times for d in (timedelta(0), KST)}
+    if times:
+        lo, hi = min(times).date(), max(times).date()
+        days |= {lo + timedelta(i) for i in range((hi - lo).days + 1)}
+    for m in _KO_DATE.finditer(text):
+        try:
+            d = datetime(year, int(m.group(1)), int(m.group(2))).date()
+        except ValueError:
+            d = None
+        if d not in days and not (q_nums and float(m.group(2)) in q_nums):
+            bad.append(m.group(0).replace(" ", ""))
+    text = _KO_DATE.sub(" ", text)
+    covered = {d.day for d in days}   # "16일 오후" 처럼 월 없이 쓴 날짜도 덮는 날이면 지운다(기간 '9일' 은 그대로 검사)
+    text = _BARE_DAY.sub(lambda m: " " if int(m.group(1)) in covered else m.group(0), text)
     for m in _HM.finditer(text):   # "3시간 12분" → 192 분
         mins = int(m.group(1)) * 60 + int(m.group(2))
         if not (_close(mins, free) or _close(mins / 60, free)):

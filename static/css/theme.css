@@ -30,9 +30,9 @@
     --rule: oklch(32% 0.055 262 / 0.7);   /* 목록을 가르는 1px 선 */
     --panel-bg-solid: rgba(19, 26, 41, 0.95);
     --panel-border: rgba(120, 150, 200, 0.10);
-    --primary: #5468e6;           /* 앱 주색 — 인디고 쪽 파랑, 로고(#2f6fed)는 그대로 */
-    --primary-muted: rgba(84, 104, 230, 0.12);
-    --primary-glow: rgba(84, 104, 230, 0.3);
+    --primary: #4075dd;           /* 앱 주색 — 로고(#2f6fed)와 같은 파랑, 채도만 낮춤 */
+    --primary-muted: rgba(64, 117, 221, 0.12);
+    --primary-glow: rgba(64, 117, 221, 0.3);
     --brand-sky: #4f86f7;         /* logo sky (light-bg) — floating primary actions, e.g. chat bubble */
     --secondary: #9dbcff;         /* 로고 윗반 Night Sky(docs/brand/maritower) — 바탕 없는 강조: 근거 칩·선·아이콘·링크·포커스. 채워진 바탕은 --primary */
 
@@ -72,9 +72,9 @@
     --sea-foam: #94aab5;
     --hull-steel: #111926;
     /* Single brand blue: --accent now equals --primary so the two blues that
-       used to coexist (#1e44c0 vs #5468e6) are unified. --accent-glow is the
+       used to coexist (#1e44c0 vs #4075dd) are unified. --accent-glow is the
        sky-blue previously hardcoded as rgba(77, 155, 255) for hover/glow halos. */
-    --accent: #5468e6;
+    --accent: #4075dd;
     --accent-glow: #4d9bff;
     --accent-red: var(--sev-danger);   /* alias → single danger source */
     --accent-green: #22c55e;
@@ -84,14 +84,14 @@
     --text-sub: oklch(80% 0.035 254);
     --text-dim: oklch(66% 0.04 258);
     --text-muted: oklch(54% 0.045 260);
-    --gradient-accent: linear-gradient(90deg, #7d8cf0, var(--primary));
-    --accent-line: linear-gradient(90deg, #5468e6 0%, #7d8cf0 50%, transparent 100%);
+    --gradient-accent: linear-gradient(90deg, #6e96e5, var(--primary));
+    --accent-line: linear-gradient(90deg, #4075dd 0%, #6e96e5 50%, transparent 100%);
     --shadow-panel: 0 4px 20px rgba(0, 0, 0, 0.3);
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.2);
     --panel-gradient: #0a0e16;
-    --highlight-line: linear-gradient(90deg, transparent, rgba(84, 104, 230, 0.15), transparent);
-    --glow-blue: rgba(84, 104, 230, 0.04);
-    --glow-blue-strong: rgba(84, 104, 230, 0.08);
+    --highlight-line: linear-gradient(90deg, transparent, rgba(64, 117, 221, 0.15), transparent);
+    --glow-blue: rgba(64, 117, 221, 0.04);
+    --glow-blue-strong: rgba(64, 117, 221, 0.08);
     /* Radius scale — unify control shapes */
     --radius-tag: 4px;      /* tiny static tags */
     --radius-pill: 8px;     /* interactive pill buttons & chips */
@@ -135,10 +135,14 @@
        지도 위에 뜬 어두운 유리판. blur 없이도 읽히게 바탕을 충분히 어둡게 둔다.
        chrome = 글자 적은 판(상단 바·레일·컨트롤), panel = 글자 빽빽한 판(우측 패널·채팅) */
     --font-ui: var(--font-family);
-    --glass-chrome-bg: oklch(17% 0.05 264 / .68);
-    --glass-panel-bg:  oklch(16% 0.05 264 / .80);   /* 글자 많은 패널 — 블러가 뒤를 뭉개 주니 .70 이면 밝은 위성 지도 위에서도 흰 글자 7:1+ (.84 는 불투명 판처럼 보였다) */
+    /* 패널 불투명도 — 설정의 '패널 투명도' 슬라이더가 바꾼다(기본 .50 = 투명도 50%). 조작부(chrome)는 늘 .12 더 비친다 */
+    --glass-alpha: .50;
+    --glass-chrome-bg: oklch(17% 0.05 264 / calc(var(--glass-alpha) - .12));
+    --glass-panel-bg:  oklch(16% 0.05 264 / var(--glass-alpha));   /* .80 이상이면 밝은 위성 지도 위에서도 흰 글자가 또렷, 낮을수록 지도가 비친다 */
     --glass-blur: blur(18px) saturate(1.2);
     --glass-border: 1px solid oklch(85% 0.04 250 / .10);
+    --control-line: oklch(85% 0.04 250 / .20);   /* 패널 안 버튼 테두리 — 밝은 선이라 패널 투명도와 상관없이 보인다 */
+    --control-fill: oklch(100% 0 0 / .04);
     --glass-highlight: 0 0 0 transparent;   /* 빛나는 윗선 없음 — 유리는 한 겹, 테두리 하나 */
     --glass-shadow: 0 20px 44px -20px oklch(5% 0.04 264 / .8);
     --radius-bar: 12px;

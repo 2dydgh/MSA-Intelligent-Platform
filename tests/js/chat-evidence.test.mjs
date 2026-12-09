@@ -38,3 +38,10 @@ test('ungroundedNote lists values the server could not ground (리뷰 7)', () =>
   assert.equal(E.ungroundedNote([]), '');
   assert.equal(E.ungroundedNote(['87.4km', '1574척']), '도구 결과에서 확인되지 않은 값: 87.4km, 1574척');
 });
+
+test('chipify splits grouped citations [r3, r4] into one chip each', () => {
+  // 실화면: 모델이 '[r3, r4]' 로 묶어 쓰면 칩이 안 되고 글자로 남았다
+  const h = E.chipify('<p>조회 불가 [r3, r4]</p>', { r3: { lat: 35, lon: 129 } });
+  assert.equal(h, '<p>조회 불가 <button type="button" class="chat-ev" data-rid="r3" title="근거 위치 보기">r3</button>'
+    + '<span class="chat-ev-plain">r4</span></p>');
+});

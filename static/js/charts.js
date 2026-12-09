@@ -9,7 +9,7 @@ var CHART_THEME = {
     warning: '#f97316',
     caution: '#eab308',
     safe: '#10b981',
-    accent: '#5468e6'
+    accent: '#4075dd'
 };
 
 function initCharts() {

@@ -503,7 +503,7 @@ var ChatUI = (function () {
             fetch('/api/v1/ships/dark/cue', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                               body: JSON.stringify(card.cue) })
                 .then(function (res) { return res.json().then(function (b) { return { ok: res.ok, b: b }; }); })
-                .then(function (x) { note.textContent = x.ok ? 'UniTower 에 보냈어요 — 출발은 UniTower 운용자가 승인' : '보내지 못함: ' + (x.b.detail || ''); if (!x.ok) send.disabled = skip.disabled = false; })
+                .then(function (x) { note.textContent = x.ok ? 'UniTower 에 보냈습니다 — 출발은 UniTower 운용자가 승인' : '보내지 못함: ' + (x.b.detail || ''); if (!x.ok) send.disabled = skip.disabled = false; })
                 .catch(function () { note.textContent = '보내지 못함 — 연결 오류'; send.disabled = skip.disabled = false; });
         });
         skip.addEventListener('click', function () { box.classList.add('is-dismissed'); note.textContent = '무시함'; send.disabled = skip.disabled = true; });

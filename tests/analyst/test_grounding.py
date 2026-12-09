@@ -65,3 +65,12 @@ def test_impossible_clock_time_in_args_or_answer_does_not_crash():
     c = ctx_with(GAP)
     c.results["r1"]["args"] = {"end": "2026-06-17T24:00Z"}
     assert ungrounded("끝 2026-06-17 24:00", c, "") == ["2026-06-17 24:00"]
+
+
+def test_calendar_date_inside_queried_range_is_grounded():
+    # 실화면: 15~18일을 조회한 답의 "6월 16일" 을 '16일(기간)' 로 읽어 근거 없음으로 잡고 본문에 끼워 넣었다
+    c = ctx_with({"total": 0, "events": []})
+    c.results["r1"]["args"] = {"start": "2026-06-15T00:00Z", "end": "2026-06-18T23:59Z"}
+    assert ungrounded("6월 16일 일부 시간대는 수집이 끊겼고 16일 오후도 비었습니다", c, "") == []
+    assert ungrounded("6월 25일 에도 끊김", c, "") == ["6월25일"]          # 조회 범위 밖 날짜는 여전히 근거 없음
+    assert ungrounded("끊김이 9일 동안 이어짐", c, "") == ["9일"]          # 범위 밖 날(9일)인 기간 표현은 그대로 검사
