@@ -6,9 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import config
-from ..database import get_db_pool
-from ..services import dark_replay
-from ..services.ais_stream import get_ais_vessels, get_dark_vessels
+from ..services.ais_stream import get_ais_vessels
 
 router = APIRouter(tags=["ships"])
 logger = logging.getLogger(__name__)
@@ -25,27 +23,8 @@ async def get_ships():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/ships/dark")
-async def get_dark_ships(replay: bool = False):
-    if replay:   # 과거 AIS 끊김 사건 재생(시험·시연용) — DB 없으면 503, 실시간 경로는 그대로
-        pool = get_db_pool()
-        if not pool:
-            raise HTTPException(status_code=503, detail="Database not initialized")
-        try:
-            return await asyncio.wait_for(dark_replay.replay(pool), timeout=60)
-        except Exception as e:
-            logger.error(f"Error serving dark replay: {e}")
-            raise HTTPException(status_code=503, detail="재생 자료를 읽지 못함")
-    try:
-        dark_ships = get_dark_vessels()
-        return {"dark_ships": dark_ships, "total": len(dark_ships)}
-    except Exception as e:
-        logger.error(f"Error serving dark ships API: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 class DarkCue(BaseModel):
-    """다크쉽 목록 한 줄(마지막 위치·끊길 때 침로·속력·끊긴 지 몇 분)"""
+    """UniTower 수색 단서 — 마지막 위치·끊길 때 침로·속력·끊긴 지 몇 분(AI 채팅 수색 요청 카드가 보냄)"""
     mmsi: int
     name: str = ""
     lat: float = Field(ge=-90, le=90)
@@ -80,7 +59,7 @@ async def dark_cue_status():
 
 @router.post("/ships/dark/cue")
 async def send_dark_cue(cue: DarkCue):
-    """다크쉽 → UniTower 수색 요청. UniTower 단서 형식(m/s·도)으로 바꿔 보낸다 — 임무 시작은 UniTower 운용자가"""
+    """AIS 끊긴 배 → UniTower 수색 요청. UniTower 단서 형식(m/s·도)으로 바꿔 보낸다 — 임무 시작은 UniTower 운용자가"""
     speed = cue.sog * 0.514444
     payload = {"ref": str(cue.mmsi), "name": cue.name[:40], "lat": cue.lat, "lon": cue.lng, "lost_min_ago": cue.minutes_dark,
                "course_deg": cue.cog % 360, "speed_mps": round(speed, 3),

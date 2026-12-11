@@ -8,6 +8,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from . import places
+from .cases import slim
+from .evidence import PAD_MIN, _epoch, focus_action, gap_context
 from .watch_store import Store
 
 UTC = timezone.utc
@@ -34,8 +36,35 @@ def score(kind: str, ev: dict) -> float:
     return (1 if kind == "encounter" else 0) * 1000 + min(float(ev.get("hours") or 0), 999)
 
 
-def question(kind: str, ev: dict, area: str) -> str:
-    tail = "앞뒤 항적·신원·주변 배를 조사하고, 의심 지표인지와 한계를 짧게 보고해."
+async def default_track(ev: dict) -> list:
+    """끊기기 직전·다시 잡힌 직후 항적(이력 DB). 실패하면 빈 목록 — 근거 사실에 '항적 없음'으로 남는다"""
+    from . import db
+    pad = timedelta(minutes=PAD_MIN + 1)
+    try:
+        t0 = datetime.fromtimestamp(_epoch(ev["lost_time"]), UTC) - pad
+        t1 = datetime.fromtimestamp(_epoch(ev["back_time"]), UTC) + pad
+        return await db.fetch_track(str(ev["mmsi"]), t0, t1)
+    except Exception as e:
+        log.warning("끊김 앞뒤 항적 조회 실패 %s: %s", ev.get("mmsi"), e)
+        return []
+
+
+async def context(kind: str, ev: dict, track) -> dict | None:
+    """끊김 보고만 — 코드가 계산한 근거 사실·직전/직후 항적(evidence.gap_context)"""
+    if kind != "gap":
+        return None
+    try:
+        return gap_context(ev, await track(ev))
+    except (KeyError, ValueError) as e:   # 시각·좌표가 빠진 사건 — 근거 없이 보고는 계속
+        log.warning("끊김 근거 계산 실패 %s: %s", ev.get("mmsi"), e)
+        return None
+
+
+def question(kind: str, ev: dict, area: str, facts: list[str] | None = None) -> str:
+    tail = ("앞뒤 항적·신원·주변 배를 조사하고, 의심 지표인지와 한계를 짧게 보고해. "
+            "답의 첫 줄은 반드시 `판정: 의심 높음|의심 낮음|판단 불가 — 이유 한 줄` 형식으로 써.")
+    if facts:
+        tail += " 이미 계산된 사실(그대로 믿어도 됨): " + " / ".join(facts)
     if kind == "gap":
         extra = " 끊긴 사이 필요한 속력이 물리적으로 불가능하다." if ev.get("implausible") else ""
         return (f"MMSI {ev['mmsi']} 가 {ev.get('lost_time')} UTC {area} 앞바다에서 {ev['gap_min']}분 동안 AIS 가 끊긴 사이 "
@@ -78,8 +107,9 @@ async def default_investigate(q: str, now: datetime) -> dict:
 
 class Watch:
     def __init__(self, detect=None, investigate=None, store: Store | None = None, *, quota=5, step=timedelta(hours=1),
-                 lookback=timedelta(hours=6), tick_s=2.0, end=datetime(2026, 6, 20, tzinfo=UTC)):
+                 lookback=timedelta(hours=6), tick_s=2.0, end=datetime(2026, 6, 20, tzinfo=UTC), track=None):
         self.detect = detect or (lambda now: default_detect(now, lookback))
+        self.track = track or default_track
         self.investigate = investigate or default_investigate
         self.store = store or Store()
         self.quota, self.step, self.tick_s, self.end = quota, step, tick_s, end
@@ -124,15 +154,23 @@ class Watch:
     async def _investigate(self, kind, ev, area) -> dict:
         rep = {"id": f"w{len(self.reports) + 1}", "key": event_key(kind, ev), "kind": kind, "area": area,
                "at": ev.get("lost_time") or ev.get("start_time"), "mmsi": _mmsis(kind, ev), "score": score(kind, ev),
-               "title": KIND_NAME.get(kind, kind), "summary": "", "replay_now": self.clock.isoformat()}
+               "title": KIND_NAME.get(kind, kind), "summary": "", "replay_now": self.clock.isoformat(), "event": ev}
+        ctx = None
         try:
             rep["title"], rep["summary"] = _title_summary(kind, ev)
-            ans = await self.investigate(question(kind, ev, area), self.clock)
+            ctx = await context(kind, ev, self.track)
+            if ctx:
+                rep["facts"], rep["pre_track"] = ctx["facts"], ctx["pre_track"]
+            ans = await self.investigate(question(kind, ev, area, ctx and ctx["facts"]), self.clock)
             failed = bool(ans.get("failed")) or str(ans.get("text", "")).startswith(FAIL_PREFIX)
         except Exception as e:   # LLM 끊김 등 — 루프는 계속, 정원에 안 넣는다
             ans, failed = {"text": f"조사 실패: {type(e).__name__}: {e}"}, True
         keep = ("text", "evidence", "actions", "steps", "cards")
         rep["answer"] = {k: ans.get(k) for k in keep}
+        try:   # 지도에 보고 대상 사건을 늘 먼저 — 좌표가 없는 사건이면 건너뜀
+            rep["answer"]["actions"] = [focus_action(kind, ev, ctx), *(rep["answer"].get("actions") or [])]
+        except KeyError:
+            pass
         rep["status"] = "failed" if failed else "open"
         return rep
 
@@ -147,7 +185,7 @@ class Watch:
     def snapshot(self) -> dict:
         closed = [r for r in self.reports if r["status"] != "open"]
         return {"running": bool(self._task and not self._task.done()), "state": self.state, "clock": self.clock.isoformat(),
-                "queued": len(self._queue), "quota": self.quota, "open": self._open(), "closed": closed[-10:][::-1],
+                "queued": len(self._queue), "quota": self.quota, "open": [slim(r) for r in self._open()], "closed": [slim(r) for r in closed[-10:][::-1]],
                 "stats": self.store.stats()}
 
     async def start(self, from_: datetime, speed_s: float | None = None):

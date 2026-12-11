@@ -14,5 +14,5 @@ async def get_config():
     whether the server-side AIS key is configured (a boolean), not the key itself.
     """
     return {
-        "ais_configured": bool(config.AIS_API_KEY),
+        "ais_configured": bool(config.AIS_KEY),
     }

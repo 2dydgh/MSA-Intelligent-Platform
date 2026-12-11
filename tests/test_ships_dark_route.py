@@ -8,7 +8,8 @@ from backend.services import ais_stream
 client = TestClient(app)
 
 
-def test_dark_ships_route_returns_registered_entries():
+def test_dark_tracking_kept_for_ai_tool():
+    """다크쉽 탭은 지웠지만 끊긴 배 추적은 남는다 — AI 수색 요청 도구가 지금 끊긴 배의 위치를 여기서 찾는다"""
     mmsi = 999200001
     now = time.time()
     with ais_stream._vessels_lock:
@@ -21,11 +22,7 @@ def test_dark_ships_route_returns_registered_entries():
             "lost_at": now - 3600,
         }
     try:
-        resp = client.get("/api/v1/ships/dark")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["total"] == len(data["dark_ships"])
-        entry = next(d for d in data["dark_ships"] if d["mmsi"] == mmsi)
+        entry = next(d for d in ais_stream.get_dark_vessels() if d["mmsi"] == mmsi)
         assert entry["name"] == "TEST-ROUTE"
         assert entry["radius_max_nm"] == 24.0
         assert entry["radius_nm"] < entry["radius_max_nm"] and "pred_lat" in entry and "pred_lng" in entry
@@ -34,12 +31,8 @@ def test_dark_ships_route_returns_registered_entries():
             ais_stream._dark_vessels.pop(mmsi, None)
 
 
-def test_dark_ships_route_empty_list_when_none_dark():
-    with ais_stream._vessels_lock:
-        ais_stream._dark_vessels.clear()
-    resp = client.get("/api/v1/ships/dark")
-    assert resp.status_code == 200
-    assert resp.json() == {"dark_ships": [], "total": 0}
+def test_dark_list_route_removed():
+    assert client.get("/api/v1/ships/dark").status_code in (404, 405)
 
 
 # ── 다크쉽 → UniTower 수색 요청 ──

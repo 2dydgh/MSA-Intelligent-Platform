@@ -36,6 +36,9 @@ class Clock:
 def mk(tmp_path, detect, investigate=None, vessels=None, clock=None, **kw):
     async def inv(q, now):
         return ok()
+    async def no_track(ev):
+        return []
+    kw.setdefault("track", no_track)
     return LiveWatch(detect, investigate or inv, Store(str(tmp_path / "d.sqlite3")),
                      vessels=vessels or (lambda: FILLER + ships_at("인천", 6)), now=clock or Clock(), tick_s=0, **kw)
 
@@ -275,3 +278,69 @@ async def test_looking_while_stopped_still_expires(tmp_path):
     t.t = T0 + timedelta(hours=25)
     await w.ensure_loaded()                 # 패널이 들여다봄
     assert w.snapshot()["open"] == [] and w.snapshot()["stats"]["expired"] == 1
+
+
+@pytest.mark.asyncio
+async def test_undo_reopens_and_forgets_decision(tmp_path):
+    async def detect(now, areas):
+        return [("gap", gap("1"), "인천")]
+    w = mk(tmp_path, detect)
+    await drain(w, 3)
+    await w.decide("L1", "confirm")
+    r = await w.decide("L1", "undo")
+    assert r["status"] == "open" and w.snapshot()["stats"]["decided"] == 0
+    with pytest.raises(KeyError):
+        await w.decide("L1", "undo")   # 열린 보고는 되돌릴 게 없다
+
+
+@pytest.mark.asyncio
+async def test_full_quota_still_scans_and_counts_areas(tmp_path):
+    """판단 대기 중에도 훑기·수신 표시는 계속 — 조사만 쉰다"""
+    t, calls = Clock(), []
+
+    async def detect(now, areas):
+        calls.append(now)
+        return [("gap", gap(f"{now.minute}{i}"), "인천") for i in range(6)]
+    ships = [FILLER + ships_at("인천", 6)]
+    w = mk(tmp_path, detect, clock=t, vessels=lambda: ships[0])
+    await drain(w, 12)
+    assert w.state == "판단 대기" and len(calls) == 1
+    ships[0] = FILLER + ships_at("인천", 9)
+    t.t = T0 + timedelta(minutes=10)
+    await w.step_once()
+    assert len(calls) == 2 and w.state == "판단 대기"
+    assert {a["name"]: a["ships"] for a in w.snapshot()["areas"]}["인천"] == 9
+
+
+@pytest.mark.asyncio
+async def test_report_draws_its_own_event_first(tmp_path):
+    """AI 가 그린 근거엔 대상 배의 끊김이 빠질 수 있다 — 보고 자체 사건을 맨 앞에 넣는다"""
+    async def detect(now, areas):
+        return [("gap", gap("1"), "인천")]
+    w = mk(tmp_path, detect)
+    await drain(w, 3)
+    a = w.reports[0]["answer"]["actions"][0]
+    assert a["action"] == "draw_evidence" and a["rid"] == "focus"
+    assert a["items"][0]["from"] == [37.4, 126.45] and a["items"][0]["to"] == [37.5, 126.5]
+
+
+@pytest.mark.asyncio
+async def test_gap_report_carries_code_facts(tmp_path):
+    """카드 근거는 AI 문장과 별개로 코드가 계산한 사실 — AI 에게도 같은 사실을 건넨다"""
+    async def detect(now, areas):
+        return [("gap", gap("1"), "인천")]
+    qs = []
+
+    async def inv(q, now):
+        qs.append(q)
+        return ok()
+
+    async def track(ev):
+        t = datetime(2026, 12, 8, 22, 0, tzinfo=timezone.utc).timestamp()
+        return [(t - 600, 37.39, 126.45, 10.0), (t, 37.4, 126.45, 10.0)]
+    w = mk(tmp_path, detect, inv, track=track)
+    await drain(w, 3)
+    facts = w.reports[0]["facts"]
+    assert facts[0].startswith("90분 끊긴 사이 5.0 km") and any("침로" in f for f in facts)
+    assert facts[1] in qs[0]
+    assert w.reports[0]["event"]["mmsi"] == "1" and len(w.reports[0]["pre_track"]) == 2

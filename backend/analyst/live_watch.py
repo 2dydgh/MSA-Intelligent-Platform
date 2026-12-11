@@ -14,7 +14,9 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from . import places
-from .watch import DETECT_TOOLS, FAIL_PREFIX, KIND_NAME, _mmsis, _title_summary, event_key, question, score
+from .watch import DETECT_TOOLS, FAIL_PREFIX, KIND_NAME, _mmsis, _title_summary, context, default_track, event_key, question, score
+from .cases import search_counts, slim
+from .evidence import focus_action
 from .watch_store import Store
 
 UTC = timezone.utc
@@ -82,8 +84,9 @@ def _t(iso: str) -> datetime:
 class LiveWatch:
     def __init__(self, detect=None, investigate=None, store: Store | None = None, *, vessels=None, now=None, quota=5,
                  interval=timedelta(minutes=10), lookback=timedelta(hours=6), dedupe=timedelta(hours=24),
-                 expire=timedelta(hours=24), max_fail=3, tick_s=5.0):
+                 expire=timedelta(hours=24), max_fail=3, tick_s=5.0, track=None):
         self.detect = detect or (lambda now, areas: default_detect(now, areas, lookback))
+        self.track = track or default_track
         self.investigate = investigate or default_investigate
         self.store = store or Store()
         self.vessels = vessels or _default_vessels
@@ -159,10 +162,8 @@ class LiveWatch:
     async def step_once(self):
         now = self.now()
         await self._expire(now)
-        if len(self._open()) >= self.quota:
-            self.state = S_WAIT
-            return
-        if self._queue:
+        full = len(self._open()) >= self.quota   # 정원이 차도 훑기·수신 표시는 계속 — 조사만 쉰다
+        if self._queue and not full:
             _, _, kind, ev, area = heapq.heappop(self._queue)
             self.state = S_AI
             await self._investigate(kind, ev, area, now)
@@ -172,7 +173,7 @@ class LiveWatch:
             return
         if self._next_scan and now < self._next_scan:
             if self.state != S_FEED:
-                self.state = S_RUN
+                self.state = S_WAIT if full else S_RUN
             return
         self._next_scan = now + self.interval
         ships = self.vessels()
@@ -183,7 +184,7 @@ class LiveWatch:
         counts = receiving(ships)
         self._areas = [{"name": n, "ships": c, "receiving": c >= MIN_SHIPS} for n, c in counts.items()]
         names = [a["name"] for a in self._areas if a["receiving"]]
-        self.state = S_RUN
+        self.state = S_WAIT if full else S_RUN
         if not names:
             return
         for kind, ev, area in await self.detect(now, names):
@@ -202,13 +203,20 @@ class LiveWatch:
         title, summary = _title_summary(kind, ev)
         rep = {"id": f"L{self._no}", "key": key, "kind": kind, "area": area, "at": ev.get("lost_time") or ev.get("start_time"),
                "mmsi": ms, "score": score(kind, ev), "title": title or KIND_NAME.get(kind, kind), "summary": summary,
-               "answer": {}, "status": "open", "created_at": now.isoformat()}
+               "answer": {}, "status": "open", "created_at": now.isoformat(), "event": ev}
+        ctx = await context(kind, ev, self.track)
+        if ctx:
+            rep["facts"], rep["pre_track"] = ctx["facts"], ctx["pre_track"]
         try:
-            ans = await self.investigate(question(kind, ev, area), now)
+            ans = await self.investigate(question(kind, ev, area, ctx and ctx["facts"]), now)
             failed = bool(ans.get("failed")) or str(ans.get("text", "")).startswith(FAIL_PREFIX)
         except Exception as e:   # LLM 끊김 등 — 실패 보고로 남기고 정원엔 안 넣는다
             ans, failed = {"text": f"조사 실패: {type(e).__name__}: {e}"}, True
         rep["answer"] = {k: ans.get(k) for k in ("text", "evidence", "actions", "steps", "cards")}
+        try:   # 지도에 보고 대상 사건을 늘 먼저 — 좌표가 없는 사건이면 건너뜀
+            rep["answer"]["actions"] = [focus_action(kind, ev, ctx), *(rep["answer"].get("actions") or [])]
+        except KeyError:
+            pass
         self._pending.difference_update([key, *ms])
         if failed:
             rep["status"] = "failed"
@@ -227,20 +235,34 @@ class LiveWatch:
 
     async def decide(self, report_id: str, decision: str) -> dict:
         r = next((r for r in self.reports if r["id"] == report_id), None)
-        if r is None or r["status"] != "open":
+        undo = decision == "undo"
+        if r is None or r["status"] not in (("confirmed", "dismissed") if undo else ("open",)):
             raise KeyError(report_id)
-        await asyncio.to_thread(self.store.decide, r["key"], r, decision, "live")
-        r["status"] = {"confirm": "confirmed", "dismiss": "dismissed"}[decision]
+        if undo:   # 잘못 누른 판단 — 다시 열고 정밀도에서 뺀다
+            await asyncio.to_thread(self.store.undecide, r["key"], "live")
+            r["status"] = "open"
+        else:
+            await asyncio.to_thread(self.store.decide, r["key"], r, decision, "live")
+            r["status"] = {"confirm": "confirmed", "dismiss": "dismissed"}[decision]
         await self._save(r)
         await self._refresh_stats()
         return r
+
+    async def save_search(self, report_id: str, result: dict) -> None:
+        """UniTower 수색 재현 결과를 보고에 붙이고 저장 — 같은 보고는 덮어씀"""
+        await self.ensure_loaded()
+        r = next((r for r in self.reports if r["id"] == report_id), None)
+        if r is None:
+            raise KeyError(report_id)
+        r["search"] = result
+        await self._save(r)
 
     def snapshot(self) -> dict:
         closed = [r for r in self.reports if r["status"] != "open"]
         return {"mode": "live", "running": bool(self._task and not self._task.done()), "state": self.state,
                 "clock": self.now().isoformat(), "next_scan_at": self._next_scan.isoformat() if self._next_scan else None,
-                "queued": len(self._queue), "quota": self.quota, "open": self._open(), "closed": closed[-10:][::-1],
-                "areas": self._areas, "dropped_unwitnessed": self.dropped_unwitnessed, "stats": self._stats}
+                "queued": len(self._queue), "quota": self.quota, "open": [slim(r) for r in self._open()], "closed": [slim(r) for r in closed[-10:][::-1]],
+                "areas": self._areas, "dropped_unwitnessed": self.dropped_unwitnessed, "stats": self._stats, "search_counts": search_counts(self.reports)}
 
     async def start(self):
         if self._task and not self._task.done():

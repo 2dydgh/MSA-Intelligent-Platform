@@ -19,10 +19,9 @@ from . import history_writer
 
 logger = logging.getLogger(__name__)
 
-AIS_WS_URL = "wss://stream.aisstream.io/v0/stream"
-from backend.config import AIS_API_KEY, AIS_BOUNDING_BOX, AIS_DISABLED
+from backend.config import AIS_KEY, AIS_BOUNDING_BOX, AIS_DISABLED, AIS_WS_URL
 
-API_KEY = AIS_API_KEY
+API_KEY = AIS_KEY
 
 
 # AIS vessel type code classification
@@ -659,7 +658,8 @@ def _ais_stream_loop():
             # 핸들을 모듈 전역에 저장해 stop_ais_stream() 에서 확실히 죽인다
             # (안 그러면 dev 재시작마다 고아 프록시가 쌓여 같은 키로 동시 연결 → 429).
             process = subprocess.Popen(
-                ["node", proxy_script, API_KEY, AIS_BOUNDING_BOX],
+                ["node", proxy_script, "", AIS_BOUNDING_BOX, AIS_WS_URL],   # 키는 env 로 — 인자는 ps 에 보인다(공유 서버)
+                env={**os.environ, "AIS_API_KEY": API_KEY},
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,

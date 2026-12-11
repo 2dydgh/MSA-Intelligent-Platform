@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 
     <!-- Application Styles -->
-    <link rel="stylesheet" href="css/main.css?v=373">
+    <link rel="stylesheet" href="css/main.css?v=382">
     <!-- ECharts for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <!-- Three.js for 3D visualization -->
@@ -142,6 +142,20 @@
         <div id="cesiumContainer"></div>
         <div id="leafletContainer"></div>
         <div class="map-attrib">© Esri, Maxar · NASA GIBS</div>
+
+        <!-- 수색 재현 장면 — UniTower 2D 수색 평가 기록을 3D 지도에 재생 (search-replay.js) -->
+        <section id="searchReplay" class="search-replay" hidden aria-label="수색 재현">
+            <div class="sr-head"><b id="srTitle">수색 재현</b><button type="button" id="srClose" class="sr-close" aria-label="닫기">✕</button></div>
+            <div id="srChips" class="sr-chips"></div>
+            <div class="sr-bar">
+                <button type="button" id="srPlay" class="sr-play">재생</button>
+                <input type="range" id="srSlider" min="0" max="120" step="1" value="0" aria-label="시각">
+                <span id="srTime" class="sr-time">0:00 / 20:00</span>
+            </div>
+            <p id="srEnd" class="sr-end"></p>
+            <p id="sr2d" class="sr-end" hidden>3D 지도에서만 보입니다</p>
+            <p class="sr-note">UniTower 2D 수색 시뮬레이션 · 표적 경로는 직선 근사 · 실제 출동 아님</p>
+        </section>
 
         <div id="mapTopBar">
 
@@ -467,7 +481,9 @@
             <div class="feed-list scrolling watch-list" id="watchList">
                 <div class="feed-empty">아직 보고 없음</div>
             </div>
+            <p class="watch-legend">보고를 누르면 그 사건만 지도에 — 점선: AIS 가 끊긴 구간(사라진 곳과 다시 잡힌 곳을 이은 직선, 실제 경로 아님) · 실선: 끊기기 직전·다시 잡힌 직후 30분 항적 · 주황: 끊긴 사이 속력이 불가능 · 본문의 r3 같은 표시를 누르면 그 근거를 더해서</p>
             <div class="watch-foot" id="watchStats">아직 판단 없음</div>
+            <div class="watch-foot watch-search-sum" id="watchSearchSum" hidden></div>
         </div>
 
         <!-- Settings Panel -->
@@ -491,9 +507,6 @@
                 </div>
                 <div class="filter-item">
                     <label><input type="checkbox" id="layer-sigint-rf"><span class="color-dot color-sigint-rf"></span> RF 신호 감지</label>
-                </div>
-                <div class="filter-item">
-                    <label><input type="checkbox" id="layer-sigint-darkship"><span class="color-dot color-sigint-dark"></span> 다크쉽 탐지</label>
                 </div>
                 <div class="layer-sub-label" style="margin-top:12px;">뉴스</div>
                 <div class="filter-item">
@@ -598,8 +611,7 @@
     <script src="js/top-bar.js?v=1"></script>
     <script src="js/sparkline.js?v=8"></script>
     <script src="js/layout-manager.js?v=14"></script>
-    <script src="js/model-registry.js?v=14"></script>
-    <script src="js/dark-ship.js?v=9"></script>
+    <script src="js/model-registry.js?v=15"></script>
     <script src="js/ship-builders.js?v=11"></script>
     <script src="js/ship-preview-3d.js?v=6"></script>
     <script src="js/roll-prediction.js?v=2"></script>
@@ -625,9 +637,10 @@
     <script src="js/ui-controls.js?v=45"></script>
     <script src="js/charts.js?v=8"></script>
     <script src="js/chat-evidence.js?v=4"></script>
-    <script src="js/evidence-map.js?v=4"></script>
+    <script src="js/evidence-map.js?v=5"></script>
+    <script src="js/search-replay.js?v=4"></script>
     <script src="js/chat.js?v=21"></script>
-    <script src="js/watch-panel.js?v=4"></script>
+    <script src="js/watch-panel.js?v=11"></script>
     <script>
         // ── 앱 부트스트랩 ──
         document.addEventListener('DOMContentLoaded', function() {

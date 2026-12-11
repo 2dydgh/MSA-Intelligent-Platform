@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 
 DEFAULT_PATH = "var/watch/decisions.sqlite3"
 DECISIONS = ("confirm", "dismiss")
-_REPORT_COLS = ("id", "mode", "key", "kind", "area", "at", "mmsi", "score", "title", "summary", "answer", "status", "created_at")
+_REPORT_COLS = ("id", "mode", "key", "kind", "area", "at", "mmsi", "score", "title", "summary", "answer", "status", "created_at", "extra")
+EXTRA_KEYS = ("event", "facts", "pre_track", "search")   # 보고에 나중에 붙은 값 — extra 열(JSON) 하나에
 
 
 class Store:
@@ -27,7 +28,9 @@ class Store:
                 self._db.execute("alter table decisions add column mode text default 'replay'")
             self._db.execute("""create table if not exists reports (
                 id text primary key, mode text, key text, kind text, area text, at text, mmsi text, score real,
-                title text, summary text, answer text, status text, created_at text)""")
+                title text, summary text, answer text, status text, created_at text, extra text)""")
+            if "extra" not in {r[1] for r in self._db.execute("pragma table_info(reports)")}:   # 옛 파일
+                self._db.execute("alter table reports add column extra text")
             self._db.commit()
 
     def decide(self, key: str, report: dict, decision: str, mode: str = "replay") -> None:
@@ -47,8 +50,16 @@ class Store:
         out = {"decided": n, "confirmed": ok, "precision": round(ok / n, 4) if n else None}
         return out if mode == "replay" else {**out, "expired": exp}   # 재생은 만료가 없다 — 기존 모양 유지
 
+    def undecide(self, key: str, mode: str = "live") -> None:
+        """잘못 누른 판단 되돌리기 — 정밀도에서 뺀다"""
+        with self._lock:
+            self._db.execute("delete from decisions where key = ? and mode = ?", (key, mode))
+            self._db.commit()
+
     def save_report(self, rep: dict, mode: str = "live") -> None:
-        row = {**rep, "mode": mode, "mmsi": json.dumps(rep.get("mmsi")), "answer": json.dumps(rep.get("answer"), ensure_ascii=False)}
+        extra = {k: rep[k] for k in EXTRA_KEYS if k in rep}
+        row = {**rep, "mode": mode, "mmsi": json.dumps(rep.get("mmsi")), "answer": json.dumps(rep.get("answer"), ensure_ascii=False),
+               "extra": json.dumps(extra, ensure_ascii=False)}
         with self._lock:
             self._db.execute(f"insert or replace into reports values ({','.join('?' * len(_REPORT_COLS))})",
                              tuple(row.get(c) for c in _REPORT_COLS))
@@ -63,6 +74,7 @@ class Store:
             d = dict(zip(_REPORT_COLS, r))
             d.pop("mode")
             d["mmsi"], d["answer"] = json.loads(d["mmsi"]), json.loads(d["answer"])
+            d.update(json.loads(d.pop("extra") or "{}"))
             out.append(d)
         return out
 

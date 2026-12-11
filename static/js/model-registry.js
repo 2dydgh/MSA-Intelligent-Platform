@@ -50,33 +50,6 @@ var ModelRegistry = (function() {
                 return null;  // not per-ship; lives on the map
             }
         },
-        'dark-ship': {
-            name: '다크쉽 탐지',
-            icon: 'fa-solid fa-ghost',
-            label: '다크쉽',
-            type: 'globe-layer',
-            title: '다크쉽 탐지',
-            init: function() {},
-            activate: function() {
-                if (typeof window.activateDarkShips === 'function') window.activateDarkShips();
-            },
-            deactivate: function() {
-                if (typeof window.deactivateDarkShips === 'function') window.deactivateDarkShips();
-            },
-            getShipSummary: function(mmsi) {
-                var entry = (typeof window.getDarkShipEntry === 'function')
-                    ? window.getDarkShipEntry(mmsi) : null;
-                if (entry) {
-                    return {
-                        label: '다크쉽',
-                        status: entry.minutes_dark + '분 전 소실',
-                        level: 'caution',
-                        icon: 'fa-ghost'
-                    };
-                }
-                return { label: '다크쉽', status: '정상', level: 'safe', icon: 'fa-ghost' };
-            }
-        },
         'roll-prediction': {
             name: '횡요각 예측',
             icon: 'fa-solid fa-compass-drafting',

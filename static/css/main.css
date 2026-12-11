@@ -2435,7 +2435,6 @@ body.dedicated-open #mapSearchWrap { display: none; }
 .color-ac-other { background-color: #9ca3af; }
 .color-sigint-ais { background-color: #93c5fd; }
 .color-sigint-rf { background-color: #a5b4fc; }
-.color-sigint-dark { background-color: #cbd5e1; }
 .color-news-maritime { background-color: #4d9bff; }
 .color-news-security { background-color: #c4b5fd; }
 .color-news-trade { background-color: #10b981; }
@@ -7036,63 +7035,6 @@ body.panel-open #layerChips {
 /* 트레이스: 물리 모델(진실) = 하늘색 실선이 주인공, AI 예측은 한발 물러난 회청색 */
 .rv-drawer { --accent-glow: #94aab5; }
 
-
-/* ── 다크쉽 목록 판 (다크쉽 탭) — 사고 탭 범례와 같은 유리 카드, 레일과 12px 띄움 ── */
-.dark-ship-panel {
-    position: absolute; left: 92px; top: 72px; z-index: 500; width: 320px; max-height: calc(100% - 220px);   /* 위 헤더(약 60px) 아래 — 레일 윗선과 맞춤 */
-    display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; box-sizing: border-box; overflow: auto;
-    background: var(--glass-panel-bg); border: var(--glass-border); border-radius: var(--radius-bar);
-    box-shadow: var(--glass-shadow), var(--glass-highlight); color: var(--text-main);
-    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-}
-.dsp-head { display: grid; gap: 2px; }
-.dsp-head b { font-size: 15px; }
-.dsp-head span, .dsp-empty, .dsp-why { color: var(--text-sub); font-size: 12px; }
-.dsp-empty { margin: 0; line-height: 1.5; }
-.dsp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.dsp-row { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-row); background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); }
-.dsp-main { all: unset; cursor: pointer; display: grid; gap: 2px; }
-.dsp-main b { font-size: 14px; color: var(--text-main); }
-.dsp-main b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #9b8ce0; vertical-align: 1px; }   /* 지도 고스트와 같은 보라 */
-.dsp-main span { color: var(--text-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
-.dsp-main:hover b { color: var(--secondary); }
-.dsp-main:focus-visible, .dsp-cue:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 6px; }
-.dsp-cue { padding: 7px 10px; border-radius: 10px; border: 0; background: var(--primary); color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.dsp-cue:disabled { background: rgba(255, 255, 255, .06); color: var(--text-sub); cursor: not-allowed; font-weight: 500; }
-
-.dsp-new { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: rgba(155, 140, 224, .22); color: #d6cff7; font: 600 11px var(--font-ui); font-style: normal; }
-
-/* ── 다크쉽 알람 카드 — 위 가운데, 15초 뒤 사라짐. 보라 = 지도 고스트와 같은 다크쉽 색. 움직임은 나타날 때 한 번만 ── */
-.rail-badge-dark { background: var(--primary); }   /* 레일 숫자는 앱 주색 — 보라는 지도 고스트·알람 카드에만 */
-.dark-alarm {
-    position: absolute; top: 72px; left: 50%; translate: -50% -6px; z-index: 1065; width: 380px; box-sizing: border-box;
-    display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 14px;
-    border-radius: var(--radius-bar); background: rgba(20, 26, 38, .9); border: 1px solid rgba(155, 140, 224, .55);
-    box-shadow: var(--glass-shadow), var(--glass-highlight); color: var(--text-main);
-    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-    opacity: 0; transition: opacity .25s ease, translate .25s ease;
-}
-.dark-alarm.show { opacity: 1; translate: -50% 0; }
-@media (prefers-reduced-motion: reduce) { .dark-alarm { transition: none; } }
-.dark-alarm-icon { color: #9b8ce0; font-size: 20px; margin-top: 2px; }
-.dark-alarm-body { display: grid; gap: 3px; }
-.dark-alarm-body b { font-size: 15px; }
-.dark-alarm-body span { color: var(--text-sub); font-size: 13px; }
-.dark-alarm-actions { display: flex; gap: 8px; margin-top: 8px; }
-.dark-alarm-actions button { padding: 6px 10px; border-radius: 10px; border: var(--glass-border); background: rgba(255, 255, 255, .06); color: var(--text-main); font: 500 13px var(--font-ui); cursor: pointer; }
-.dark-alarm-actions button.primary { background: var(--primary); border-color: transparent; color: var(--text-main); font-weight: 600; }
-.dark-alarm-close { all: unset; cursor: pointer; color: var(--text-sub); padding: 2px 4px; }
-.dark-alarm button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
-
-.dsp-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dsp-replay { padding: 4px 10px; border-radius: 9px; border: var(--glass-border); background: rgba(255, 255, 255, .06); color: var(--text-sub); font: 500 12px var(--font-ui); cursor: pointer; }
-.dsp-replay[aria-pressed='true'] { color: #d6cff7; border-color: rgba(155, 140, 224, .55); }
-.dsp-replay-note { color: #d6cff7 !important; }
-.dsp-empty b { color: var(--text-main); font-weight: 600; }
-
-.dsp-cue.dsp-sent:disabled { background: rgba(64, 117, 221, .16); color: #c9d8ff; font-weight: 500; cursor: default; }
-.dsp-err { color: #f3d79b !important; }
-
 /* 빈 상태 — 기울임 없이, 무엇이 여기에 쌓이는지 한 줄 */
 .feed-empty {
     text-align: center;
@@ -7258,9 +7200,15 @@ body.panel-open #layerChips {
 }
 .watch-toggle:hover { filter: brightness(1.12); }
 .watch-toggle:focus-visible, .watch-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; transition: none; }
-.watch-card { border-left: 3px solid var(--secondary); cursor: pointer; }
-.watch-card.watch-warn { border-left-color: var(--sev-warning); }
-.watch-card.watch-closed { border-left-color: var(--rule); opacity: .72; }
+.watch-card { cursor: pointer; }
+.watch-card.watch-closed { opacity: .72; }
+.watch-facts { margin: 6px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.watch-facts li + li { margin-top: 2px; }
+.watch-search { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--text-sub); }
+.watch-search-open { cursor: pointer; color: var(--secondary); }
+.watch-search-open:hover { text-decoration: underline; }
+.watch-search-open:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 4px; }
+.watch-search-sum { margin-top: 4px; font-variant-numeric: tabular-nums; }
 .watch-answer { margin-top: 6px; font-size: 13px; }
 .watch-answer > summary { cursor: pointer; color: var(--secondary); font-size: 12px; font-weight: 600; }
 .watch-answer > div { margin-top: 6px; line-height: 1.55; color: var(--text-main); max-height: 240px; overflow-y: auto; }
@@ -7276,6 +7224,14 @@ body.panel-open #layerChips {
 .watch-btn-primary:hover { background: var(--primary); filter: brightness(1.12); }
 .watch-btn:disabled { opacity: .5; cursor: default; }
 .watch-status { margin-top: 6px; font-size: 12px; color: var(--text-sub); }
+.watch-status:has(.watch-undo) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.watch-undo { flex: 0 0 auto; height: 24px; padding: 0 10px; font-size: 11px; }
+/* 판정 한 줄 — 색은 '의심 높음'에만(주의), 나머지는 본문 톤 */
+.watch-verdict { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+.watch-verdict > b { font-weight: 600; }
+.watch-verdict-high > b { color: var(--sev-warning); }
+.watch-verdict-low > b, .watch-verdict-unknown > b { color: var(--text-sub); }
+.watch-legend { margin: 0; padding: 8px 14px; border-top: 1px solid var(--rule); font-size: 11px; line-height: 1.5; color: var(--text-sub); }
 .watch-foot { padding: 10px 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
 
 /* 챗: 감시 보고를 이어 조사하는 동안 재생 기준임을 늘 보인다 */
@@ -7295,3 +7251,33 @@ body.panel-open #layerChips {
 .setting-val { font: 500 12px var(--font-ui); color: var(--text-sub); font-variant-numeric: tabular-nums; }
 .setting-range { width: 100%; margin: 2px 0 10px; accent-color: var(--primary); cursor: pointer; }
 .setting-range:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+
+/* ── 수색 재현 장면 판 (search-replay.js) — 지도 아래 가운데 유리 판 ── */
+.search-replay {
+    position: absolute; left: 50%; bottom: 84px; translate: -50% 0; z-index: 600;   /* 아래 상태 띠 위로 */ width: min(560px, calc(100% - 48px));
+    display: grid; gap: 8px; padding: 12px 16px; border-radius: 14px;
+    background: var(--glass-chrome-bg); border: var(--glass-border); backdrop-filter: blur(14px); color: var(--text-main);
+}
+.search-replay[hidden] { display: none; }
+.sr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.sr-close { all: unset; cursor: pointer; color: var(--text-sub); padding: 2px 6px; border-radius: 6px; }
+.sr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sr-chip { padding: 4px 10px; border-radius: var(--radius-row); border: var(--glass-border); background: transparent; color: var(--text-sub); font: 500 12px var(--font-body); cursor: pointer; font-variant-numeric: tabular-nums; }
+.sr-chip[aria-pressed='true'] { background: var(--primary); border-color: transparent; color: var(--text-main); }
+.sr-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.sr-play { padding: 5px 12px; border-radius: var(--radius-row); border: 0; background: var(--primary); color: var(--text-main); font: 600 12px var(--font-body); cursor: pointer; }
+.sr-bar input[type=range] { width: 100%; accent-color: var(--secondary); }
+.sr-time { font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.sr-end { margin: 0; font-size: 12px; color: var(--sev-warning); }
+.sr-end:empty { display: none; }
+.sr-note { margin: 0; font-size: 11px; color: var(--text-dim); }
+.sr-close:focus-visible, .sr-chip:focus-visible, .sr-play:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+
+/* ── 근거 띠 (evidence-map.js band) — 지난 기록을 오늘 지구본 위에 그릴 때 그 사실을 지도 위쪽 가운데에 ── */
+.evidence-band {
+    position: absolute; top: 72px; left: 50%; translate: -50% 0; z-index: 600; max-width: calc(100% - 48px);
+    padding: 6px 14px; border-radius: 10px; font-size: 13px; color: var(--text-main);
+    background: var(--glass-chrome-bg); border: 1px solid var(--sev-warning); backdrop-filter: blur(14px);
+    font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.evidence-band[hidden] { display: none; }

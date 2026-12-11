@@ -20,6 +20,9 @@ def answer(text="의심 지표 아님 [r1]"):
 
 
 def mk(tmp_path, detect, investigate, **kw):
+    async def no_track(ev):
+        return []
+    kw.setdefault("track", no_track)
     return Watch(detect, investigate, Store(str(tmp_path / "d.sqlite3")), tick_s=0, **kw)
 
 

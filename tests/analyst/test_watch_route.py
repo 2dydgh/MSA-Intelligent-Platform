@@ -9,6 +9,10 @@ from backend.analyst.watch_store import Store
 from backend.routers import watch as route
 
 
+async def _no_track(ev):
+    return []
+
+
 def make(tmp_path):
     async def detect(now):
         return [("gap", {"mmsi": "1", "lost_time": "T", "gap_min": 60, "dist_km": 3.0, "implausible": False}, "부산")]
@@ -16,7 +20,7 @@ def make(tmp_path):
     async def investigate(q, now):
         return {"text": "ok", "evidence": {}, "actions": [], "steps": [], "cards": []}
 
-    w = Watch(detect, investigate, Store(str(tmp_path / "d.sqlite3")), tick_s=0.01)
+    w = Watch(detect, investigate, Store(str(tmp_path / "d.sqlite3")), tick_s=0.01, track=_no_track)
     app = FastAPI()
     app.include_router(route.router, prefix="/api/v1")
     app.dependency_overrides[route.get_watch] = lambda: w
@@ -55,7 +59,8 @@ def make_both(tmp_path):
 
     async def linv(q, now):
         return {"text": "ok", "evidence": {}, "actions": [], "steps": [], "cards": []}
-    lw = LiveWatch(ldetect, linv, w.store, vessels=lambda: [dict(p, mmsi=str(i)) for i in range(120)], tick_s=0.01)
+    lw = LiveWatch(ldetect, linv, w.store, vessels=lambda: [dict(p, mmsi=str(i)) for i in range(120)], tick_s=0.01,
+                   track=_no_track)
     c.app.dependency_overrides[route.get_live] = lambda: lw
     route._MODE = "replay"
     return w, lw, c
@@ -133,3 +138,77 @@ def test_live_reports_visible_and_decidable_without_starting(tmp_path):
         assert s["running"] is False and [r["id"] for r in s["open"]] == ["L5"]
         s = c.post("/api/v1/watch/reports/L5/decision", json={"decision": "dismiss"}).json()
         assert s["open"] == [] and s["stats"]["decided"] == 1 and lw.snapshot()["running"] is False
+
+
+def test_undo_live_decision(tmp_path):
+    w, lw, c = make_both(tmp_path)
+    w.store.save_report({"id": "L5", "key": "gap:7:T", "kind": "gap", "area": "인천", "at": "T", "mmsi": ["7"], "score": 2.0,
+                         "title": "t", "summary": "s", "answer": {"text": "a"}, "status": "open",
+                         "created_at": datetime.now(timezone.utc).isoformat()})
+    with c:
+        c.post("/api/v1/watch/reports/L5/decision", json={"decision": "confirm"})
+        s = c.post("/api/v1/watch/reports/L5/decision", json={"decision": "undo"}).json()
+        assert [r["id"] for r in s["open"]] == ["L5"] and s["stats"]["decided"] == 0
+        assert c.post("/api/v1/watch/reports/w1/decision", json={"decision": "undo"}).status_code == 404   # 재생은 되돌리기 없음
+
+
+def test_cases_lists_confirmed_gaps_only(tmp_path):
+    w, c = make(tmp_path)
+    ev = {"mmsi": "1", "lost_time": "2026-06-10T01:00Z", "back_time": "2026-06-10T02:00Z", "gap_min": 60, "implausible": False,
+          "lost_lat": 35.0, "lost_lon": 129.0, "back_lat": 35.1, "back_lon": 129.0}
+    pre = [[1.0, 35.0, 129.0, 9.0]]
+    w.reports += [{"id": "w1", "kind": "gap", "status": "confirmed", "mmsi": ["1"], "event": ev, "pre_track": pre, "answer": {}},
+                  {"id": "w2", "kind": "gap", "status": "dismissed", "mmsi": ["2"], "event": ev, "pre_track": pre, "answer": {}},
+                  {"id": "w3", "kind": "loiter", "status": "confirmed", "mmsi": ["3"], "event": {}, "answer": {}}]
+    cs = c.get("/api/v1/watch/cases?mode=replay").json()["cases"]
+    assert [x["report_id"] for x in cs] == ["w1"] and cs[0]["pre_track"] == pre
+
+
+RESULT = {"model": "a", "approx": "straight", "delay_min": 5.0, "excluded": None,
+          "methods": {"확장 사각": {"found": True, "min": 14.2, "trace": {"t0": "2026-06-10T01:05Z", "dt": 10.0,
+                                 "drones": [[[35.0, 129.0], [35.001, 129.0]]] * 3, "target": [[35.0, 129.0], [35.0, 129.001]],
+                                 "found_step": 1}}}}
+
+
+def _confirmed(w):
+    w.reports.append({"id": "w1", "kind": "gap", "status": "confirmed", "mmsi": ["1"], "answer": {}})
+
+
+def test_search_post_saves_and_overwrites(tmp_path):
+    w, c = make(tmp_path)
+    _confirmed(w)
+    assert c.post("/api/v1/watch/cases/w1/search", json=RESULT).json() == {"ok": True}
+    assert c.post("/api/v1/watch/cases/w1/search", json={**RESULT, "model": "b"}).status_code == 200
+    rep = c.get("/api/v1/watch/state?mode=replay").json()["closed"][0]
+    assert rep["search"]["model"] == "b" and "trace" not in rep["search"]["methods"]["확장 사각"]   # 2.5초 폴링엔 자취 빼고
+    full = c.get("/api/v1/watch/cases/w1/search").json()                                          # 장면 열 때만 자취
+    assert full["model"] == "b" and full["methods"]["확장 사각"]["trace"]["found_step"] == 1
+
+
+def test_search_get_without_result_404(tmp_path):
+    w, c = make(tmp_path)
+    _confirmed(w)
+    assert c.get("/api/v1/watch/cases/w1/search").status_code == 404
+    assert c.get("/api/v1/watch/cases/w9/search").status_code == 404
+
+
+def test_search_post_unknown_report_404(tmp_path):
+    w, c = make(tmp_path)
+    assert c.post("/api/v1/watch/cases/w9/search", json=RESULT).status_code == 404
+
+
+def test_search_post_rejects_remote_client(tmp_path):
+    w, c = make(tmp_path)
+    _confirmed(w)
+    remote = TestClient(c.app, client=("10.0.0.5", 50000))
+    assert remote.post("/api/v1/watch/cases/w1/search", json=RESULT).status_code == 403
+
+
+def test_search_post_live_persists(tmp_path):
+    w, lw, c = make_both(tmp_path)
+    w.store.save_report({"id": "L1", "key": "gap:7:T", "kind": "gap", "mmsi": ["7"], "answer": {}, "status": "confirmed",
+                         "created_at": "2099-01-01T00:00:00+00:00"})
+    assert c.post("/api/v1/watch/cases/L1/search", json=RESULT).status_code == 200
+    assert Store(str(tmp_path / "d.sqlite3")).load_reports()[0]["search"]["model"] == "a"
+    sc = c.get("/api/v1/watch/state?mode=live").json()["search_counts"]
+    assert sc == {"n": 1, "methods": {"확장 사각": {"k": 1, "n": 1}}}

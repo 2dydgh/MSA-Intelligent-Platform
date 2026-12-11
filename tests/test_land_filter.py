@@ -84,3 +84,24 @@ def test_real_korea_peninsula_blocks(real_land):
 def test_real_open_sea_clear(real_land):
     """남해 열린 바다 직선은 육지를 관통하지 않아야 함."""
     assert land_filter.is_land_between(31.0, 127.0, 31.0, 129.0) is False
+
+
+def test_loaded_polygons_are_prepared(tmp_path, monkeypatch):
+    """육지 폴리곤(유라시아 하나에 27만 꼭짓점)을 준비(prepare)해 두지 않으면 교차 검사 한 번에 14 ms —
+    배 4천 척이면 충돌 분석 한 주기가 160 초가 돼 'ML 예측 꺼짐'이 뜬다."""
+    import pickle
+
+    import shapely
+    from shapely.geometry import box
+
+    for k in ("_land_geom", "_land_tree", "_loaded"):   # 끝나면 원래 전역으로
+        monkeypatch.setattr(land_filter, k, getattr(land_filter, k))
+    shp = tmp_path / "land.shp"
+    with open(land_filter._get_cache_path(str(shp)), "wb") as f:
+        pickle.dump([box(126, 33, 127, 34)], f)
+    shp.write_bytes(b"")   # 캐시가 원본보다 새것이어야 캐시를 쓴다
+    import os
+    os.utime(land_filter._get_cache_path(str(shp)), None)
+    land_filter._load_land_index_sync(str(shp))
+    assert all(shapely.is_prepared(g) for g in land_filter._land_geom)
+    assert land_filter.is_land_between(33.5, 125.5, 33.5, 127.5) and not land_filter.is_land_between(32.5, 125.5, 32.5, 127.5)

@@ -1,6 +1,6 @@
 // ── 감시 패널 — 실시간 / 6월 재생. /api/v1/watch/* 를 패널이 열려 있는 동안만 2.5 초마다 폴링 ──
 // 보고 카드: 종류 · 해역 / 한 줄 / AI 조사 결과(접힘) / [확인][기각][더 조사]. 카드 누르면 근거를 3D 지도에.
-// 순수 함수(statsLine·clockText·headLine·liveLines·statusLabel)는 node:test 공용.
+// 순수 함수(statsLine·clockText·headLine·liveLines·statusLabel·verdict·reportDraws)는 node:test 공용.
 (function (root) {
   'use strict';
 
@@ -9,6 +9,64 @@
   var STATUS = { confirmed: '확인됨(의심 건)', dismissed: '기각됨(정상)', expired: '만료 — 24시간 판단 없음' };
 
   function statusLabel(status) { return STATUS[status] || status; }
+
+  // AI 답 첫머리의 `판정: 의심 높음|의심 낮음|판단 불가 — 이유` — 형식이 어긋나면 null(전체 글만 보임)
+  var LEVEL = { '의심 높음': 'high', '의심 낮음': 'low', '판단 불가': 'unknown' };
+  function verdict(text) {
+    var m = /판정\s*[:：]\s*(?:\*\*)?\s*(의심 높음|의심 낮음|판단 불가)\s*(?:\*\*)?\s*[—–-]+\s*([^\n]+)/.exec(String(text || '').slice(0, 400));
+    return m ? { level: LEVEL[m[1]], label: m[1], reason: m[2].replace(/\*\*/g, '').trim() } : null;
+  }
+
+  // 지도에 그릴 근거 — 기본은 보고 사건만('focus': 끊긴 구간 + 직전·직후 30분 항적). 몇 시간 치 항적·주변 배 끊김은
+  // 무엇을 볼지 흐려서, 본문 칩(r6 등)을 눌렀을 때 그 근거만 더한다.
+  function reportDraws(rep, rid) {
+    var acts = (rep && rep.answer && Array.isArray(rep.answer.actions)) ? rep.answer.actions : [];
+    var out = acts.filter(function (a) {
+      return a && a.action === 'draw_evidence' && (a.rid === 'focus' || (rid && a.rid === rid));
+    });
+    if (out.some(function (a) { return a.rid === 'focus'; })) return out;
+    // 포커스가 생기기 전 옛 보고 — AI 가 그린 것 중 보고 배(MMSI) 항목만 모아 포커스로 (backend/analyst/cases.py 와 같은 규칙)
+    var m = String(((rep && rep.mmsi) || [''])[0]);
+    var mine = !m ? [] : acts.filter(function (a) { return a && a.action === 'draw_evidence'; })
+      .reduce(function (xs, a) { return xs.concat(a.items || []); }, [])
+      .filter(function (it) { var l = String(it.label || ''); return l === m || l.indexOf(m + ' ·') === 0; });
+    return mine.length ? [{ action: 'draw_evidence', rid: 'focus', kind: rep.kind, items: mine }].concat(out) : out;
+  }
+
+  // UniTower 수색 재현(learn/eval_cases.py) 결과 — 확인된 끊김 보고에만. 방법 순서 고정, 없는 방법은 건너뜀
+  var SEARCH_ORDER = ['확장 사각', '확률 추종', '지그재그', 'RL'];
+
+  function searchLine(rep) {
+    if (!rep || rep.kind !== 'gap' || rep.status !== 'confirmed') return null;
+    var r = rep.search;
+    if (!r) return '수색 재현 대기';
+    if (r.excluded) return '수색 재현 제외 — ' + r.excluded;
+    var parts = SEARCH_ORDER.filter(function (m) { return r.methods && r.methods[m]; }).map(function (m) {
+      var x = r.methods[m];
+      return m + (x.found ? ' ' + Number(x.min).toFixed(1) + '분' : ' 미발견');
+    });
+    return '수색 재현(직선 근사): ' + parts.join(' · ');
+  }
+
+  function _wilson(k, n) {   // 95% 구간(%) — 사례가 적을 때 정규 근사보다 덜 터무니없다
+    var z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d;
+    var h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+    return [Math.round((c - h) * 100), Math.round((c + h) * 100)];
+  }
+
+  // 서버가 센 실시간 확인 끊김 전체(search_counts: {n, methods: {방법: {k, n}}}) — 재생(6월)은 강화학습 학습 기간과 겹쳐 뺀다.
+  // 직선 근사 편향은 learn/results/approx.json 실측(합성 2,000판, 기준선 3개: −4.4~−8.7%p)
+  function searchSummary(sc) {
+    if (!sc || !sc.n) return null;
+    var parts = SEARCH_ORDER.map(function (m) {
+      var c = sc.methods && sc.methods[m];
+      if (!c || !c.n) return null;
+      var ci = _wilson(c.k, c.n);
+      return m + ' ' + Math.round(c.k / c.n * 100) + '% [' + ci[0] + '–' + ci[1] + '%]';
+    }).filter(Boolean);
+    return '수색 재현(직선 근사) n=' + sc.n + ' · ' + parts.join(' · ') + (sc.n < 20 ? ' · 사례 수 부족' : '') +
+      ' · 직선 근사는 실제 경로보다 발견율이 4–9%p 낮게 나옴';
+  }
 
   function statsLine(st) {
     var exp = st && st.expired ? ' · 만료 ' + st.expired : '';   // 실시간만 — 사람이 다 못 본 보고 수
@@ -50,13 +108,24 @@
       .then(function (r) { return r.json(); });
   }
 
-  function _drawReport(rep) {
-    if (!root.EvidenceMap || !rep.answer || !Array.isArray(rep.answer.actions)) return;
-    var draws = rep.answer.actions.filter(function (a) { return a && a.action === 'draw_evidence'; });
-    root.EvidenceMap.clear();
-    draws.forEach(root.EvidenceMap.draw);
-    if (draws.length) root.EvidenceMap.fit();
+  // 6월 재생 보고(id 가 L 이 아님)는 오늘 지구본 위에 그려지므로 '지난 기록'임을 띠로 밝힌다
+  function replayBand(rep) {
+    if (!rep || /^L/.test(rep.id || '')) return null;
+    var at = rep.at ? String(rep.at).replace('T', ' ').replace(/Z$/, '') + ' UTC · ' : '';
+    return '6월 기록 재생 · ' + at + '지금 떠 있는 배 아님';
   }
+
+  function drawReport(rep, rid) {
+    var E = root.EvidenceMap;
+    if (!E) return;
+    var draws = reportDraws(rep, rid);
+    E.clear();
+    draws.forEach(E.draw);
+    var band = draws.length ? replayBand(rep) : null;
+    if (band) { E.band(band); E.dimLive(true); }   // 지난 기록을 볼 땐 지금 배를 흐리게 — clear() 가 되돌린다
+    if (draws.length) E.fit();
+  }
+  var _drawReport = drawReport;
 
   function _answerHtml(rep) {
     var text = (rep.answer && rep.answer.text) || '';
@@ -80,6 +149,26 @@
     var title = document.createElement('div'); title.className = 'feed-title'; title.textContent = rep.title;
     var body = document.createElement('div'); body.className = 'feed-body'; body.textContent = rep.summary;
     c.appendChild(meta); c.appendChild(title); c.appendChild(body);
+    var v = verdict(rep.answer && rep.answer.text);
+    if (v) {
+      var vd = document.createElement('div'); vd.className = 'watch-verdict watch-verdict-' + v.level;
+      var vl = document.createElement('b'); vl.textContent = v.label;
+      vd.appendChild(vl); vd.appendChild(document.createTextNode(' — ' + v.reason));
+      c.appendChild(vd);
+    }
+    var sl = searchLine(rep);
+    if (sl) {
+      var sd = document.createElement('div'); sd.className = 'watch-search'; sd.textContent = sl;
+      if (rep.search && rep.search.methods && Object.keys(rep.search.methods).length) {   // 자취가 있으면 눌러서 장면 재생
+        sd.dataset.act = 'search'; sd.setAttribute('role', 'button'); sd.tabIndex = 0; sd.classList.add('watch-search-open');
+      }
+      c.appendChild(sd);
+    }
+    if (Array.isArray(rep.facts) && rep.facts.length) {   // 코드가 계산한 사실 — AI 문장과 별개
+      var ul = document.createElement('ul'); ul.className = 'watch-facts';
+      rep.facts.forEach(function (f) { var li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+      c.appendChild(ul);
+    }
 
     if (rep.status === 'failed') {
       var f = document.createElement('div'); f.className = 'watch-status'; f.textContent = '조사 실패 — 정원에 넣지 않음';
@@ -106,6 +195,11 @@
     } else {
       var s = document.createElement('div'); s.className = 'watch-status';
       s.textContent = statusLabel(rep.status);
+      if (/^L/.test(rep.id) && (rep.status === 'confirmed' || rep.status === 'dismissed')) {   // 실시간만 — 잘못 누른 판단
+        var u = document.createElement('button'); u.type = 'button'; u.className = 'watch-btn watch-undo';
+        u.dataset.act = 'undo'; u.textContent = '되돌리기';
+        s.appendChild(u);
+      }
       c.appendChild(s);
     }
     return c;
@@ -133,6 +227,8 @@
       $('watchToggle').textContent = s.running ? '정지' : '재생 시작';
     }
     $('watchStats').textContent = statsLine(s.stats);
+    var sum = $('watchSearchSum'), sumText = searchSummary(s.search_counts);
+    if (sum) { sum.textContent = sumText || ''; sum.hidden = !sumText; }
 
     var badge = $('watchBadge');
     if (badge) { badge.textContent = s.open.length; badge.style.display = s.open.length ? '' : 'none'; }
@@ -181,12 +277,19 @@
       var b = $(m[0]);
       if (b) b.addEventListener('click', function () { if (_mode !== m[1]) { _mode = m[1]; refresh(); } });
     });
+    $('watchList').addEventListener('keydown', function (e) {   // 수색 재현 줄(role=button) — Enter·Space
+      var sr = e.target.closest('[data-act="search"]');
+      if (!sr || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); sr.click();
+    });
     $('watchList').addEventListener('click', function (e) {
       var card = e.target.closest('.watch-card');
       var rep = card && _find(card.dataset.id);
       if (!rep) return;
       var chip = e.target.closest('.chat-ev');
-      if (chip) { _drawReport(rep); if (root.EvidenceMap) root.EvidenceMap.focus(chip.getAttribute('data-rid')); return; }
+      if (chip) { _drawReport(rep, chip.getAttribute('data-rid')); if (root.EvidenceMap) root.EvidenceMap.focus(chip.getAttribute('data-rid')); return; }
+      if (e.target.closest('[data-act="search"]')) { if (root.SearchReplay) root.SearchReplay.open(rep); return; }
+      if (root.SearchReplay) root.SearchReplay.close();   // 다른 카드·버튼을 누르면 재생 중인 장면을 접는다(옛 장면이 덧그려지지 않게)
       var btn = e.target.closest('.watch-btn');
       if (!btn) { if (!e.target.closest('summary')) _drawReport(rep); return; }
       if (btn.dataset.act === 'more') { if (root.ChatUI) root.ChatUI.investigate(rep); _drawReport(rep); return; }   // 챗을 먼저 열어야 fit 이 그 몫을 비운다
@@ -197,7 +300,8 @@
     document.querySelector('.rail-icon[data-panel="watch"]').addEventListener('click', function () { setTimeout(refresh, 50); });
   }
 
-  var api = { statsLine: statsLine, clockText: clockText, headLine: headLine, liveLines: liveLines, statusLabel: statusLabel,
+  var api = { statsLine: statsLine, clockText: clockText, headLine: headLine, liveLines: liveLines, statusLabel: statusLabel, verdict: verdict, reportDraws: reportDraws,
+    searchLine: searchLine, searchSummary: searchSummary, replayBand: replayBand, drawReport: drawReport,
     init: init, refresh: refresh };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

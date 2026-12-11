@@ -91,9 +91,56 @@
     v.scene.requestRender && v.scene.requestRender();
   }
 
-  function clear() {
+  // keep=true: 그림만 지우고 흐림·띠는 둔다(수색 재현이 걸음마다 다시 그릴 때)
+  function clear(keep) {
     _shapes = [];
     if (_ds) _ds.entities.removeAll();
+    if (keep !== true) { dimLive(false); band(null); }
+  }
+
+  // 지금 떠 있는 배(·위성·항공기) 흐리게 — 근거(지난 기록·시뮬레이션)와 섞여 보이지 않게.
+  // 맨 위 primitive 모음만 건드린다: 아이콘은 투명도 0.25, 이름·선·점은 숨김. 근거 층은 entity 라 영향 없음.
+  // ponytail: 흐린 동안 새로 들어온 배는 2초마다 다시 흐린다(수신 갱신 경로를 건드리지 않으려고)
+  var _dim = null;
+  function dimLive(on) {
+    var v = _viewer(), C = root.Cesium;
+    if (!v || !C) return;
+    if (!on) {
+      if (!_dim) return;
+      clearInterval(_dim.timer);
+      _dim.saved.forEach(function (x) { x[0].show = x[1]; });
+      _dim.bbs.forEach(function (b) { try { b.color = C.Color.WHITE; } catch (e) { /* 그새 지워진 배 */ } });
+      _dim = null;
+      return;
+    }
+    if (_dim) return;
+    _dim = { saved: [], bbs: [], timer: null };
+    var prims = v.scene.primitives, faint = new C.Color(1, 1, 1, 0.25);
+    function apply() {
+      for (var i = 0; i < prims.length; i++) {
+        var p = prims.get(i);
+        if (p instanceof C.BillboardCollection) {
+          for (var j = 0; j < p.length; j++) { var b = p.get(j); if (b.color.alpha !== 0.25) { b.color = faint; _dim.bbs.push(b); } }
+        } else if ((p instanceof C.LabelCollection || p instanceof C.PolylineCollection || p instanceof C.PointPrimitiveCollection) && p.show) {
+          _dim.saved.push([p, p.show]); p.show = false;
+        }
+      }
+    }
+    apply();
+    _dim.timer = setInterval(apply, 2000);
+  }
+
+  var _bandEl = null;
+  function band(text) {
+    if (typeof document === 'undefined') return;
+    if (!_bandEl) {
+      var host = document.getElementById('mapArea');
+      if (!host || !text) return;
+      _bandEl = document.createElement('div'); _bandEl.className = 'evidence-band'; _bandEl.setAttribute('role', 'status');
+      host.appendChild(_bandEl);
+    }
+    _bandEl.textContent = text || '';
+    _bandEl.hidden = !text;
   }
 
   // 열린 챗 패널이 가리는 왼쪽만큼 범위를 서쪽으로 늘려, 근거가 패널 오른쪽에 보이게
@@ -129,7 +176,7 @@
     return true;
   }
 
-  var api = { toShapes: toShapes, bounds: bounds, draw: draw, clear: clear, focus: focus, fit: fit };
+  var api = { toShapes: toShapes, bounds: bounds, draw: draw, clear: clear, focus: focus, fit: fit, dimLive: dimLive, band: band };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

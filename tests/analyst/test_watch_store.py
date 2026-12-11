@@ -41,3 +41,17 @@ def test_old_db_without_mode_column_is_migrated(tmp_path):
     db.commit(); db.close()
     s = Store(p)
     assert s.stats()["confirmed"] == 1 and s.stats("live")["decided"] == 0
+
+
+def test_extra_survives_reload_and_old_file_migrates(tmp_path):
+    p = str(tmp_path / "d.sqlite3")
+    old = sqlite3.connect(p)   # extra 열 없는 옛 표
+    old.execute("""create table reports (id text primary key, mode text, key text, kind text, area text, at text, mmsi text,
+                   score real, title text, summary text, answer text, status text, created_at text)""")
+    old.commit(); old.close()
+    s = Store(p)
+    rep = {"id": "L1", "key": "k", "kind": "gap", "mmsi": ["1"], "answer": {}, "status": "confirmed", "created_at": "2026-12-10T00:00",
+           "event": {"mmsi": "1"}, "facts": ["f"], "pre_track": [[1.0, 2.0, 3.0, 4.0]], "search": {"model": "x"}}
+    s.save_report(rep)
+    got = Store(p).load_reports()[0]
+    assert got["event"] == {"mmsi": "1"} and got["facts"] == ["f"] and got["pre_track"] == [[1.0, 2.0, 3.0, 4.0]] and got["search"] == {"model": "x"}
