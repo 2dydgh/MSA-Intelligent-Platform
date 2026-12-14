@@ -1,12 +1,13 @@
 """두 배의 맥락 — 충돌 경보가 진짜 위험인지 정상 작업인지 가를 단서(순수 계산). 에이전트 도구 pair_context 가 쓴다."""
+
 from backend.analyst.types import Point
 from backend.services.collision_analyzer import _haversine_nm
 
 from .anchorages import in_anchorage
 from .frames import _bearing
 
-WINDOW_S = 600   # 기동은 최근 10분
-TREND_S = 300    # 거리 추이는 최근 5분
+WINDOW_S = 600  # 기동은 최근 10분
+TREND_S = 300  # 거리 추이는 최근 5분
 
 
 def _maneuver(pts: list[Point]) -> dict:
@@ -28,7 +29,13 @@ def pair_context(track_a: list[Point], track_b: list[Point], kind_a: str, kind_b
     d_now = _haversine_nm(*_at(track_a, t)[1:3], *_at(track_b, t)[1:3])
     d_then = _haversine_nm(*_at(track_a, t - TREND_S)[1:3], *_at(track_b, t - TREND_S)[1:3])
     lat, lon = (track_a[-1][1] + track_b[-1][1]) / 2, (track_a[-1][2] + track_b[-1][2]) / 2
-    return {"kinds": [kind_a, kind_b], "distance_nm": round(d_now, 3), "distance_5min_ago_nm": round(d_then, 3),
-            "distance_trend": "줄어듦" if d_now < d_then - 0.01 else "늘어남" if d_now > d_then + 0.01 else "그대로",
-            "maneuver_a": _maneuver(track_a), "maneuver_b": _maneuver(track_b),
-            "tug_involved": "tug" in (kind_a, kind_b), "in_anchorage": in_anchorage(cells, lat, lon)}
+    return {
+        "kinds": [kind_a, kind_b],
+        "distance_nm": round(d_now, 3),
+        "distance_5min_ago_nm": round(d_then, 3),
+        "distance_trend": "줄어듦" if d_now < d_then - 0.01 else "늘어남" if d_now > d_then + 0.01 else "그대로",
+        "maneuver_a": _maneuver(track_a),
+        "maneuver_b": _maneuver(track_b),
+        "tug_involved": "tug" in (kind_a, kind_b),
+        "in_anchorage": in_anchorage(cells, lat, lon),
+    }

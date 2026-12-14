@@ -1,9 +1,24 @@
 """충돌 조사 질문과 판정 읽기 (backend/vts/verdict.py)"""
+
 from backend.vts.verdict import collision_question, parse_verdict
 
-RISK = {"ship_a": {"mmsi": "440111111", "name": "A MARU", "type": "cargo", "lat": 35.0, "lng": 129.1, "sog": 12.0, "cog": 0.0},
-        "ship_b": {"mmsi": "440222222", "name": "", "type": "tug", "lat": 35.02, "lng": 129.1, "sog": 8.0, "cog": 180.0},
-        "tcpa_min": 6.5, "dcpa_nm": 0.12, "current_dist_nm": 1.2, "severity": "danger", "encounter": "head-on"}
+RISK = {
+    "ship_a": {
+        "mmsi": "440111111",
+        "name": "A MARU",
+        "type": "cargo",
+        "lat": 35.0,
+        "lng": 129.1,
+        "sog": 12.0,
+        "cog": 0.0,
+    },
+    "ship_b": {"mmsi": "440222222", "name": "", "type": "tug", "lat": 35.02, "lng": 129.1, "sog": 8.0, "cog": 180.0},
+    "tcpa_min": 6.5,
+    "dcpa_nm": 0.12,
+    "current_dist_nm": 1.2,
+    "severity": "danger",
+    "encounter": "head-on",
+}
 
 
 def test_parse_each_verdict():
@@ -21,5 +36,16 @@ def test_missing_line_is_unknown():
 
 def test_question_contains_facts_and_format():
     q = collision_question(RISK)
-    for s in ("440111111", "440222222", "0.12", "6.5", "head-on", "danger", "pair_context", "판정: 위험", "판정: 정상 작업", "판정: 모름"):
+    for s in (
+        "440111111",
+        "440222222",
+        "0.12",
+        "6.5",
+        "head-on",
+        "danger",
+        "pair_context",
+        "판정: 위험",
+        "판정: 정상 작업",
+        "판정: 모름",
+    ):
         assert s in q

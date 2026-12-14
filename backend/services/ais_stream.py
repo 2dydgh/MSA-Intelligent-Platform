@@ -19,7 +19,7 @@ from . import history_writer
 
 logger = logging.getLogger(__name__)
 
-from backend.config import AIS_KEY, AIS_BOUNDING_BOX, AIS_DISABLED, AIS_WS_URL
+from backend.config import AIS_BOUNDING_BOX, AIS_DISABLED, AIS_KEY, AIS_WS_URL
 
 API_KEY = AIS_KEY
 
@@ -432,8 +432,16 @@ def _dr_r80_m(minutes: float) -> float:
 
 def _dark_entry(mmsi: int, v: dict, lat: float, lng: float, v_type: str, lost_at: float) -> dict:
     """다크 추적 항목 — 끊긴 순간의 침로·속력까지(예측 위치용). 두 등록 경로(신호 소실 검사·수신 루프 정리)가 같이 쓴다"""
-    return {"mmsi": mmsi, "name": v.get("name", "UNKNOWN"), "lat": lat, "lng": lng, "vessel_type": v_type,
-            "sog": v.get("sog", 0) or 0, "cog": v.get("cog", 0) or 0, "lost_at": lost_at}
+    return {
+        "mmsi": mmsi,
+        "name": v.get("name", "UNKNOWN"),
+        "lat": lat,
+        "lng": lng,
+        "vessel_type": v_type,
+        "sog": v.get("sog", 0) or 0,
+        "cog": v.get("cog", 0) or 0,
+        "lost_at": lost_at,
+    }
 
 
 def _dead_reckon(lat: float, lng: float, sog_kn: float, cog_deg: float, elapsed_s: float) -> tuple[float, float]:
@@ -442,8 +450,7 @@ def _dead_reckon(lat: float, lng: float, sog_kn: float, cog_deg: float, elapsed_
         return lat, lng
     d = sog_kn * 0.514444 * elapsed_s
     c = math.radians(cog_deg)
-    return (lat + d * math.cos(c) / 111320,
-            lng + d * math.sin(c) / (111320 * math.cos(math.radians(lat))))
+    return (lat + d * math.cos(c) / 111320, lng + d * math.sin(c) / (111320 * math.cos(math.radians(lat))))
 
 
 def _maybe_alert(alert_type: str, mmsi: int, data: dict):
@@ -529,14 +536,14 @@ def dark_view(d: dict, elapsed_s: float) -> dict | None:
         "lat": d["lat"],
         "lng": d["lng"],
         "vessel_type": d["vessel_type"],
-        "sog": sog,                            # 끊길 때 속력(노트)·침로 — UniTower 단서로 보낼 때
+        "sog": sog,  # 끊길 때 속력(노트)·침로 — UniTower 단서로 보낼 때
         "cog": d.get("cog", 0),
         "lost_at": datetime.fromtimestamp(d["lost_at"], tz=UTC).isoformat(),
         "minutes_dark": int(elapsed_s / 60),
-        "pred_lat": round(pred_lat, 5),        # 예측 위치(추측 항법) — 반경 원의 중심
+        "pred_lat": round(pred_lat, 5),  # 예측 위치(추측 항법) — 반경 원의 중심
         "pred_lng": round(pred_lng, 5),
-        "radius_nm": round(radius_nm, 1),      # 80% 가 드는 반경(실측)
-        "radius_max_nm": round(radius_max_nm, 1),   # 최고 속력으로 갈 수 있는 끝(상한)
+        "radius_nm": round(radius_nm, 1),  # 80% 가 드는 반경(실측)
+        "radius_max_nm": round(radius_max_nm, 1),  # 최고 속력으로 갈 수 있는 끝(상한)
     }
 
 
@@ -658,7 +665,13 @@ def _ais_stream_loop():
             # 핸들을 모듈 전역에 저장해 stop_ais_stream() 에서 확실히 죽인다
             # (안 그러면 dev 재시작마다 고아 프록시가 쌓여 같은 키로 동시 연결 → 429).
             process = subprocess.Popen(
-                ["node", proxy_script, "", AIS_BOUNDING_BOX, AIS_WS_URL],   # 키는 env 로 — 인자는 ps 에 보인다(공유 서버)
+                [
+                    "node",
+                    proxy_script,
+                    "",
+                    AIS_BOUNDING_BOX,
+                    AIS_WS_URL,
+                ],  # 키는 env 로 — 인자는 ps 에 보인다(공유 서버)
                 env={**os.environ, "AIS_API_KEY": API_KEY},
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

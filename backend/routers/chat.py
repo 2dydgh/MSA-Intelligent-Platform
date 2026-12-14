@@ -1,7 +1,7 @@
 """Chat API endpoint for LLM agent interaction."""
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -38,8 +38,8 @@ def _replay_ctx(context: dict) -> Ctx | None:
     t = ((context or {}).get("watch_report") or {}).get("replay_now")
     if not t:
         return None
-    now = datetime.fromisoformat(str(t).replace("Z", "+00:00"))
-    return Ctx(now=now if now.tzinfo else now.replace(tzinfo=timezone.utc), replay=True)
+    now = datetime.fromisoformat(str(t))
+    return Ctx(now=now if now.tzinfo else now.replace(tzinfo=UTC), replay=True)
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -47,8 +47,10 @@ async def post_chat(req: ChatRequest):
     """Process a chat message through the maritime LLM agent."""
     try:
         replay = _replay_ctx(req.context)
-        if replay is not None:   # 재생 조사는 실시간 화면 문맥(고른 배·항로 등)을 싣지 않는다 — 미래·현재 누출 금지
-            result = await analyst_agent.run(req.message, req.history, {"watch_report": req.context["watch_report"]}, ctx=replay)
+        if replay is not None:  # 재생 조사는 실시간 화면 문맥(고른 배·항로 등)을 싣지 않는다 — 미래·현재 누출 금지
+            result = await analyst_agent.run(
+                req.message, req.history, {"watch_report": req.context["watch_report"]}, ctx=replay
+            )
         elif ASSISTANT == "analyst":
             result = await analyst_agent.run(req.message, req.history, req.context)
         else:

@@ -38,6 +38,7 @@ def test_dark_list_route_removed():
 # ── 다크쉽 → UniTower 수색 요청 ──
 def test_unitower_cue_converts_and_forwards(monkeypatch):
     from backend.routers import ships
+
     sent = {}
 
     async def fake_post(url, payload):
@@ -45,11 +46,23 @@ def test_unitower_cue_converts_and_forwards(monkeypatch):
         return 200, {"ok": True, "id": "M-1"}
 
     monkeypatch.setattr(ships, "_post_unitower", fake_post)
-    resp = client.post("/api/v1/ships/dark/cue", json={"mmsi": 440155380, "name": "유조선 X", "lat": 35.08, "lng": 129.1,
-                                                         "sog": 10.0, "cog": 90.0, "minutes_dark": 40})
+    resp = client.post(
+        "/api/v1/ships/dark/cue",
+        json={
+            "mmsi": 440155380,
+            "name": "유조선 X",
+            "lat": 35.08,
+            "lng": 129.1,
+            "sog": 10.0,
+            "cog": 90.0,
+            "minutes_dark": 40,
+        },
+    )
     assert resp.status_code == 200 and resp.json() == {"ok": True, "id": "M-1"}
     p = sent["payload"]
-    assert sent["url"].endswith("/api/cues") and p["ref"] == "440155380" and p["lon"] == 129.1 and p["lost_min_ago"] == 40
+    assert (
+        sent["url"].endswith("/api/cues") and p["ref"] == "440155380" and p["lon"] == 129.1 and p["lost_min_ago"] == 40
+    )
     assert abs(p["speed_mps"] - 5.144) < 1e-3 and p["max_speed_mps"] >= p["speed_mps"] and p["course_deg"] == 90.0
 
 
@@ -60,7 +73,9 @@ def test_unitower_cue_reports_unitower_down(monkeypatch):
         raise OSError("connection refused")
 
     monkeypatch.setattr(ships, "_post_unitower", down)
-    resp = client.post("/api/v1/ships/dark/cue", json={"mmsi": 1, "lat": 35.08, "lng": 129.1, "sog": 5, "cog": 0, "minutes_dark": 40})
+    resp = client.post(
+        "/api/v1/ships/dark/cue", json={"mmsi": 1, "lat": 35.08, "lng": 129.1, "sog": 5, "cog": 0, "minutes_dark": 40}
+    )
     assert resp.status_code == 503 and "UniTower" in resp.json()["detail"]
 
 

@@ -94,14 +94,17 @@ def test_loaded_polygons_are_prepared(tmp_path, monkeypatch):
     import shapely
     from shapely.geometry import box
 
-    for k in ("_land_geom", "_land_tree", "_loaded"):   # 끝나면 원래 전역으로
+    for k in ("_land_geom", "_land_tree", "_loaded"):  # 끝나면 원래 전역으로
         monkeypatch.setattr(land_filter, k, getattr(land_filter, k))
     shp = tmp_path / "land.shp"
     with open(land_filter._get_cache_path(str(shp)), "wb") as f:
         pickle.dump([box(126, 33, 127, 34)], f)
-    shp.write_bytes(b"")   # 캐시가 원본보다 새것이어야 캐시를 쓴다
+    shp.write_bytes(b"")  # 캐시가 원본보다 새것이어야 캐시를 쓴다
     import os
+
     os.utime(land_filter._get_cache_path(str(shp)), None)
     land_filter._load_land_index_sync(str(shp))
     assert all(shapely.is_prepared(g) for g in land_filter._land_geom)
-    assert land_filter.is_land_between(33.5, 125.5, 33.5, 127.5) and not land_filter.is_land_between(32.5, 125.5, 32.5, 127.5)
+    assert land_filter.is_land_between(33.5, 125.5, 33.5, 127.5) and not land_filter.is_land_between(
+        32.5, 125.5, 32.5, 127.5
+    )

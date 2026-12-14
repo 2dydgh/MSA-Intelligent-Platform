@@ -49,7 +49,7 @@ def _load_land_index_sync(shapefile_path: str) -> None:
         try:
             with open(cache_path, "rb") as f:
                 polygons = pickle.load(f)
-            shapely.prepare(polygons)   # 꼭짓점 27만 개 폴리곤 — 준비 안 하면 교차 검사 한 번 14 ms
+            shapely.prepare(polygons)  # 꼭짓점 27만 개 폴리곤 — 준비 안 하면 교차 검사 한 번 14 ms
             _land_geom = polygons
             _land_tree = STRtree(polygons)
             _loaded = True

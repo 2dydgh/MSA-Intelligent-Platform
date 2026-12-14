@@ -5,11 +5,12 @@
 
 DB 는 읽기만(분석 DB 풀, 읽기 전용 트랜잭션). 하루씩 읽고 하루씩 버린다(메모리).
 """
+
 import argparse
 import asyncio
 import json
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from itertools import product
 from pathlib import Path
 
@@ -23,14 +24,16 @@ from .truth import close_approaches, split_normal
 
 KS = (0.4, 0.6, 0.8, 1.0, 1.2, 1.5)
 TCPAS = (6.0, 10.0, 15.0, 20.0)
-NOTES = ["관제 해역은 부산 북항·신항 접근 해역 근사 상자(공식 VTS 구역 아님)",
-         "북항 안쪽(INNER_BASIN 상자)은 감시하지 않음 — 정답·경보 둘 다 뺌(항만 작업선 근접이 일상)",
-         "AIS 등급 정보가 이력에 없어 모두 A 로 보고 AA 기준 적용",
-         "침로는 이력 점(약 30초 간격)에서 계산 — 실시간 규칙과 완전히 같지 않음",
-         "기상은 과거값이 없어 채점에 쓰지 않음",
-         "하루 단위로 끊어 읽어 자정을 걸친 사건은 둘로 나뉠 수 있음",
-         "정박지는 6주 이력의 하루별 저속 장기 체류 군집(데이터로 만든 근사) — 에이전트 재생 채점도 같은 파일을 써 미래 날짜가 조금 섞임",
-         "경보는 그 시각까지 받은 마지막 보고 위치로(실시간과 같게), 정답은 앞뒤 점 보간 위치로 계산"]
+NOTES = [
+    "관제 해역은 부산 북항·신항 접근 해역 근사 상자(공식 VTS 구역 아님)",
+    "북항 안쪽(INNER_BASIN 상자)은 감시하지 않음 — 정답·경보 둘 다 뺌(항만 작업선 근접이 일상)",
+    "AIS 등급 정보가 이력에 없어 모두 A 로 보고 AA 기준 적용",
+    "침로는 이력 점(약 30초 간격)에서 계산 — 실시간 규칙과 완전히 같지 않음",
+    "기상은 과거값이 없어 채점에 쓰지 않음",
+    "하루 단위로 끊어 읽어 자정을 걸친 사건은 둘로 나뉠 수 있음",
+    "정박지는 6주 이력의 하루별 저속 장기 체류 군집(데이터로 만든 근사) — 에이전트 재생 채점도 같은 파일을 써 미래 날짜가 조금 섞임",
+    "경보는 그 시각까지 받은 마지막 보고 위치로(실시간과 같게), 정답은 앞뒤 점 보간 위치로 계산",
+]
 
 
 async def _day(d: datetime):
@@ -54,6 +57,7 @@ async def _day(d: datetime):
 def _plot(rows, chosen, budget, path):
     try:
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
@@ -72,8 +76,12 @@ def _plot(rows, chosen, budget, path):
 
 async def main(a):
     lo, hi = await db.history_bounds()
-    start = datetime.fromisoformat(a.start).replace(tzinfo=timezone.utc) if a.start else lo.replace(hour=0, minute=0, second=0, microsecond=0)
-    end = datetime.fromisoformat(a.end).replace(tzinfo=timezone.utc) if a.end else hi
+    start = (
+        datetime.fromisoformat(a.start).replace(tzinfo=UTC)
+        if a.start
+        else lo.replace(hour=0, minute=0, second=0, microsecond=0)
+    )
+    end = datetime.fromisoformat(a.end).replace(tzinfo=UTC) if a.end else hi
     rules = [Rule(k, tc) for k, tc in product(KS, TCPAS)]
     alarms = {r: [] for r in rules}
     truth, normal, cells, kinds_all, frames_n, n_basin = [], [], set(), {}, 0, 0
@@ -81,12 +89,12 @@ async def main(a):
     while d < end:
         days.append(d)
         d += timedelta(days=1)
-    for d in days:   # 1차: 정박지(하루별 군집의 합)
+    for d in days:  # 1차: 정박지(하루별 군집의 합)
         got = await _day(d)
         if got:
             cells |= await asyncio.to_thread(anc.anchorages, got[0])
     anc.save(cells, Path(a.out).parent / "anchorages.json")
-    for d in days:   # 2차: 정답·경보
+    for d in days:  # 2차: 정답·경보
         t_day = time.time()
         got = await _day(d)
         if not got:
@@ -95,9 +103,9 @@ async def main(a):
         kinds_all.update(kinds)
         t0 = d.timestamp()
 
-        def work():
-            fr = list(frames(tracks, kinds, t0, t0 + 86400 - 30))                  # 정답: 보간 위치
-            fa = frames(tracks, kinds, t0, t0 + 86400 - 30, interp=False)          # 경보: 그 시각까지 받은 마지막 보고만
+        def work(tracks=tracks, kinds=kinds, t0=t0):  # 이번 날 값을 묶어 스레드로 넘긴다
+            fr = list(frames(tracks, kinds, t0, t0 + 86400 - 30))  # 정답: 보간 위치
+            fa = frames(tracks, kinds, t0, t0 + 86400 - 30, interp=False)  # 경보: 그 시각까지 받은 마지막 보고만
             out = {r: [] for r in rules}
             for t, vs in fa:
                 if len(vs) < 2:
@@ -117,21 +125,38 @@ async def main(a):
         normal += n_
         for r in rules:
             alarms[r] += out[r]
-        print(d.date(), f"배 {len(tracks)} · 정답 {len(r_)} · 북항안 {len(basin)} · 정상작업 {len(n_)} · 기본규칙 경보 {len(out[Rule()])} · {time.time() - t_day:.0f}s", flush=True)
+        print(
+            d.date(),
+            f"배 {len(tracks)} · 정답 {len(r_)} · 북항안 {len(basin)} · 정상작업 {len(n_)} · 기본규칙 경보 {len(out[Rule()])} · {time.time() - t_day:.0f}s",
+            flush=True,
+        )
     hours = frames_n * 30 / 3600
     eps = {r: [e for e in episodes(al) if not in_basin(*pair_mid(e["first"]))] for r, al in alarms.items()}
     rows = sweep(eps, truth, normal, hours)
     chosen = pick(rows, a.budget)
     base = score(eps[Rule()], truth, normal, hours)
     best_rule = Rule(**chosen["rule"]) if chosen else Rule()
-    res = {"dataset": f"부산 관제 해역 AIS 이력 {start:%Y-%m-%d}~{end:%Y-%m-%d}, 기록 있는 시간 {hours:.0f}h",
-           "truth_def": "두 배 모두 2노트 이상·실제 거리 0.3해리 미만(같은 쌍 10분 안 재근접은 한 사건). 예인선·정박지 근접은 정상 작업으로 따로",
-           "catch_def": "같은 쌍 첫 경보가 최근접 30분 전~5분 전(recall_10 은 10분 전)",
-           "approx_notes": NOTES, "budget": a.budget, "hours": hours, "box": VTS_BOX, "inner_basin": INNER_BASIN, "n_basin_events": n_basin,
-           "current_rule": {"rule": {"k": 1.0, "tcpa_max": 20.0}, **base},
-           "pick": chosen, "pick_score": score(eps[best_rule], truth, normal, hours) if chosen else None,
-           "rows": rows, "truth": truth, "normal": normal, "kinds": kinds_all,
-           "pick_episodes": [{k: e[k] for k in ("pair", "t_first", "t_last", "severity", "n", "first")} for e in eps[best_rule]]}
+    res = {
+        "dataset": f"부산 관제 해역 AIS 이력 {start:%Y-%m-%d}~{end:%Y-%m-%d}, 기록 있는 시간 {hours:.0f}h",
+        "truth_def": "두 배 모두 2노트 이상·실제 거리 0.3해리 미만(같은 쌍 10분 안 재근접은 한 사건). 예인선·정박지 근접은 정상 작업으로 따로",
+        "catch_def": "같은 쌍 첫 경보가 최근접 30분 전~5분 전(recall_10 은 10분 전)",
+        "approx_notes": NOTES,
+        "budget": a.budget,
+        "hours": hours,
+        "box": VTS_BOX,
+        "inner_basin": INNER_BASIN,
+        "n_basin_events": n_basin,
+        "current_rule": {"rule": {"k": 1.0, "tcpa_max": 20.0}, **base},
+        "pick": chosen,
+        "pick_score": score(eps[best_rule], truth, normal, hours) if chosen else None,
+        "rows": rows,
+        "truth": truth,
+        "normal": normal,
+        "kinds": kinds_all,
+        "pick_episodes": [
+            {k: e[k] for k in ("pair", "t_first", "t_last", "severity", "n", "first")} for e in eps[best_rule]
+        ],
+    }
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, ensure_ascii=False, default=str))
     _plot(rows, chosen, a.budget, Path(a.out).parent / "curve.png")

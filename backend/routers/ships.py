@@ -25,11 +25,12 @@ async def get_ships():
 
 class DarkCue(BaseModel):
     """UniTower 수색 단서 — 마지막 위치·끊길 때 침로·속력·끊긴 지 몇 분(AI 채팅 수색 요청 카드가 보냄)"""
+
     mmsi: int
     name: str = ""
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
-    sog: float = Field(ge=0, le=60)          # 노트
+    sog: float = Field(ge=0, le=60)  # 노트
     cog: float = 0.0
     minutes_dark: float = Field(ge=0, le=720)
 
@@ -54,21 +55,34 @@ async def dark_cue_status():
         body = await _get_unitower(config.UNITOWER_URL.rstrip("/") + "/api/cues")
     except (OSError, httpx.HTTPError, ValueError) as e:
         raise HTTPException(status_code=503, detail="UniTower 에 닿지 않음") from e
-    return {"cues": {c["ref"]: {k: c[k] for k in ("id", "status", "coverage_pct")} for c in body.get("cues", []) if c.get("ref")}}
+    return {
+        "cues": {
+            c["ref"]: {k: c[k] for k in ("id", "status", "coverage_pct")} for c in body.get("cues", []) if c.get("ref")
+        }
+    }
 
 
 @router.post("/ships/dark/cue")
 async def send_dark_cue(cue: DarkCue):
     """AIS 끊긴 배 → UniTower 수색 요청. UniTower 단서 형식(m/s·도)으로 바꿔 보낸다 — 임무 시작은 UniTower 운용자가"""
     speed = cue.sog * 0.514444
-    payload = {"ref": str(cue.mmsi), "name": cue.name[:40], "lat": cue.lat, "lon": cue.lng, "lost_min_ago": cue.minutes_dark,
-               "course_deg": cue.cog % 360, "speed_mps": round(speed, 3),
-               "max_speed_mps": round(speed * 1.5, 3)}   # ponytail: 최고 속력은 마지막 속력의 1.5배로 어림 — 선종별 값이 있으면 그걸로
+    payload = {
+        "ref": str(cue.mmsi),
+        "name": cue.name[:40],
+        "lat": cue.lat,
+        "lon": cue.lng,
+        "lost_min_ago": cue.minutes_dark,
+        "course_deg": cue.cog % 360,
+        "speed_mps": round(speed, 3),
+        "max_speed_mps": round(speed * 1.5, 3),
+    }  # ponytail: 최고 속력은 마지막 속력의 1.5배로 어림 — 선종별 값이 있으면 그걸로
     try:
         status, body = await _post_unitower(config.UNITOWER_URL.rstrip("/") + "/api/cues", payload)
     except (OSError, httpx.HTTPError) as e:
         logger.warning(f"UniTower cue failed: {e}")
-        raise HTTPException(status_code=503, detail="UniTower 에 닿지 않음 — UniTower(게이트웨이 :12083)가 켜져 있는지 확인") from e
+        raise HTTPException(
+            status_code=503, detail="UniTower 에 닿지 않음 — UniTower(게이트웨이 :12083)가 켜져 있는지 확인"
+        ) from e
     if status != 200 or not body.get("ok"):
         raise HTTPException(status_code=400, detail=f"UniTower 가 거절: {body.get('error', status)}")
     return body

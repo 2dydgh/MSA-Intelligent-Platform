@@ -226,8 +226,9 @@ async def lifespan(app: FastAPI):
             except Exception as e:
                 logger.error(f"Collision analysis error: {e}")
                 continue
-            try:   # 부산 VTS 충돌 위험 카드 — 실시간 감시가 켜져 있을 때만(에이전트 조사가 LLM 을 쓴다)
+            try:  # 부산 VTS 충돌 위험 카드 — 실시간 감시가 켜져 있을 때만(에이전트 조사가 LLM 을 쓴다)
                 from backend.routers import watch as watch_route
+
                 lw = watch_route._LIVE
                 if lw is not None and lw._task is not None and not lw._task.done():
                     await watch_route.get_collision().step(collision_analyzer.get_distance_risks())
@@ -240,7 +241,7 @@ async def lifespan(app: FastAPI):
         try:
             await watch.autostart_live()
         except Exception:
-            logger.exception("live watch autostart failed")   # 실패해도 서버는 뜬다
+            logger.exception("live watch autostart failed")  # 실패해도 서버는 뜬다
 
     yield
 
@@ -249,7 +250,7 @@ async def lifespan(app: FastAPI):
     ais_stream.stop_ais_stream()
     aircraft_tracker.stop_aircraft_tracker()
     try:
-        await watch.stop_watch()   # 감시 루프(재생·실시간, 돌고 있으면) 취소
+        await watch.stop_watch()  # 감시 루프(재생·실시간, 돌고 있으면) 취소
     except Exception:
         logger.exception("watch stop failed")
 

@@ -1,10 +1,18 @@
 """채점·곡선 (backend/vts/score.py)"""
+
 from backend.vts.alarms import Rule
 from backend.vts.score import pick, score, sweep
 
 
 def _ep(pair, t_first, sev="warning"):
-    return {"pair": pair, "t_first": float(t_first), "t_last": float(t_first) + 60, "severity": sev, "n": 1, "first": {}}
+    return {
+        "pair": pair,
+        "t_first": float(t_first),
+        "t_last": float(t_first) + 60,
+        "severity": sev,
+        "n": 1,
+        "first": {},
+    }
 
 
 def _ev(pair, t_cpa):
@@ -21,7 +29,7 @@ def test_recall_counts_only_lead_over_5min():
 
 def test_alarm_long_before_doesnt_count():
     s = score([_ep(("1", "2"), 1000 - 45 * 60)], [_ev(("1", "2"), 1000)], [], hours=1.0)
-    assert s["recall"] == 0.0          # 30분보다 앞선 경보는 다른 조우로 본다
+    assert s["recall"] == 0.0  # 30분보다 앞선 경보는 다른 조우로 본다
 
 
 def test_normal_matched_alarms_reported_not_in_recall():
@@ -30,9 +38,11 @@ def test_normal_matched_alarms_reported_not_in_recall():
 
 
 def test_pick_respects_budget():
-    rows = [{"rule": {"k": 1.0, "tcpa_max": 20}, "recall": 0.9, "alarms_per_hour": 50},
-            {"rule": {"k": 0.6, "tcpa_max": 15}, "recall": 0.7, "alarms_per_hour": 25},
-            {"rule": {"k": 0.4, "tcpa_max": 10}, "recall": 0.5, "alarms_per_hour": 10}]
+    rows = [
+        {"rule": {"k": 1.0, "tcpa_max": 20}, "recall": 0.9, "alarms_per_hour": 50},
+        {"rule": {"k": 0.6, "tcpa_max": 15}, "recall": 0.7, "alarms_per_hour": 25},
+        {"rule": {"k": 0.4, "tcpa_max": 10}, "recall": 0.5, "alarms_per_hour": 10},
+    ]
     assert pick(rows, budget=30)["rule"] == {"k": 0.6, "tcpa_max": 15}
     assert pick([rows[0]], budget=30) is None
 
@@ -41,4 +51,6 @@ def test_sweep_rows_per_rule():
     eps = {Rule(1.0, 20): [_ep(("1", "2"), 0)], Rule(0.5, 20): []}
     rows = sweep(eps, [_ev(("1", "2"), 600)], [], hours=2.0)
     assert [(r["rule"], r["recall"], r["alarms_per_hour"]) for r in rows] == [
-        ({"k": 1.0, "tcpa_max": 20}, 1.0, 0.5), ({"k": 0.5, "tcpa_max": 20}, 0.0, 0.0)]
+        ({"k": 1.0, "tcpa_max": 20}, 1.0, 0.5),
+        ({"k": 0.5, "tcpa_max": 20}, 0.0, 0.0),
+    ]

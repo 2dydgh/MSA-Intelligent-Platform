@@ -1,6 +1,7 @@
 """감시 API — 6월 재생(Watch)과 실시간(LiveWatch) 중 한 번에 하나만 돈다. 프론트(static/js/watch-panel.js)가 2–3 초마다 state 를 폴링한다.
 보고 번호가 L 로 시작하면 실시간, C 면 실시간 충돌 위험(부산 관제 해역), w 면 재생 보고."""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,25 +14,26 @@ from backend.analyst.live_watch import LiveWatch
 from backend.analyst.watch import Watch, default_track
 
 router = APIRouter(tags=["watch"])
-DEFAULT_FROM = datetime(2026, 6, 10, tzinfo=timezone.utc)   # 이력이 촘촘한 첫 날(스펙)
+DEFAULT_FROM = datetime(2026, 6, 10, tzinfo=UTC)  # 이력이 촘촘한 첫 날(스펙)
 _WATCH: Watch | None = None
 _LIVE: LiveWatch | None = None
 _COLLISION: CollisionWatch | None = None
-_MODE: Literal["live", "replay"] = "replay"   # state·stop 이 가리키는 모드(마지막으로 시작한 것)
+_MODE: Literal["live", "replay"] = "replay"  # state·stop 이 가리키는 모드(마지막으로 시작한 것)
 
 
 def get_watch() -> Watch:
     global _WATCH
-    if _WATCH is None:   # 처음 쓸 때 만든다 — 판단 DB(var/watch/) 를 서버 기동만으로 만들지 않게
+    if _WATCH is None:  # 처음 쓸 때 만든다 — 판단 DB(var/watch/) 를 서버 기동만으로 만들지 않게
         _WATCH = Watch()
     return _WATCH
 
 
 def get_collision() -> CollisionWatch:
     global _COLLISION
-    if _COLLISION is None:   # 기준·정원은 6주 채점(python -m backend.vts.backtest)으로 고른 값
+    if _COLLISION is None:  # 기준·정원은 6주 채점(python -m backend.vts.backtest)으로 고른 값
         from backend import config
         from backend.vts.alarms import Rule
+
         _COLLISION = CollisionWatch(rule=Rule(config.VTS_RULE_K, config.VTS_RULE_TCPA), budget=config.VTS_BUDGET)
     return _COLLISION
 
@@ -50,7 +52,11 @@ async def stop_watch():
 
 
 def _snap(mode: str, w: Watch, lw: LiveWatch) -> dict:
-    return {**lw.snapshot(), "collision": get_collision().snapshot()} if mode == "live" else {"mode": "replay", **w.snapshot()}
+    return (
+        {**lw.snapshot(), "collision": get_collision().snapshot()}
+        if mode == "live"
+        else {"mode": "replay", **w.snapshot()}
+    )
 
 
 class StartReq(BaseModel):
@@ -60,19 +66,19 @@ class StartReq(BaseModel):
 
 
 class DecisionReq(BaseModel):
-    decision: Literal["confirm", "dismiss", "undo"]   # undo — 실시간 보고만
+    decision: Literal["confirm", "dismiss", "undo"]  # undo — 실시간 보고만
 
 
 @router.post("/watch/start")
 async def start(req: StartReq, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
     global _MODE
     if req.mode == "live":
-        await w.stop()      # 한 번에 한 모드 — 재생을 멈추고(보고는 메모리에 남음) 실시간으로
+        await w.stop()  # 한 번에 한 모드 — 재생을 멈추고(보고는 메모리에 남음) 실시간으로
         await lw.start()
     else:
-        await lw.stop()     # 실시간 보고는 DB 에 남아 실시간을 다시 켜면 돌아온다
+        await lw.stop()  # 실시간 보고는 DB 에 남아 실시간을 다시 켜면 돌아온다
         t = req.from_ or DEFAULT_FROM
-        await w.start(t if t.tzinfo else t.replace(tzinfo=timezone.utc), req.speed_s)
+        await w.start(t if t.tzinfo else t.replace(tzinfo=UTC), req.speed_s)
     _MODE = req.mode
     return _snap(_MODE, w, lw)
 
@@ -84,11 +90,13 @@ async def stop(w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live))
 
 
 @router.get("/watch/state")
-async def state(mode: Literal["live", "replay"] | None = None, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
+async def state(
+    mode: Literal["live", "replay"] | None = None, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)
+):
     if (mode or _MODE) == "live":
-        await lw.ensure_loaded()   # 서버 재시작 뒤 감시를 안 켜도 밤사이 보고가 보이게
+        await lw.ensure_loaded()  # 서버 재시작 뒤 감시를 안 켜도 밤사이 보고가 보이게
         await get_collision().ensure_loaded()
-    return _snap(mode or _MODE, w, lw)   # mode 로 다른 모드를 들여다봐도 돌고 있는 모드는 그대로
+    return _snap(mode or _MODE, w, lw)  # mode 로 다른 모드를 들여다봐도 돌고 있는 모드는 그대로
 
 
 @router.post("/watch/reports/{rid}/decision")
@@ -110,7 +118,9 @@ async def decide(rid: str, req: DecisionReq, w: Watch = Depends(get_watch), lw: 
 
 
 @router.get("/watch/cases")
-async def cases(mode: Literal["live", "replay"] = "live", w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
+async def cases(
+    mode: Literal["live", "replay"] = "live", w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)
+):
     """확인(confirmed)된 AIS 끊김 보고 → 수색 재현 사건. 직전 항적을 저장하지 않은 옛 보고는 이력 DB 에서 채운다"""
     if mode == "live":
         await lw.ensure_loaded()
@@ -126,7 +136,7 @@ async def cases(mode: Literal["live", "replay"] = "live", w: Watch = Depends(get
             except ValueError:
                 c["excluded"] = "사건 시각 형식 오류"
             else:
-                pts = await default_track(c)   # 실패하면 빈 목록 — UniTower 가 '끊기기 전 5분 항적 없음'으로 뺀다
+                pts = await default_track(c)  # 실패하면 빈 목록 — UniTower 가 '끊기기 전 5분 항적 없음'으로 뺀다
                 c["pre_track"] = [[float(x) for x in p] for p in pts if lost - PAD_MIN * 60 <= p[0] < lost + 60]
         out.append(c)
     return {"cases": out}
@@ -154,11 +164,13 @@ class SearchResult(BaseModel):
     excluded: str | None = None
 
 
-LOCAL = ("127.0.0.1", "::1", "testclient")   # testclient = TestClient 기본 주소
+LOCAL = ("127.0.0.1", "::1", "testclient")  # testclient = TestClient 기본 주소
 
 
 @router.post("/watch/cases/{rid}/search")
-async def save_search(rid: str, req: SearchResult, request: Request, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
+async def save_search(
+    rid: str, req: SearchResult, request: Request, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)
+):
     """UniTower learn/eval_cases.py 가 수색 재현 결과를 써 넣는다 — 이 서버 안에서만"""
     if not request.client or request.client.host not in LOCAL:
         raise HTTPException(403, "이 서버 안에서만 쓸 수 있음")

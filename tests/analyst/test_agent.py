@@ -1,6 +1,7 @@
 """에이전트 루프 — backend/analyst/agent.py (가짜 LLM)"""
+
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -10,12 +11,15 @@ from backend.analyst.tools import Ctx
 
 
 def ctx():
-    return Ctx(now=datetime(2026, 6, 18, tzinfo=timezone.utc), vessels=[], gps=[])
+    return Ctx(now=datetime(2026, 6, 18, tzinfo=UTC), vessels=[], gps=[])
 
 
 def tc(name, args, i=0):
-    return {"role": "assistant", "content": None,
-            "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}],
+    }
 
 
 def say(text):
@@ -36,7 +40,9 @@ class FakeLLM:
 
 @pytest.mark.asyncio
 async def test_loop_runs_tools_then_answers():
-    llm = FakeLLM([tc("resolve_place", {"name": "부산"}, 1), tc("area_around", {"place": "부산"}, 2), say("부산 앞바다예요 [r1]")])
+    llm = FakeLLM(
+        [tc("resolve_place", {"name": "부산"}, 1), tc("area_around", {"place": "부산"}, 2), say("부산 앞바다예요 [r1]")]
+    )
     r = await agent.run("부산 어디야", [], {}, ctx=ctx(), llm=llm)
     assert [s["tool"] for s in r["steps"]] == ["resolve_place", "area_around"] and r["text"].startswith("부산")
     assert r["stats"]["tool_calls"] == 2 and r["stats"]["llm_calls"] == 3 and r["ungrounded"] == []
@@ -49,8 +55,18 @@ async def test_bad_args_fed_back_and_counted():
     llm = FakeLLM([tc("resolve_place", {}, 1), tc("resolve_place", {"name": "부산"}, 2), say("됐어요")])
     r = await agent.run("부산", [], {}, ctx=ctx(), llm=llm)
     assert r["stats"]["bad_calls"] == 1 and [s["ok"] for s in r["steps"]] == [False, True]
-    llm = FakeLLM([{"role": "assistant", "content": None, "tool_calls": [
-        {"id": "x", "type": "function", "function": {"name": "resolve_place", "arguments": "{not json"}}]}, say("됐어요")])
+    llm = FakeLLM(
+        [
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {"id": "x", "type": "function", "function": {"name": "resolve_place", "arguments": "{not json"}}
+                ],
+            },
+            say("됐어요"),
+        ]
+    )
     r = await agent.run("부산", [], {}, ctx=ctx(), llm=llm)
     assert r["stats"]["bad_calls"] == 1
 
@@ -59,15 +75,19 @@ async def test_bad_args_fed_back_and_counted():
 async def test_step_cap_10():
     llm = FakeLLM([tc("resolve_place", {"name": "부산"}, i) for i in range(10)] + [say("여기까지 정리")])
     r = await agent.run("계속", [], {}, ctx=ctx(), llm=llm)
-    assert len(r["steps"]) == agent.MAX_STEPS == 10 and r["text"] == "여기까지 정리"   # 한 번에 하나씩 부르면 단계 = 호출
-    assert llm.calls[-1][1] is None                     # 마지막 정리 호출엔 도구를 안 준다
+    assert (
+        len(r["steps"]) == agent.MAX_STEPS == 10 and r["text"] == "여기까지 정리"
+    )  # 한 번에 하나씩 부르면 단계 = 호출
+    assert llm.calls[-1][1] is None  # 마지막 정리 호출엔 도구를 안 준다
 
 
 @pytest.mark.asyncio
 async def test_ungrounded_triggers_one_rewrite_then_marks():
     llm = FakeLLM([say("의심 선박 440999999"), say("다시 봐도 440999999")])
     r = await agent.run("수상한 배", [], {}, ctx=ctx(), llm=llm)
-    assert r["ungrounded"] == ["440999999"] and "보류" in r["text"] and r["stats"]["llm_calls"] == 2   # 지어낸 MMSI → 보류
+    assert (
+        r["ungrounded"] == ["440999999"] and "보류" in r["text"] and r["stats"]["llm_calls"] == 2
+    )  # 지어낸 MMSI → 보류
     llm = FakeLLM([say("의심 선박 440999999"), say("도구 결과에 의심 선박이 없어요")])
     r = await agent.run("수상한 배", [], {}, ctx=ctx(), llm=llm)
     assert r["ungrounded"] == [] and r["text"] == "도구 결과에 의심 선박이 없어요"
@@ -100,10 +120,17 @@ async def test_evidence_locates_results_for_map_chips():
 async def test_single_leading_system_message_even_with_screen_context():
     # Qwen 채팅 틀은 system 이 맨 앞 하나만 허용 — 화면 문맥을 둘째 system 으로 넣었다가 실서버가 400(System message must be at the beginning)
     llm = FakeLLM([say("ok")])
-    await agent.run("q", [{"role": "user", "content": "a"}, {"role": "system", "content": "x"}], {"hazard_zones_active": True},
-                    ctx=ctx(), llm=llm)
+    await agent.run(
+        "q",
+        [{"role": "user", "content": "a"}, {"role": "system", "content": "x"}],
+        {"hazard_zones_active": True},
+        ctx=ctx(),
+        llm=llm,
+    )
     roles = [m["role"] for m in llm.calls[0][0]]
-    assert roles.count("system") == 1 and roles[0] == "system" and "hazard_zones_active" in llm.calls[0][0][0]["content"]
+    assert (
+        roles.count("system") == 1 and roles[0] == "system" and "hazard_zones_active" in llm.calls[0][0][0]["content"]
+    )
 
 
 @pytest.mark.asyncio
@@ -117,8 +144,14 @@ async def test_question_echoed_in_history_is_not_sent_twice():
 @pytest.mark.asyncio
 async def test_parallel_calls_in_one_turn_count_as_one_step():
     # 실화면: get_ship·check_identity 를 셋씩 한 번에 불러 단계 10 을 다 쓰고, 요청 카드를 못 만든 채 '만들었다'고 답했다
-    batch = {"role": "assistant", "content": None, "tool_calls": [
-        {"id": f"b{i}", "type": "function", "function": {"name": "resolve_place", "arguments": '{"name": "부산"}'}} for i in range(3)]}
+    batch = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {"id": f"b{i}", "type": "function", "function": {"name": "resolve_place", "arguments": '{"name": "부산"}'}}
+            for i in range(3)
+        ],
+    }
     llm = FakeLLM([batch, batch, batch, batch, say("끝")])
     r = await agent.run("q", [], {}, ctx=ctx(), llm=llm)
     assert len(r["steps"]) == 12 and r["text"] == "끝" and r["stats"]["llm_calls"] == 5
@@ -126,9 +159,15 @@ async def test_parallel_calls_in_one_turn_count_as_one_step():
 
 @pytest.mark.asyncio
 async def test_total_tool_calls_capped():
-    batch = {"role": "assistant", "content": None, "tool_calls": [
-        {"id": f"b{i}", "type": "function", "function": {"name": "resolve_place", "arguments": '{"name": "부산"}'}} for i in range(8)]}
-    llm = FakeLLM([batch] * 3 + [say("정리")])   # 8+8+4 에서 20 회 한도
+    batch = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {"id": f"b{i}", "type": "function", "function": {"name": "resolve_place", "arguments": '{"name": "부산"}'}}
+            for i in range(8)
+        ],
+    }
+    llm = FakeLLM([batch] * 3 + [say("정리")])  # 8+8+4 에서 20 회 한도
     r = await agent.run("q", [], {}, ctx=ctx(), llm=llm)
     assert len(r["steps"]) == agent.MAX_TOOL_CALLS and r["text"] == "정리"
 
@@ -138,7 +177,11 @@ async def test_fabricated_answer_goes_back_to_tools_then_grounds():
     # 평가(27B X1·X2): 도구 없이 MMSI 를 지어냄 → 고쳐 쓰기도 지어냄. 이제 도구를 쓸 수 있는 루프로 돌려보낸다
     llm = FakeLLM([say("의심 선박 440999999"), tc("resolve_place", {"name": "부산"}, 1), say("부산 앞바다예요 [r1]")])
     r = await agent.run("부산 의심 선박", [], {}, ctx=ctx(), llm=llm)
-    assert r["ungrounded"] == [] and r["text"] == "부산 앞바다예요 [r1]" and [s["tool"] for s in r["steps"]] == ["resolve_place"]
+    assert (
+        r["ungrounded"] == []
+        and r["text"] == "부산 앞바다예요 [r1]"
+        and [s["tool"] for s in r["steps"]] == ["resolve_place"]
+    )
 
 
 @pytest.mark.asyncio
@@ -158,7 +201,7 @@ async def test_bad_model_response_is_not_called_connection_failure():
 @pytest.mark.asyncio
 async def test_replay_system_prompt_has_no_dates_from_the_future():
     llm = FakeLLM([say("ok")])
-    c = Ctx(now=datetime(2026, 6, 12, tzinfo=timezone.utc), vessels=[], gps=[], replay=True)
+    c = Ctx(now=datetime(2026, 6, 12, tzinfo=UTC), vessels=[], gps=[], replay=True)
     await agent.run("q", [], {}, ctx=c, llm=llm)
     sys = llm.calls[0][0][0]["content"]
     assert "재생 모드" in sys and "06-17" not in sys and "06-14" not in sys
@@ -183,7 +226,11 @@ async def test_context_reaches_screen_tools():
 
 
 def test_system_prompt_has_screen_rules():
-    assert "분석 질문에 화면을 바꾸지 않는다" in agent.SYSTEM and "open_roll_viewer 를 먼저" in agent.SYSTEM and "직전" in agent.SYSTEM
+    assert (
+        "분석 질문에 화면을 바꾸지 않는다" in agent.SYSTEM
+        and "open_roll_viewer 를 먼저" in agent.SYSTEM
+        and "직전" in agent.SYSTEM
+    )
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,5 @@
 """에이전트 효과 채점 (backend/vts/agent_eval.py) — 가짜 run"""
+
 from datetime import datetime
 
 import pytest
@@ -21,13 +22,18 @@ def test_is_hit_window():
 def test_sample_includes_truth_hits():
     eps = [_ep(("1", "2"), 700), _ep(("3", "4"), 4800)] + [_ep((str(10 + i), str(100 + i)), i * 10) for i in range(300)]
     s = sample(eps, TRUTH, n=20, seed=0)
-    assert len(s) == 20 and sum(x["hit"] for x in s) == 2      # 맞힌 에피소드는 전부(표본의 절반까지)
-    assert sample(eps, TRUTH, n=20, seed=0) == s                # 같은 seed 같은 표본
+    assert len(s) == 20 and sum(x["hit"] for x in s) == 2  # 맞힌 에피소드는 전부(표본의 절반까지)
+    assert sample(eps, TRUTH, n=20, seed=0) == s  # 같은 seed 같은 표본
 
 
 def test_agent_filtered_truth_counted():
-    rows = [{"hit": True, "verdict": "정상 작업"}, {"hit": True, "verdict": "위험"},
-            {"hit": False, "verdict": "정상 작업"}, {"hit": False, "verdict": "모름"}, {"hit": False, "verdict": "조사 실패"}]
+    rows = [
+        {"hit": True, "verdict": "정상 작업"},
+        {"hit": True, "verdict": "위험"},
+        {"hit": False, "verdict": "정상 작업"},
+        {"hit": False, "verdict": "모름"},
+        {"hit": False, "verdict": "조사 실패"},
+    ]
     e = effect(rows, n_hit=10, n_non=90, hours=10.0)
     assert e["truth_filtered"] == {"sample": 1, "of": 2, "est_share": 0.5}
     assert e["shown_per_hour_rule"] == 10.0

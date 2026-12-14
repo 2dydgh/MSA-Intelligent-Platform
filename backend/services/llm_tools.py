@@ -601,7 +601,7 @@ def _tool_open_roll_viewer(arguments: dict, vessels: list | None = None) -> dict
     if mmsi is None and not name_query:
         return {"error": "mmsi 또는 name 중 하나를 지정해야 합니다."}
 
-    if vessels is None:   # 분석 에이전트는 Ctx 의 선박 목록(평가 시점)을 넘긴다
+    if vessels is None:  # 분석 에이전트는 Ctx 의 선박 목록(평가 시점)을 넘긴다
         vessels = ais_stream.get_ais_vessels()
     target = None
 
@@ -942,12 +942,15 @@ def _tool_plan_route(arguments: dict) -> dict:
     # 화면이 그릴 수 있는 항로인지 먼저 본다 — searoute 는 가까운 두 항구(부산·울산)를 한 점으로 합친다.
     # 안 보고 넘기면 화면엔 오류만 뜨는데 모델은 '표시했습니다' 라고 답한다.
     from ..routers.route import get_route
+
     try:
         pts = get_route(frm[0], frm[1], to[0], to[1])["coordinates"]
     except Exception:
         pts = []
     if len(pts) < 2:
-        return {"error": f"{frm[2]}→{to[2]} 항로를 계산할 수 없음 — 두 곳이 너무 가깝거나 같은 해역이다. 화면에 그리지 않았다."}
+        return {
+            "error": f"{frm[2]}→{to[2]} 항로를 계산할 수 없음 — 두 곳이 너무 가깝거나 같은 해역이다. 화면에 그리지 않았다."
+        }
     return {
         "action": "plan_route",
         "fromLat": frm[0],

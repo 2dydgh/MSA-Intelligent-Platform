@@ -3,12 +3,13 @@
 LLM 은 사내망 OpenAI 호환 서버(기본 사내 Qwen3.6-27B). 단계 10 · 도구 20 · 전체 120 s · 호출 하나 60 s. 대화 기억은 직전 6 턴(글만).
 최종 답의 MMSI·시각·숫자가 도구 결과에 없으면 도구를 쓸 수 있는 루프로 한 번 돌려보내고, 그래도 지어낸 MMSI 가 남으면 답을 보류, 다른 값은 '근거 없음'을 단다.
 """
+
 import asyncio
 import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -16,13 +17,13 @@ from . import tools
 from .grounding import ungrounded
 from .tools import Ctx
 
-MAX_STEPS = 10        # 도구를 부르는 LLM 차례 수(한 차례에 여러 도구를 함께 불러도 한 단계)
-MAX_TOOL_CALLS = 20   # 도구 호출 총수
-TOTAL_S = 120   # 평가: 27B 응답 95% 53 s, 30 s 호출 한도에서 시간 초과 5/105
+MAX_STEPS = 10  # 도구를 부르는 LLM 차례 수(한 차례에 여러 도구를 함께 불러도 한 단계)
+MAX_TOOL_CALLS = 20  # 도구 호출 총수
+TOTAL_S = 120  # 평가: 27B 응답 95% 53 s, 30 s 호출 한도에서 시간 초과 5/105
 CALL_S = 60
 HISTORY_TURNS = 6
 TOOL_RESULT_CHARS = 6000
-LLM_URL = os.getenv("ANALYST_LLM_URL", "")   # 사내 서버 주소는 .env 에만 둔다(공개 저장소)
+LLM_URL = os.getenv("ANALYST_LLM_URL", "")  # 사내 서버 주소는 .env 에만 둔다(공개 저장소)
 LLM_MODEL = os.getenv("ANALYST_LLM_MODEL", "Qwen/Qwen3.6-27B")
 
 SYSTEM = """당신은 해양 상황인식(MDA) 정보 분석 보조입니다. 도구로 실제 AIS 기록·실시간 선박·위성 궤도를 조회해 답합니다.
@@ -95,7 +96,7 @@ def _mark(text: str, bad: list[str]) -> str:
     """근거 없는 값 뒤에 '(근거 없음)'. 검사기는 공백·천 단위 쉼표를 지운 꼴(87.4km·1574척)을 돌려주므로 원문 꼴(87.4 km·1,574 척)도 찾고,
     더 긴 수의 끝('12시간' 안의 '2시간')은 건드리지 않는다"""
     for b in dict.fromkeys(bad):
-        m = re.fullmatch(r"(\d+)(\.\d+)?(.*)", b, re.S)
+        m = re.fullmatch(r"(\d+)(\.\d+)?(.*)", b, re.DOTALL)
         if m:
             pat = ",?".join(m.group(1)) + re.escape(m.group(2) or "") + r"\s*" + re.escape(m.group(3).strip())
         else:
@@ -105,18 +106,22 @@ def _mark(text: str, bad: list[str]) -> str:
 
 
 async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = None, llm=None) -> dict:
-    ctx = ctx or Ctx(now=datetime.now(timezone.utc))
-    ctx.screen = context or {}   # 화면 상태 — 횡요각 도구가 열림 여부를 본다
+    ctx = ctx or Ctx(now=datetime.now(UTC))
+    ctx.screen = context or {}  # 화면 상태 — 횡요각 도구가 열림 여부를 본다
     llm = llm or OpenAIChat()
     t0 = time.monotonic()
-    sys_text = SYSTEM.format(now=ctx.now.strftime("%Y-%m-%d %H:%M"), limits=_LIMITS_REPLAY if ctx.replay else _LIMITS_LIVE)
-    if (c := _context_line(context)):   # system 은 맨 앞 하나만(Qwen 채팅 틀) — 화면 문맥도 여기에
+    sys_text = SYSTEM.format(
+        now=ctx.now.strftime("%Y-%m-%d %H:%M"), limits=_LIMITS_REPLAY if ctx.replay else _LIMITS_LIVE
+    )
+    if c := _context_line(context):  # system 은 맨 앞 하나만(Qwen 채팅 틀) — 화면 문맥도 여기에
         sys_text += "\n" + c
     msgs = [{"role": "system", "content": sys_text}]
     hist = [h for h in (history or []) if h.get("role") in ("user", "assistant")]
-    if hist and hist[-1]["role"] == "user" and str(hist[-1].get("content")) == question:   # 화면이 질문을 history 에도 넣어 보낸다
+    if (
+        hist and hist[-1]["role"] == "user" and str(hist[-1].get("content")) == question
+    ):  # 화면이 질문을 history 에도 넣어 보낸다
         hist = hist[:-1]
-    msgs += [{"role": h["role"], "content": str(h.get("content", ""))} for h in hist[-2 * HISTORY_TURNS:]]
+    msgs += [{"role": h["role"], "content": str(h.get("content", ""))} for h in hist[-2 * HISTORY_TURNS :]]
     msgs.append({"role": "user", "content": question})
     steps, stats = [], {"llm_calls": 0, "tool_calls": 0, "bad_calls": 0}
 
@@ -131,8 +136,13 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
         nonlocal rounds
         while True:
             if rounds >= MAX_STEPS or len(steps) >= MAX_TOOL_CALLS or time.monotonic() - t0 > TOTAL_S:
-                msgs.append({"role": "user", "content": "단계·시간 한도에 닿았습니다. 지금까지의 도구 결과만으로 정리해 답하세요. "
-                                                        "부르지 못한 도구(예: 요청 카드)는 했다고 말하지 말고 '하지 못함'으로 적으세요."})
+                msgs.append(
+                    {
+                        "role": "user",
+                        "content": "단계·시간 한도에 닿았습니다. 지금까지의 도구 결과만으로 정리해 답하세요. "
+                        "부르지 못한 도구(예: 요청 카드)는 했다고 말하지 말고 '하지 못함'으로 적으세요.",
+                    }
+                )
                 return (await ask(False)).get("content") or _partial(steps, "단계·시간 한도")
             m = await ask(True)
             calls = m.get("tool_calls") or []
@@ -150,31 +160,61 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
                     args, r = None, {"rid": None, "ok": False, "error": "인자가 JSON 이 아닙니다", "bad_args": True}
                 stats["tool_calls"] += 1
                 stats["bad_calls"] += bool(r.get("bad_args"))
-                steps.append({"tool": name, "args": args, "rid": r["rid"], "ok": r["ok"], "ms": round((time.monotonic() - s0) * 1000)})
-                msgs.append({"role": "tool", "tool_call_id": c.get("id"), "content": json.dumps(r, ensure_ascii=False)[:TOOL_RESULT_CHARS]})
+                steps.append(
+                    {
+                        "tool": name,
+                        "args": args,
+                        "rid": r["rid"],
+                        "ok": r["ok"],
+                        "ms": round((time.monotonic() - s0) * 1000),
+                    }
+                )
+                msgs.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": c.get("id"),
+                        "content": json.dumps(r, ensure_ascii=False)[:TOOL_RESULT_CHARS],
+                    }
+                )
                 if len(steps) >= MAX_TOOL_CALLS:
                     break
 
-    failed = False   # 모델 연결·형식·시간 실패 — 감시 루프가 문구 대신 이걸 본다
+    failed = False  # 모델 연결·형식·시간 실패 — 감시 루프가 문구 대신 이걸 본다
     try:
-        async with asyncio.timeout(TOTAL_S):   # 차례마다 보는 것만으론 한 차례(LLM 60 s + 도구 여러 개)가 한도를 넘는다 — 전체를 묶는다
+        async with asyncio.timeout(
+            TOTAL_S
+        ):  # 차례마다 보는 것만으론 한 차례(LLM 60 s + 도구 여러 개)가 한도를 넘는다 — 전체를 묶는다
             text = await answer()
-            if not steps and _CLAIMED.search(text):   # 도구 없이 '했다' — 앞 대화를 흉내 낸 거짓 완료(2026-12-14 시연)
+            if not steps and _CLAIMED.search(text):  # 도구 없이 '했다' — 앞 대화를 흉내 낸 거짓 완료(2026-12-14 시연)
                 msgs.append({"role": "assistant", "content": text})
-                msgs.append({"role": "user", "content": "이번 차례에 도구를 부르지 않았습니다. 화면을 바꾸거나 실행했다고 말하려면 그 도구를 불러야 합니다. "
-                                                        "필요하면 지금 부르고, 부를 수 없으면 하지 않았다고 답하세요."})
+                msgs.append(
+                    {
+                        "role": "user",
+                        "content": "이번 차례에 도구를 부르지 않았습니다. 화면을 바꾸거나 실행했다고 말하려면 그 도구를 불러야 합니다. "
+                        "필요하면 지금 부르고, 부를 수 없으면 하지 않았다고 답하세요.",
+                    }
+                )
                 text = await answer()
             bad = ungrounded(text, ctx, question)
-            if bad:   # 한 번 더 — 도구를 쓸 수 있는 루프로 돌려보낸다(도구 없이 지어낸 답이 고쳐 쓰기만으로는 안 고쳐졌다)
+            if (
+                bad
+            ):  # 한 번 더 — 도구를 쓸 수 있는 루프로 돌려보낸다(도구 없이 지어낸 답이 고쳐 쓰기만으로는 안 고쳐졌다)
                 msgs.append({"role": "assistant", "content": text})
-                msgs.append({"role": "user", "content": f"다음 값은 이번 도구 결과에 없습니다: {', '.join(bad)}. "
-                                                        "필요하면 도구를 불러 확인하고, 도구 결과에 있는 값만으로 다시 답하세요."})
+                msgs.append(
+                    {
+                        "role": "user",
+                        "content": f"다음 값은 이번 도구 결과에 없습니다: {', '.join(bad)}. "
+                        "필요하면 도구를 불러 확인하고, 도구 결과에 있는 값만으로 다시 답하세요.",
+                    }
+                )
                 text = await answer()
                 bad = ungrounded(text, ctx, question)
         made_up = [b for b in bad if re.fullmatch(r"\d{9}", b)]
-        if made_up:   # 지어낸 선박 번호는 표시만 해서 내보내지 않는다 — 답을 보류
-            text = ("근거가 확인되지 않은 선박 번호(MMSI)가 들어간 답이라 보류합니다(번호는 보이지 않게 함). "
-                    "해역·기간을 구체적으로 다시 물어봐 주세요. " + _partial(steps, "진행"))
+        if made_up:  # 지어낸 선박 번호는 표시만 해서 내보내지 않는다 — 답을 보류
+            text = (
+                "근거가 확인되지 않은 선박 번호(MMSI)가 들어간 답이라 보류합니다(번호는 보이지 않게 함). "
+                "해역·기간을 구체적으로 다시 물어봐 주세요. " + _partial(steps, "진행")
+            )
         else:
             text = _mark(text, bad)
     except TimeoutError:
@@ -185,5 +225,13 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
         text, bad, failed = _partial(steps, f"분석 모델 응답 오류({type(e).__name__})"), [], True
     stats["ms"] = round((time.monotonic() - t0) * 1000)
     evidence = {rid: loc for rid, r in ctx.results.items() if (loc := _locate(r))}
-    return {"text": text, "actions": ctx.actions, "cards": ctx.cards, "steps": steps, "ungrounded": bad,
-            "evidence": evidence, "stats": stats, "failed": failed}
+    return {
+        "text": text,
+        "actions": ctx.actions,
+        "cards": ctx.cards,
+        "steps": steps,
+        "ungrounded": bad,
+        "evidence": evidence,
+        "stats": stats,
+        "failed": failed,
+    }

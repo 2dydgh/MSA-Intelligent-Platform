@@ -1,5 +1,6 @@
 """감시 루프 — backend/analyst/watch.py · watch_store.py (가짜 detect/investigate, DB·LLM 없이)"""
-from datetime import datetime, timedelta, timezone
+
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -7,12 +8,22 @@ from backend.analyst import watch
 from backend.analyst.watch import Watch, event_key, score
 from backend.analyst.watch_store import Store
 
-T0 = datetime(2026, 6, 16, tzinfo=timezone.utc)
+T0 = datetime(2026, 6, 16, tzinfo=UTC)
 
 
 def gap(mmsi, t="2026-06-16T01:00Z", km=5.0, implausible=False, gap_min=90):
-    return {"mmsi": mmsi, "lost_time": t, "back_time": t, "gap_min": gap_min, "dist_km": km, "implausible": implausible,
-            "lost_lat": 35.0, "lost_lon": 129.1, "back_lat": 35.1, "back_lon": 129.2}
+    return {
+        "mmsi": mmsi,
+        "lost_time": t,
+        "back_time": t,
+        "gap_min": gap_min,
+        "dist_km": km,
+        "implausible": implausible,
+        "lost_lat": 35.0,
+        "lost_lon": 129.1,
+        "back_lat": 35.1,
+        "back_lon": 129.2,
+    }
 
 
 def answer(text="의심 지표 아님 [r1]"):
@@ -22,6 +33,7 @@ def answer(text="의심 지표 아님 [r1]"):
 def mk(tmp_path, detect, investigate, **kw):
     async def no_track(ev):
         return []
+
     kw.setdefault("track", no_track)
     return Watch(detect, investigate, Store(str(tmp_path / "d.sqlite3")), tick_s=0, **kw)
 
@@ -31,7 +43,7 @@ async def test_same_event_in_two_windows_is_investigated_once(tmp_path):
     asked = []
 
     async def detect(now):
-        return [("gap", gap("1"), "부산")]   # 겹치는 창마다 같은 사건
+        return [("gap", gap("1"), "부산")]  # 겹치는 창마다 같은 사건
 
     async def investigate(q, now):
         asked.append(q)
@@ -50,7 +62,7 @@ async def test_same_mmsi_reported_once_per_run(tmp_path):
     n = iter(range(100))
 
     async def detect(now):
-        return [("gap", gap("1", t=f"2026-06-16T0{next(n) % 9}:00Z"), "부산")]   # 같은 배, 다른 사건
+        return [("gap", gap("1", t=f"2026-06-16T0{next(n) % 9}:00Z"), "부산")]  # 같은 배, 다른 사건
 
     async def investigate(q, now):
         return answer()
@@ -76,11 +88,11 @@ async def test_clock_stops_while_investigating(tmp_path):
 
     w = mk(tmp_path, detect, investigate)
     w.clock = T0
-    await w.step_once()   # 시계 한 칸 + 후보 잡기
+    await w.step_once()  # 시계 한 칸 + 후보 잡기
     before = w.snapshot()["clock"]
-    await w.step_once()   # 조사
+    await w.step_once()  # 조사
     assert seen["state"] == "AI 조사 중" and seen["clock"] == before == w.snapshot()["clock"]
-    assert seen["now"] == T0 + timedelta(hours=1)   # 조사의 '지금' = 재생 시계
+    assert seen["now"] == T0 + timedelta(hours=1)  # 조사의 '지금' = 재생 시계
 
 
 @pytest.mark.asyncio
@@ -156,7 +168,7 @@ def test_score_order_and_keys():
 
 
 def test_store_last_decision_counts(tmp_path):
-    s = Store(str(tmp_path / "x" / "d.sqlite3"))   # 디렉터리도 만든다
+    s = Store(str(tmp_path / "x" / "d.sqlite3"))  # 디렉터리도 만든다
     rep = {"id": "w1", "kind": "gap", "at": "T", "score": 1.0, "summary": "s", "mmsi": ["1"]}
     s.decide("gap:1:T", rep, "confirm")
     s.decide("gap:1:T", rep, "dismiss")
@@ -176,12 +188,13 @@ async def test_failed_flag_from_agent_counts_as_failed(tmp_path):
     async def detect(now):
         return [("gap", gap("1"), "부산")]
 
-    async def investigate(q, now):   # 문구가 무엇이든 agent 가 failed 로 표시하면 실패
+    async def investigate(q, now):  # 문구가 무엇이든 agent 가 failed 로 표시하면 실패
         return {**answer("분석 모델 응답 오류(KeyError) — 지금까지 한 일: 없음"), "failed": True}
 
     w = mk(tmp_path, detect, investigate)
     w.clock = T0
-    await w.step_once(); await w.step_once()
+    await w.step_once()
+    await w.step_once()
     assert w.snapshot()["open"] == [] and w.snapshot()["closed"][0]["status"] == "failed"
 
 

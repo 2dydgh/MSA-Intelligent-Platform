@@ -5,6 +5,8 @@
 - 크기–선종: 실시간 정적 정보(길이 A+B, 폭 C+D)가 선종과 어울리는지. 0 이면 판정 안 함.
 - 불가능한 이동: 연속한 두 점 사이 필요 속력이 max_kn 넘음(위장·MMSI 중복 의심).
 """
+
+import itertools
 import math
 
 from backend.services.ais_stream import MID_COUNTRY
@@ -12,8 +14,15 @@ from backend.services.ais_stream import MID_COUNTRY
 from .types import Point
 
 # 선종별 길이 범위(m). ponytail: 대략적인 상식 범위 — 연안 소형 유조선·화물선도 30 m 는 넘는다. 실측 분포로 바꾸려면 이력 대신 실시간 정적 정보를 모아야 한다
-_LENGTH_M = {"cargo": (30, 450), "tanker": (30, 460), "passenger": (8, 400), "fishing": (5, 130),
-             "tug": (8, 70), "yacht": (4, 180), "military_vessel": (5, 350)}
+_LENGTH_M = {
+    "cargo": (30, 450),
+    "tanker": (30, 460),
+    "passenger": (8, 400),
+    "fishing": (5, 130),
+    "tug": (8, 70),
+    "yacht": (4, 180),
+    "military_vessel": (5, 350),
+}
 
 
 def mid_country(mmsi: int) -> str | None:
@@ -49,10 +58,10 @@ def haversine_km(a_lat, a_lon, b_lat, b_lon) -> float:
 
 def impossible_moves(points: list[Point], max_kn: float = 50) -> list[dict]:
     out = []
-    for (t0, la0, lo0, _), (t1, la1, lo1, _) in zip(points, points[1:]):
+    for (t0, la0, lo0, _), (t1, la1, lo1, _) in itertools.pairwise(points):
         km = haversine_km(la0, lo0, la1, lo1)
         kn = km / 1.852 / max((t1 - t0) / 3600, 1e-6)
-        if kn > max_kn and km > 1.0:   # 1 km 안의 튐은 GPS 잡음으로 본다
+        if kn > max_kn and km > 1.0:  # 1 km 안의 튐은 GPS 잡음으로 본다
             out.append({"t0": t0, "t1": t1, "dist_km": round(km, 2), "required_kn": round(kn, 1)})
     return out
 
@@ -72,5 +81,11 @@ def check_identity(vessel: dict | None, points: list[Point]) -> dict:
     if points:
         checked.append("impossible_move")
         for m in impossible_moves(points):
-            flags.append({"code": "impossible_move", "detail": f"{m['dist_km']} km 를 필요 속력 {m['required_kn']} 노트로 이동", **m})
+            flags.append(
+                {
+                    "code": "impossible_move",
+                    "detail": f"{m['dist_km']} km 를 필요 속력 {m['required_kn']} 노트로 이동",
+                    **m,
+                }
+            )
     return {"mmsi": mmsi, "flags": flags, "checked": checked}

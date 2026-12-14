@@ -110,7 +110,7 @@ def test_radius_max_uses_type_speed_ceiling():
         }
     try:
         dark = {d["mmsi"]: d for d in ais_stream.get_dark_vessels()}
-        assert dark[mmsi]["radius_max_nm"] == pytest.approx(24.0, abs=0.1)   # 상한 = 선종 최고 속력 × 시간
+        assert dark[mmsi]["radius_max_nm"] == pytest.approx(24.0, abs=0.1)  # 상한 = 선종 최고 속력 × 시간
     finally:
         _cleanup(mmsi)
 
@@ -216,13 +216,13 @@ def test_prune_does_not_overwrite_existing_dark_entry():
 def test_dark_vessel_center_moves_along_last_course():
     mmsi = 999100010
     now = time.time()
-    _set_vessel(mmsi, 35.0, 129.0, "cargo", now - 3600, sog=10.0, cog=90.0)   # 1시간 전 동쪽 10노트
+    _set_vessel(mmsi, 35.0, 129.0, "cargo", now - 3600, sog=10.0, cog=90.0)  # 1시간 전 동쪽 10노트
     try:
         ais_stream.check_signal_loss()
         d = {x["mmsi"]: x for x in ais_stream.get_dark_vessels()}[mmsi]
-        assert (d["lat"], d["lng"]) == (35.0, 129.0)                       # 마지막 위치는 그대로(고스트)
+        assert (d["lat"], d["lng"]) == (35.0, 129.0)  # 마지막 위치는 그대로(고스트)
         assert d["pred_lat"] == pytest.approx(35.0, abs=1e-3)
-        assert d["pred_lng"] == pytest.approx(129.0 + 18520 / (111320 * 0.81915), abs=2e-3)   # 18.5 km 동쪽
+        assert d["pred_lng"] == pytest.approx(129.0 + 18520 / (111320 * 0.81915), abs=2e-3)  # 18.5 km 동쪽
     finally:
         _cleanup(mmsi)
 
@@ -234,8 +234,8 @@ def test_dark_vessel_radius_is_empirical_80pct_not_max_speed():
     try:
         ais_stream.check_signal_loss()
         d = {x["mmsi"]: x for x in ais_stream.get_dark_vessels()}[mmsi]
-        assert d["radius_max_nm"] == pytest.approx(24.0, abs=0.2)            # 최고 속력 24노트 × 1시간(이전 방식, 상한)
-        assert d["radius_nm"] == pytest.approx(12441 * (10 / 8.7) / 1852, abs=0.2)   # 실측 80% 반경 × 속력 비
+        assert d["radius_max_nm"] == pytest.approx(24.0, abs=0.2)  # 최고 속력 24노트 × 1시간(이전 방식, 상한)
+        assert d["radius_nm"] == pytest.approx(12441 * (10 / 8.7) / 1852, abs=0.2)  # 실측 80% 반경 × 속력 비
         assert d["radius_nm"] < d["radius_max_nm"]
     finally:
         _cleanup(mmsi)

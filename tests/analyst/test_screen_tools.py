@@ -1,12 +1,13 @@
 """화면 조작 도구 — backend/analyst/screen.py: 예전 처리 함수 재사용, 닫힌 횡요각 화면은 서버가 먼저 거절, 재생 감시 중 차단"""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 
 import pytest
 
 from backend.analyst import screen, tools
 from backend.analyst.tools import Ctx, call
 
-NOW = datetime(2026, 6, 16, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 6, 16, 12, tzinfo=UTC)
 V = {"mmsi": 440999001, "name": "ONLY IN CTX", "type": "cargo", "lat": 35.05, "lng": 129.1, "sog": 5, "cog": 90}
 
 
@@ -26,7 +27,7 @@ async def test_plan_route_emits_action():
     r = await call(c, "plan_route", {"from": "busan", "to": "gwangyang", "size_class": "E"})
     assert r["ok"], r
     assert c.actions[-1]["action"] == "plan_route" and c.actions[-1]["sizeClass"] == "E"
-    assert "action" not in r["data"]   # 모델에겐 짧은 확인만
+    assert "action" not in r["data"]  # 모델에겐 짧은 확인만
 
 
 @pytest.mark.asyncio
@@ -110,13 +111,16 @@ async def test_watch_investigations_get_no_screen_tools():
     # 감시 조사엔 브라우저가 없다 — 화면 도구를 보이지도, 부르지도 못하게(보고서에 '켰습니다' 같은 거짓이 안 들어가게)
     for mod in ("live_watch", "collision_watch", "watch"):
         import importlib
+
         m = importlib.import_module(f"backend.analyst.{mod}")
         seen = {}
 
-        async def fake_run(q, history, context, *, ctx):
+        async def fake_run(q, history, context, *, ctx, seen=seen):
             seen["ctx"] = ctx
             return {}
+
         from backend.analyst import agent
+
         orig, agent.run = agent.run, fake_run
         try:
             await m.default_investigate("q", NOW)
@@ -132,11 +136,13 @@ async def test_watch_investigations_get_no_screen_tools():
 @pytest.mark.asyncio
 async def test_agent_hides_screen_tools_from_watch_llm():
     from backend.analyst import agent
+
     got = []
 
     async def llm(msgs, schemas):
         got.append({s["function"]["name"] for s in schemas or []})
         return {"role": "assistant", "content": "끝"}
+
     await agent.run("q", [], {}, ctx=ctx(ui=False), llm=llm)
     await agent.run("q", [], {}, ctx=ctx(), llm=llm)
     assert "plan_route" not in got[0] and "plan_route" in got[1]
