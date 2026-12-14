@@ -1,5 +1,5 @@
 """감시 API — 6월 재생(Watch)과 실시간(LiveWatch) 중 한 번에 하나만 돈다. 프론트(static/js/watch-panel.js)가 2–3 초마다 state 를 폴링한다.
-보고 번호가 L 로 시작하면 실시간, w 면 재생 보고."""
+보고 번호가 L 로 시작하면 실시간, C 면 실시간 충돌 위험(부산 관제 해역), w 면 재생 보고."""
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.analyst.cases import case_from_report
+from backend.analyst.collision_watch import CollisionWatch
 from backend.analyst.evidence import PAD_MIN, _epoch
 from backend.analyst.live_watch import LiveWatch
 from backend.analyst.watch import Watch, default_track
@@ -15,6 +16,7 @@ router = APIRouter(tags=["watch"])
 DEFAULT_FROM = datetime(2026, 6, 10, tzinfo=timezone.utc)   # 이력이 촘촘한 첫 날(스펙)
 _WATCH: Watch | None = None
 _LIVE: LiveWatch | None = None
+_COLLISION: CollisionWatch | None = None
 _MODE: Literal["live", "replay"] = "replay"   # state·stop 이 가리키는 모드(마지막으로 시작한 것)
 
 
@@ -23,6 +25,15 @@ def get_watch() -> Watch:
     if _WATCH is None:   # 처음 쓸 때 만든다 — 판단 DB(var/watch/) 를 서버 기동만으로 만들지 않게
         _WATCH = Watch()
     return _WATCH
+
+
+def get_collision() -> CollisionWatch:
+    global _COLLISION
+    if _COLLISION is None:   # 기준·정원은 6주 채점(python -m backend.vts.backtest)으로 고른 값
+        from backend import config
+        from backend.vts.alarms import Rule
+        _COLLISION = CollisionWatch(rule=Rule(config.VTS_RULE_K, config.VTS_RULE_TCPA), budget=config.VTS_BUDGET)
+    return _COLLISION
 
 
 def get_live() -> LiveWatch:
@@ -39,7 +50,7 @@ async def stop_watch():
 
 
 def _snap(mode: str, w: Watch, lw: LiveWatch) -> dict:
-    return lw.snapshot() if mode == "live" else {"mode": "replay", **w.snapshot()}
+    return {**lw.snapshot(), "collision": get_collision().snapshot()} if mode == "live" else {"mode": "replay", **w.snapshot()}
 
 
 class StartReq(BaseModel):
@@ -76,14 +87,17 @@ async def stop(w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live))
 async def state(mode: Literal["live", "replay"] | None = None, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
     if (mode or _MODE) == "live":
         await lw.ensure_loaded()   # 서버 재시작 뒤 감시를 안 켜도 밤사이 보고가 보이게
+        await get_collision().ensure_loaded()
     return _snap(mode or _MODE, w, lw)   # mode 로 다른 모드를 들여다봐도 돌고 있는 모드는 그대로
 
 
 @router.post("/watch/reports/{rid}/decision")
 async def decide(rid: str, req: DecisionReq, w: Watch = Depends(get_watch), lw: LiveWatch = Depends(get_live)):
-    live = rid.startswith("L")
+    live = rid.startswith(("L", "C"))
     try:
-        if live:
+        if rid.startswith("C"):
+            await get_collision().decide(rid, req.decision)
+        elif live:
             await lw.ensure_loaded()
             await lw.decide(rid, req.decision)
         elif req.decision == "undo":

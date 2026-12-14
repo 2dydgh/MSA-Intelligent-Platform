@@ -225,6 +225,14 @@ async def lifespan(app: FastAPI):
                 await collision_analyzer.update_collision_cache(vessels)
             except Exception as e:
                 logger.error(f"Collision analysis error: {e}")
+                continue
+            try:   # 부산 VTS 충돌 위험 카드 — 실시간 감시가 켜져 있을 때만(에이전트 조사가 LLM 을 쓴다)
+                from backend.routers import watch as watch_route
+                lw = watch_route._LIVE
+                if lw is not None and lw._task is not None and not lw._task.done():
+                    await watch_route.get_collision().step(collision_analyzer.get_distance_risks())
+            except Exception as e:
+                logger.error(f"Collision watch error: {e}")
 
     collision_task = asyncio.create_task(collision_scanner())
 

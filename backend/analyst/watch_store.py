@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 DEFAULT_PATH = "var/watch/decisions.sqlite3"
 DECISIONS = ("confirm", "dismiss")
 _REPORT_COLS = ("id", "mode", "key", "kind", "area", "at", "mmsi", "score", "title", "summary", "answer", "status", "created_at", "extra")
-EXTRA_KEYS = ("event", "facts", "pre_track", "search")   # 보고에 나중에 붙은 값 — extra 열(JSON) 하나에
+EXTRA_KEYS = ("event", "facts", "pre_track", "search", "rule", "verdict", "collapsed", "ships", "t_last")   # 보고에 나중에 붙은 값 — extra 열(JSON) 하나에
 
 
 class Store:

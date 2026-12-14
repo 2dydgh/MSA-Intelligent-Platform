@@ -380,3 +380,73 @@ async def _request_unitower_search(ctx, mmsi, reason=""):
     card = {"kind": "unitower_cue", "title": f"{cue['name'] or mmsi} UniTower 확인 수색", "reason": reason, "cue": cue}
     ctx.cards.append(card)
     return {"card": card, "status": "사용자 확인 대기"}
+
+
+# ── 충돌 조사용(부산 VTS 위험 조우) ──
+ANCHORAGES_PATH = "var/vts/anchorages.json"   # python -m backend.vts.backtest 가 만든다. 없으면 정박지 판단 없이
+
+
+def _anchorage_cells() -> set:
+    from backend.vts import anchorages
+    try:
+        return anchorages.load(ANCHORAGES_PATH)
+    except (OSError, ValueError):
+        return set()
+
+
+@tool("pair_context", "두 배의 최근 30분 맥락(이력 DB, 기준 시각 기준): 선종·최근 10분 회피 기동(침로 변화·속력 변화)·최근 5분 거리 추이·"
+      "예인선 포함·정박지 안. 충돌 경보가 진짜 위험인지 정상 작업인지 가를 때 먼저 쓴다",
+      {"mmsi_a": {"type": "integer"}, "mmsi_b": {"type": "integer"}}, ["mmsi_a", "mmsi_b"])
+async def _pair_context(ctx, mmsi_a, mmsi_b):
+    from backend.vts.context import pair_context
+    end, start = ctx.now, ctx.now - timedelta(minutes=30)
+    ta, tb = await asyncio.gather(db.fetch_track(str(mmsi_a), start, end), db.fetch_track(str(mmsi_b), start, end))
+    kinds = {}
+    if ta:
+        la, lo = ta[-1][1], ta[-1][2]
+        _, kinds = await db.fetch_tracks_typed((la - 0.05, lo - 0.05, la + 0.05, lo + 0.05), end - timedelta(minutes=10), end)
+    out = await asyncio.to_thread(pair_context, ta, tb, kinds.get(str(mmsi_a), "unknown"), kinds.get(str(mmsi_b), "unknown"),
+                                  _anchorage_cells())
+    if "error" in out:
+        raise ToolError(out["error"])
+    return {"mmsi_a": str(mmsi_a), "mmsi_b": str(mmsi_b), **out}
+
+
+@tool("hazards_near", "지점 근처의 정적 위험 구역(협수로·항로 교차·항만 진입로)", {"lat": {"type": "number"}, "lon": {"type": "number"},
+      "radius_km": {"type": "number"}}, ["lat", "lon"])
+async def _hazards_near(ctx, lat, lon, radius_km=5):
+    from shapely.geometry import Point as SPoint
+
+    from backend.services import static_hazards
+    zone = SPoint(lon, lat).buffer(radius_km / (111.32 * max(math.cos(math.radians(lat)), 0.1)))
+    return {"hazards": [{"name": f["properties"]["name"], "category": f["properties"]["category"]}
+                        for f in static_hazards.intersecting(zone)]}
+
+
+@tool("weather_at", "지점의 지금 기상(파고·파주기·풍속, open-meteo). 실시간 전용 — 과거 시각 기상은 없다",
+      {"lat": {"type": "number"}, "lon": {"type": "number"}}, ["lat", "lon"], live=True)
+async def _weather_at(ctx, lat, lon):
+    if datetime.now(timezone.utc) - ctx.now > timedelta(hours=1):
+        raise ToolError("기상은 실시간 전용 — 과거 시각 없음")
+    import httpx
+    q = f"latitude={lat:.3f}&longitude={lon:.3f}"
+    async with httpx.AsyncClient(timeout=10) as c:   # 위경도만 보낸다
+        m, w = await asyncio.gather(c.get(f"https://marine-api.open-meteo.com/v1/marine?{q}&current=wave_height,wave_period"),
+                                    c.get(f"https://api.open-meteo.com/v1/forecast?{q}&current=wind_speed_10m&wind_speed_unit=kn"))
+    if m.status_code != 200 or w.status_code != 200:
+        raise ToolError(f"기상 조회 실패({m.status_code}/{w.status_code})")
+    mc, wc = m.json().get("current", {}), w.json().get("current", {})
+    return {"time": mc.get("time"), "wave_height_m": mc.get("wave_height"), "wave_period_s": mc.get("wave_period"),
+            "wind_kn": wc.get("wind_speed_10m"), "source": "open-meteo 현재값(격자 근사)"}
+
+
+@tool("ports_near", "지점 근처 항만(가까운 순, km)", {"lat": {"type": "number"}, "lon": {"type": "number"},
+      "radius_km": {"type": "number"}}, ["lat", "lon"])
+async def _ports_near_tool(ctx, lat, lon, radius_km=10):
+    port_search._load_ports()
+    ps = [{"name": p["name"], "km": round(_haversine_nm_km(lat, lon, p["lat"], p["lng"]), 1)} for p in port_search._ports]
+    return {"ports": sorted((p for p in ps if p["km"] <= radius_km), key=lambda p: p["km"])[:10]}
+
+
+def _haversine_nm_km(la1, lo1, la2, lo2) -> float:
+    return collision_analyzer._haversine_nm(la1, lo1, la2, lo2) * 1.852

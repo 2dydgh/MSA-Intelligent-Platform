@@ -57,3 +57,7 @@ UNITOWER_URL = os.getenv("UNITOWER_URL", "http://127.0.0.1:12083")
 
 # 서버 기동 때 실시간 감시(backend/analyst/live_watch.py)를 켤지 — LLM 을 계속 쓰므로 기본 꺼짐
 WATCH_LIVE_AUTOSTART = os.getenv("WATCH_LIVE_AUTOSTART", "false").lower() in ("1", "true")
+# 부산 VTS 충돌 위험 감시 — 기본값은 6주 채점(5/7–6/19, 기록 107h, 경보는 마지막 보고 위치) 결과: 정원 45건/시간(사용자 결정 2026-12-14) 안에서 탐지율 최고(38%, 선행 5분, 38.9건/시간)
+VTS_BUDGET = int(os.getenv("VTS_BUDGET", "45"))          # 지난 60분 펼친 카드 상한(위험 등급은 예외)
+VTS_RULE_K = float(os.getenv("VTS_RULE_K", "0.4"))       # DCPA 기준 배율
+VTS_RULE_TCPA = float(os.getenv("VTS_RULE_TCPA", "10"))  # TCPA 상한(분)

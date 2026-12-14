@@ -66,7 +66,7 @@ var ModelRegistry = (function() {
                 if (window.RollViewer) RollViewer.dispose();
             },
             getShipSummary: function(mmsi) {
-                return { label: '횡요각', status: '4.2°', level: 'safe', icon: 'fa-compass-drafting' };
+                return null;   // 실측 횡요각이 없다 — 하드코딩 값(늘 '안전')을 보여 주던 것을 없앰. 시뮬레이터는 모델 버튼으로
             }
         },
         'carbon-emission': {

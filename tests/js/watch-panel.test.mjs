@@ -98,3 +98,42 @@ test('replay reports get a band saying it is June history, live ones none', () =
   assert.equal(W.replayBand({ id: 'w3' }), '6월 기록 재생 · 지금 떠 있는 배 아님');
   assert.equal(W.replayBand({ id: 'L3', at: '2026-12-10T00:50Z' }), null);
 });
+
+const C = { id: 'C3', kind: 'collision', mmsi: ['1', '2'], verdict: null, collapsed: false,
+  rule: { severity: 'danger', dcpa_nm: 0.123, tcpa_min: 6.4, encounter: 'head-on' },
+  ships: [{ mmsi: '1', lat: 35.0, lng: 129.05, sog: 10, cog: 0 }, { mmsi: '2', lat: 35.03, lng: 129.05, sog: 8, cog: 180 }] };
+
+test('collisionLine formats rule facts', () => {
+  assert.equal(W.collisionLine(C), '위험 · 최근접 0.12해리 · 6분 뒤 · 마주 옴');
+  assert.equal(W.collisionLine({ rule: { severity: 'warning', dcpa_nm: 0.9, tcpa_min: 0.4, encounter: 'crossing' } }), '주의 · 최근접 0.90해리 · 1분 안 · 교차');
+});
+
+test('verdictLabel each state', () => {
+  assert.equal(W.verdictLabel(C), 'AI 판정 대기');
+  assert.equal(W.verdictLabel({ verdict: '위험' }), 'AI: 위험');
+  assert.equal(W.verdictLabel({ verdict: '정상 작업' }), 'AI: 정상 작업');
+  assert.equal(W.verdictLabel({ verdict: '모름' }), 'AI: 모름');
+  assert.equal(W.verdictLabel({ verdict: '조사 실패' }), 'AI 조사 실패');
+  assert.equal(W.verdictLabel({ verdict: '조사 생략(대기 초과)' }), 'AI 조사 생략(대기 초과)');
+});
+
+test('collapsedSummary counts by reason', () => {
+  const col = { collapsed: [{ collapsed: '정상 작업' }, { collapsed: '정상 작업' }, { collapsed: '정원 초과' }] };
+  assert.equal(W.collapsedSummary(col), '접힌 경보 3 — 정상 작업 2 · 정원 초과 1');
+  assert.equal(W.collapsedSummary({ collapsed: [] }), null);
+  assert.equal(W.budgetLine({ shown_last_hour: 7, budget: 30 }), '충돌 위험 · 부산 관제 해역(북항 안쪽 제외) · 정원 7/30 (지난 1시간)');
+});
+
+test('collision card draws both ships with 10-minute heading lines', () => {
+  const d = W.reportDraws(C);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].rid, 'focus');
+  const pts = d[0].items.filter(it => it.type === 'point');
+  assert.deepEqual(pts.map(p => p.label), ['1', '2']);
+  const north = d[0].items.find(it => it.type === 'line' && it.points[0][0] === 35.0);
+  assert.ok(north.points[1][0] > 35.02 && north.points[1][0] < 35.03);   // 10노트·10분 ≈ 1.67해리 ≈ 0.028°
+});
+
+test('live collision cards never get the June replay band', () => {
+  assert.equal(W.replayBand({ id: 'C3', at: '2026-12-11T09:00Z' }), null);
+});

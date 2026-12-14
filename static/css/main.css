@@ -7233,6 +7233,12 @@ body.panel-open #layerChips {
 .watch-verdict-low > b, .watch-verdict-unknown > b { color: var(--text-sub); }
 .watch-legend { margin: 0; padding: 8px 14px; border-top: 1px solid var(--rule); font-size: 11px; line-height: 1.5; color: var(--text-sub); }
 .watch-foot { padding: 10px 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+/* 충돌 위험 묶음(부산 관제 해역) — 머리줄·접힌 경보 */
+.watch-col-head { border-top: 0; border-bottom: 1px solid var(--rule); }
+.watch-collapsed { border-bottom: 1px solid var(--rule); }
+.watch-collapsed > summary { padding: 8px 14px; font-size: 12px; color: var(--text-sub); cursor: pointer; }
+.watch-collapsed > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.watch-collapsed .watch-card { opacity: 0.8; }
 
 /* 챗: 감시 보고를 이어 조사하는 동안 재생 기준임을 늘 보인다 */
 .chat-replay-note {

@@ -212,3 +212,24 @@ def test_search_post_live_persists(tmp_path):
     assert Store(str(tmp_path / "d.sqlite3")).load_reports()[0]["search"]["model"] == "a"
     sc = c.get("/api/v1/watch/state?mode=live").json()["search_counts"]
     assert sc == {"n": 1, "methods": {"확장 사각": {"k": 1, "n": 1}}}
+
+
+def test_state_live_includes_collision_and_decides_c_ids(tmp_path, monkeypatch):
+    import asyncio
+
+    from backend.analyst.collision_watch import CollisionWatch
+    from backend.analyst.live_watch import LiveWatch
+    cw = CollisionWatch(store=Store(str(tmp_path / "c.sqlite3")), investigate=None)
+    r = {"ship_a": {"mmsi": "1", "name": "A", "type": "cargo", "lat": 35.0, "lng": 129.05, "sog": 10.0, "cog": 0.0},
+         "ship_b": {"mmsi": "2", "name": "B", "type": "cargo", "lat": 35.02, "lng": 129.05, "sog": 10.0, "cog": 180.0},
+         "tcpa_min": 5.0, "dcpa_nm": 0.3, "current_dist_nm": 1.2, "severity": "danger", "encounter": "head-on", "pair_class": "AA"}
+    asyncio.run(cw.step([r]))
+    cw._queue.clear()
+    monkeypatch.setattr(route, "_COLLISION", cw)
+    w, c = make(tmp_path)
+    lw = LiveWatch(store=Store(str(tmp_path / "l.sqlite3")))
+    c.app.dependency_overrides[route.get_live] = lambda: lw
+    s = c.get("/api/v1/watch/state?mode=live").json()
+    assert s["collision"]["open"][0]["id"] == "C1" and s["collision"]["budget"] == cw.budget
+    s = c.post("/api/v1/watch/reports/C1/decision", json={"decision": "confirm"}).json()
+    assert s["collision"]["open"][0]["status"] == "confirmed"

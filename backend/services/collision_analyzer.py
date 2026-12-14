@@ -424,8 +424,9 @@ def _make_ship_info(v: dict) -> dict:
     }
 
 
-def analyze_distance_risks(proximity_pairs: list[dict]) -> list[dict]:
-    """거리 기반 DCPA/TCPA 임계값 판정. Class 조합 + 조우 유형별 차등 적용."""
+def analyze_distance_risks(proximity_pairs: list[dict], thresholds_by_class: dict = CLASS_THRESHOLDS) -> list[dict]:
+    """거리 기반 DCPA/TCPA 임계값 판정. Class 조합 + 조우 유형별 차등 적용.
+    thresholds_by_class — 기본은 CLASS_THRESHOLDS(실시간). backend/vts 채점이 배율을 바꿔 넣는다."""
     risks = []
     now_ts = datetime.now(UTC).isoformat()
 
@@ -433,7 +434,7 @@ def analyze_distance_risks(proximity_pairs: list[dict]) -> list[dict]:
         dcpa = pair["dcpa_nm"]
         encounter = pair.get("encounter", "crossing")
         pair_class = pair.get("pair_class", "AA")
-        thresholds = CLASS_THRESHOLDS[pair_class]
+        thresholds = thresholds_by_class[pair_class]
 
         if encounter == "head-on":
             danger_thresh = thresholds["dcpa_danger_head_on"]

@@ -4,7 +4,40 @@
 (function (root) {
   'use strict';
 
-  var KIND = { gap: 'AIS 끊김', encounter: '해상 조우', loiter: '배회' };
+  var KIND = { gap: 'AIS 끊김', encounter: '해상 조우', loiter: '배회', collision: '충돌 위험' };
+
+  // ── 충돌 위험(부산 관제 해역, backend/analyst/collision_watch.py) — 규칙 사실 한 줄 · AI 판정 · 접힌 경보 ──
+  var SEV = { danger: '위험', caution: '경고', warning: '주의' };
+  var ENC = { 'head-on': '마주 옴', crossing: '교차', overtaking: '추월' };
+  function collisionLine(rep) {
+    var r = rep.rule || {};
+    var t = r.tcpa_min < 1 ? '1분 안' : Math.round(r.tcpa_min) + '분 뒤';
+    return [SEV[r.severity] || r.severity, '최근접 ' + Number(r.dcpa_nm).toFixed(2) + '해리', t, ENC[r.encounter] || r.encounter].join(' · ');
+  }
+  function verdictLabel(rep) {
+    var v = rep.verdict;
+    if (!v) return 'AI 판정 대기';
+    return /^조사/.test(v) ? 'AI ' + v : 'AI: ' + v;
+  }
+  function collapsedSummary(col) {
+    var xs = (col && col.collapsed) || [];
+    if (!xs.length) return null;
+    var n = {}; xs.forEach(function (r) { n[r.collapsed] = (n[r.collapsed] || 0) + 1; });
+    return '접힌 경보 ' + xs.length + ' — ' + Object.keys(n).map(function (k) { return k + ' ' + n[k]; }).join(' · ');
+  }
+  function budgetLine(col) {
+    return '충돌 위험 · 부산 관제 해역(북항 안쪽 제외) · 정원 ' + col.shown_last_hour + '/' + col.budget + ' (지난 1시간)';
+  }
+  function _collisionFocus(rep) {   // 두 배 위치 + 지금 침로·속력으로 10분 뒤까지 선
+    var items = [];
+    (rep.ships || []).forEach(function (s) {
+      var nm = (s.sog || 0) * 10 / 60, rad = (s.cog || 0) * Math.PI / 180;
+      var to = [s.lat + nm * Math.cos(rad) / 60, s.lng + nm * Math.sin(rad) / (60 * Math.cos(s.lat * Math.PI / 180))];
+      items.push({ type: 'line', points: [[s.lat, s.lng], to] });
+      items.push({ type: 'point', at: [s.lat, s.lng], label: String(s.mmsi), warn: (rep.rule || {}).severity === 'danger' });
+    });
+    return { action: 'draw_evidence', rid: 'focus', kind: 'collision', items: items };
+  }
 
   var STATUS = { confirmed: '확인됨(의심 건)', dismissed: '기각됨(정상)', expired: '만료 — 24시간 판단 없음' };
 
@@ -25,6 +58,7 @@
       return a && a.action === 'draw_evidence' && (a.rid === 'focus' || (rid && a.rid === rid));
     });
     if (out.some(function (a) { return a.rid === 'focus'; })) return out;
+    if (rep && rep.kind === 'collision' && Array.isArray(rep.ships)) return [_collisionFocus(rep)].concat(out);
     // 포커스가 생기기 전 옛 보고 — AI 가 그린 것 중 보고 배(MMSI) 항목만 모아 포커스로 (backend/analyst/cases.py 와 같은 규칙)
     var m = String(((rep && rep.mmsi) || [''])[0]);
     var mine = !m ? [] : acts.filter(function (a) { return a && a.action === 'draw_evidence'; })
@@ -110,7 +144,7 @@
 
   // 6월 재생 보고(id 가 L 이 아님)는 오늘 지구본 위에 그려지므로 '지난 기록'임을 띠로 밝힌다
   function replayBand(rep) {
-    if (!rep || /^L/.test(rep.id || '')) return null;
+    if (!rep || /^[LC]/.test(rep.id || '')) return null;   // L 실시간 보고 · C 실시간 충돌 위험
     var at = rep.at ? String(rep.at).replace('T', ' ').replace(/Z$/, '') + ' UTC · ' : '';
     return '6월 기록 재생 · ' + at + '지금 떠 있는 배 아님';
   }
@@ -147,8 +181,16 @@
     meta.appendChild(k); meta.appendChild(t);
 
     var title = document.createElement('div'); title.className = 'feed-title'; title.textContent = rep.title;
-    var body = document.createElement('div'); body.className = 'feed-body'; body.textContent = rep.summary;
+    var body = document.createElement('div'); body.className = 'feed-body'; body.textContent = rep.kind === 'collision' ? collisionLine(rep) : rep.summary;
     c.appendChild(meta); c.appendChild(title); c.appendChild(body);
+    if (rep.kind === 'collision') {
+      var cv = document.createElement('div');
+      cv.className = 'watch-verdict watch-verdict-' + ({ '위험': 'high', '정상 작업': 'low' }[rep.verdict] || 'unknown');
+      var cb = document.createElement('b'); cb.textContent = verdictLabel(rep);
+      cv.appendChild(cb);
+      if (rep.collapsed) cv.appendChild(document.createTextNode(' · 접힘(' + rep.collapsed + ')'));
+      c.appendChild(cv);
+    }
     var v = verdict(rep.answer && rep.answer.text);
     if (v) {
       var vd = document.createElement('div'); vd.className = 'watch-verdict watch-verdict-' + v.level;
@@ -195,7 +237,7 @@
     } else {
       var s = document.createElement('div'); s.className = 'watch-status';
       s.textContent = statusLabel(rep.status);
-      if (/^L/.test(rep.id) && (rep.status === 'confirmed' || rep.status === 'dismissed')) {   // 실시간만 — 잘못 누른 판단
+      if (/^[LC]/.test(rep.id) && (rep.status === 'confirmed' || rep.status === 'dismissed')) {   // 실시간만 — 잘못 누른 판단
         var u = document.createElement('button'); u.type = 'button'; u.className = 'watch-btn watch-undo';
         u.dataset.act = 'undo'; u.textContent = '되돌리기';
         s.appendChild(u);
@@ -230,15 +272,36 @@
     var sum = $('watchSearchSum'), sumText = searchSummary(s.search_counts);
     if (sum) { sum.textContent = sumText || ''; sum.hidden = !sumText; }
 
+    var col = live && s.collision ? s.collision : null;
+    var nOpen = s.open.length + (col ? col.open.filter(function (r) { return r.status === 'open'; }).length : 0);
     var badge = $('watchBadge');
-    if (badge) { badge.textContent = s.open.length; badge.style.display = s.open.length ? '' : 'none'; }
+    if (badge) { badge.textContent = nOpen; badge.style.display = nOpen ? '' : 'none'; }
 
     var list = $('watchList');
     var cards = s.open.concat(s.closed);
     // 열려 있는 '조사 결과' 접힘 상태는 다시 그려도 유지
     var openIds = {};
     list.querySelectorAll('.watch-card').forEach(function (c) { var d = c.querySelector('details'); if (d && d.open) openIds[c.dataset.id] = 1; });
+    var grp = list.querySelector('.watch-collapsed');
+    var grpOpen = grp && grp.open;
     list.innerHTML = '';
+    if (col) {   // 충돌 위험 묶음 — 실시간 보고 위에 따로
+      var hd = document.createElement('div'); hd.className = 'watch-foot watch-col-head'; hd.textContent = budgetLine(col);
+      list.appendChild(hd);
+      col.open.forEach(function (rep) {   // 서버가 위험 순(같은 등급은 최신 먼저)으로 준다
+        var cc = _card(rep), dd = cc.querySelector('details');
+        if (dd && openIds[rep.id]) dd.open = true;
+        list.appendChild(cc);
+      });
+      var cs = collapsedSummary(col);
+      if (cs) {
+        var g = document.createElement('details'); g.className = 'watch-collapsed'; g.open = !!grpOpen;
+        var gs = document.createElement('summary'); gs.textContent = cs; g.appendChild(gs);
+        col.collapsed.forEach(function (rep) { g.appendChild(_card(rep)); });
+        list.appendChild(g);
+      }
+    }
+    if (!cards.length && col && (col.open.length || col.collapsed.length)) return;
     if (!cards.length) {
       var e = document.createElement('div'); e.className = 'feed-empty';
       e.textContent = !s.running ? '아직 보고 없음' : live ? 'AI 가 들어오는 AIS 를 보고 있습니다' : 'AI 가 재생 중인 기록을 보고 있습니다';
@@ -262,7 +325,8 @@
   }
 
   function _find(id) {
-    return _last && _last.open.concat(_last.closed).filter(function (r) { return r.id === id; })[0];
+    var col = (_last && _last.collision) || { open: [], collapsed: [] };
+    return _last && _last.open.concat(_last.closed, col.open, col.collapsed).filter(function (r) { return r.id === id; })[0];
   }
 
   function init() {
@@ -302,6 +366,7 @@
 
   var api = { statsLine: statsLine, clockText: clockText, headLine: headLine, liveLines: liveLines, statusLabel: statusLabel, verdict: verdict, reportDraws: reportDraws,
     searchLine: searchLine, searchSummary: searchSummary, replayBand: replayBand, drawReport: drawReport,
+    collisionLine: collisionLine, verdictLabel: verdictLabel, collapsedSummary: collapsedSummary, budgetLine: budgetLine,
     init: init, refresh: refresh };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
