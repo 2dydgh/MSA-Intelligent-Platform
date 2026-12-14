@@ -50,33 +50,6 @@ var ModelRegistry = (function() {
                 return null;  // not per-ship; lives on the map
             }
         },
-        'dark-ship': {
-            name: 'Dark Ship 탐지',
-            icon: 'fa-solid fa-ghost',
-            label: '다크쉽',
-            type: 'globe-layer',
-            title: 'Dark Ship 탐지',
-            init: function() {},
-            activate: function() {
-                if (typeof window.activateDarkShips === 'function') window.activateDarkShips();
-            },
-            deactivate: function() {
-                if (typeof window.deactivateDarkShips === 'function') window.deactivateDarkShips();
-            },
-            getShipSummary: function(mmsi) {
-                var entry = (typeof window.getDarkShipEntry === 'function')
-                    ? window.getDarkShipEntry(mmsi) : null;
-                if (entry) {
-                    return {
-                        label: '다크쉽',
-                        status: entry.minutes_dark + '분 전 소실',
-                        level: 'caution',
-                        icon: 'fa-ghost'
-                    };
-                }
-                return { label: '다크쉽', status: '정상', level: 'safe', icon: 'fa-ghost' };
-            }
-        },
         'roll-prediction': {
             name: '횡요각 예측',
             icon: 'fa-solid fa-compass-drafting',
@@ -93,7 +66,7 @@ var ModelRegistry = (function() {
                 if (window.RollViewer) RollViewer.dispose();
             },
             getShipSummary: function(mmsi) {
-                return { label: '횡요각', status: '4.2°', level: 'safe', icon: 'fa-compass-drafting' };
+                return null;   // 실측 횡요각이 없다 — 하드코딩 값(늘 '안전')을 보여 주던 것을 없앰. 시뮬레이터는 모델 버튼으로
             }
         },
         'carbon-emission': {

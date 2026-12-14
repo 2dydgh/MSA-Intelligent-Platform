@@ -49,3 +49,7 @@ test('computeRMSE handles empty / mismatched length safely', () => {
   assert.equal(RP.computeRMSE([], []), 0);
   assert.equal(RP.computeRMSE([1, 2], [1]), 0); // length mismatch -> 0, no throw
 });
+
+test('prediction is flagged as mock', () => {
+  assert.equal(RP.isMock, true);   // 실제 AI 모델이 붙기 전까지 화면은 오차·RMSE 를 숨긴다
+});

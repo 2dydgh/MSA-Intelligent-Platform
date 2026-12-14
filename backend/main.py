@@ -27,6 +27,7 @@ from .routers import (
     satellites,
     sentinel,
     ships,
+    watch,
     weather,
 )
 from .routers.hazard import warm_cache as warm_hazard_cache
@@ -224,8 +225,23 @@ async def lifespan(app: FastAPI):
                 await collision_analyzer.update_collision_cache(vessels)
             except Exception as e:
                 logger.error(f"Collision analysis error: {e}")
+                continue
+            try:  # 부산 VTS 충돌 위험 카드 — 실시간 감시가 켜져 있을 때만(에이전트 조사가 LLM 을 쓴다)
+                from backend.routers import watch as watch_route
+
+                lw = watch_route._LIVE
+                if lw is not None and lw._task is not None and not lw._task.done():
+                    await watch_route.get_collision().step(collision_analyzer.get_distance_risks())
+            except Exception as e:
+                logger.error(f"Collision watch error: {e}")
 
     collision_task = asyncio.create_task(collision_scanner())
+
+    if config.WATCH_LIVE_AUTOSTART:
+        try:
+            await watch.autostart_live()
+        except Exception:
+            logger.exception("live watch autostart failed")  # 실패해도 서버는 뜬다
 
     yield
 
@@ -233,6 +249,10 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down OSINT 4D Backend...")
     ais_stream.stop_ais_stream()
     aircraft_tracker.stop_aircraft_tracker()
+    try:
+        await watch.stop_watch()  # 감시 루프(재생·실시간, 돌고 있으면) 취소
+    except Exception:
+        logger.exception("watch stop failed")
 
     async def _cancel(task, name):
         """Cancel a background task and bound the wait so shutdown can't hang."""
@@ -380,6 +400,7 @@ app.include_router(weather.router, prefix="/api/v1")
 app.include_router(route.router, prefix="/api/v1")
 app.include_router(aircraft.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
+app.include_router(watch.router, prefix="/api/v1")
 app.include_router(hazard.router, prefix="/api/v1")
 app.include_router(datasets.router, prefix="/api/v1")
 

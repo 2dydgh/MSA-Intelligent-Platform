@@ -70,3 +70,10 @@ test('GLSL_SNIPPET exposes the shared symbols', () => {
   assert.match(G.GLSL_SNIPPET, /#define MAX_WAVES 6/);
   assert.equal(G.MAX_WAVES, 6);
 });
+
+test('primary swell wavelength follows deep-water dispersion', () => {
+  // 실제 축척 — λ = g·T²/(2π). T=8s → ≈ 99.9 m
+  const w = G.buildWaves({ waveHeight: 3, wavePeriod: 8, waveDirection: 0 })[0];
+  const L = 2 * Math.PI / w.k;
+  assert.ok(Math.abs(L - 9.81 * 64 / (2 * Math.PI)) < 0.5, String(L));
+});

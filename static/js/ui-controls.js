@@ -1,15 +1,5 @@
 // ── Maritime OSINT Sentry — UI Controls ──
 
-// ── Loader (AIS Acquisition Scope) ──
-// Updates the readout text + error styling without clobbering the radar markup.
-function setLoaderState(text, isError) {
-    var el = document.getElementById('loading');
-    if (!el) return;
-    el.classList.toggle('is-error', !!isError);
-    var t = document.getElementById('loading-text');
-    if (t && typeof text === 'string') t.textContent = text;
-}
-
 // ── Header KST Clock ──
 function updateHeaderClock() {
     var el = document.getElementById('headerUtcClock');
@@ -39,10 +29,7 @@ function animateCount(el, newValue) {
     var oldText = el.textContent;
     var newText = String(newValue);
     if (oldText === newText) return;
-    el.textContent = newText;
-    el.classList.remove('count-up');
-    void el.offsetWidth; // force reflow
-    el.classList.add('count-up');
+    el.textContent = newText;   // 숫자는 제자리에서 바뀐다 — 카운트업·튐 연출 없음 (spec §5)
     // Auto-sync HUD + chip when total-ships updates
     if (el.id === 'total-ships') {
         var h = document.getElementById('hudShips');
@@ -180,6 +167,7 @@ document.addEventListener('DOMContentLoaded', function() {
         _syncOne('aircraft', '#aircraftFilter input[type="checkbox"]:not(.layer-master)', false);
         _syncOne('satellites', '#layer-sats', true);
         _syncOne('weather', '#wx-precipitation, #wx-wave-height, #wx-wind', true);
+        if (window.TopBar) TopBar.syncLayers();   // 켜진 레이어만 상단 통계 알약
     }
     window._syncLayerChips = _syncLayerChips;
 
@@ -427,10 +415,7 @@ async function loadHistoryWindow(centerDate, opts) {
     if (isLoadingWindow) return;
     isLoadingWindow = true;
 
-    if (!silent) {
-        setLoaderState('이력 데이터 로딩 중...', false);
-        document.getElementById('loading').style.display = 'flex';
-    }
+    if (!silent) TopBar.status('history', '이력 불러오는 중…', 'info');
 
     var windowStart = new Date(centerDate.getTime() - WINDOW_HALF_MS);
     var windowEnd = new Date(centerDate.getTime() + WINDOW_HALF_MS);
@@ -448,11 +433,8 @@ async function loadHistoryWindow(centerDate, opts) {
         if (!res.ok) {
             console.error('[HISTORY] Trajectory API error:', res.status);
             if (!silent) {
-                setLoaderState('이력 로딩 실패', true);
-                setTimeout(function() {
-                    document.getElementById('loading').style.display = 'none';
-                    setLoaderState('', false);
-                }, 2000);
+                TopBar.status('history', '이력 로딩 실패', 'danger');
+                setTimeout(function() { TopBar.status('history', null); }, 2000);
             }
             return;
         }
@@ -502,10 +484,11 @@ async function loadHistoryWindow(centerDate, opts) {
                 ',
                     position: positionProperty,
                     billboard: {
-                        image: getShipArrowIcon(SHIP_COLORS[type] || SHIP_COLORS['other']),
-                        width: SHIP_ARROW_W,
-                        height: SHIP_ARROW_H,
-                        scaleByDistance: new Cesium.NearFarScalar(5e5, 1.9, 1.5e7, 0.9),
+                        // 이력 샘플엔 SOG 가 없어 항상 화살표(항해)로 그린다
+                        image: ShipMarkerStyle.iconDataUrl(SHIP_COLORS[type] || SHIP_COLORS['other'], true),
+                        width: ShipMarkerStyle.ICON.arrow.w,
+                        height: ShipMarkerStyle.ICON.arrow.h,
+                        scaleByDistance: _shipMarkerScale,
                         disableDepthTestDistance: Number.POSITIVE_INFINITY,
                         rotation: new Cesium.CallbackProperty(function() {
                             var heading = headingProperty.getValue(viewer.clock.currentTime);
@@ -536,9 +519,7 @@ async function loadHistoryWindow(centerDate, opts) {
 
         animateCount(document.getElementById('total-ships'), shipCount.toLocaleString());
 
-        if (!silent) {
-            document.getElementById('loading').style.display = 'none';
-        }
+        if (!silent) TopBar.status('history', null);
         console.log('[HISTORY] Window loaded:', shipCount, 'ships');
 
         if (currentMapMode === '2d' && leafletMap) {
@@ -548,10 +529,9 @@ async function loadHistoryWindow(centerDate, opts) {
     } catch (err) {
         console.error('[HISTORY] Error loading window:', err);
         if (!silent) {
-            setLoaderState('이력 로딩 실패', true);
+            TopBar.status('history', '이력 로딩 실패', 'danger');
             setTimeout(function() {
-                document.getElementById('loading').style.display = 'none';
-                setLoaderState('', false);
+                TopBar.status('history', null);
                 setTimeMode('live');
             }, 2000);
         }
@@ -758,14 +738,14 @@ if (tcbBtnHistory) tcbBtnHistory.addEventListener('click', function() { setTimeM
 
 // Initialize: Start live clock sync
 liveClockIntervalId = setInterval(function() {
-    if (timeMode === 'live') {
+    if (timeMode === 'live' && !Intro.active()) {   // 첫 장면이 흘리는 시계를 덮어쓰지 않는다
         viewer.clock.currentTime = Cesium.JulianDate.now();
     }
 }, 1000);
 
 // ── fetchData ──
 async function fetchData() {
-    document.getElementById('loading').style.display = 'flex';
+    Intro.start();
     try {
         var restrictedAreas = await Cesium.GeoJsonDataSource.load('/api/v1/restricted-areas', {
             stroke: Cesium.Color.RED,
@@ -780,7 +760,7 @@ async function fetchData() {
 
         var eventsSrc = await Cesium.GeoJsonDataSource.load(eventsJson, {
             markerSymbol: 'cross',
-            markerColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            markerColor: Cesium.Color.fromCssColorString('#4075dd'),
             markerSize: 40
         });
         await viewer.dataSources.add(eventsSrc);
@@ -789,10 +769,15 @@ async function fetchData() {
         var seenAlertIds = new Set();
 
         function alertIcon(type) {
-            if (type === 'speeding') return { icon: 'fa-gauge-high', color: '#9fbdf7', label: 'SPEEDING' };
-            if (type === 'signal_lost') return { icon: 'fa-satellite-dish', color: '#5b8ef5', label: 'SIGNAL LOST' };
-            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#2f6fed', label: 'DEST CHANGE' };
-            return { icon: 'fa-triangle-exclamation', color: '#bfdbfe', label: 'ALERT' };
+            if (type === 'speeding') return { icon: 'fa-gauge-high', color: '#9fbdf7', label: '과속' };
+            if (type === 'signal_lost') return { icon: 'fa-satellite-dish', color: '#5b8ef5', label: '신호 끊김' };
+            if (type === 'dest_change') return { icon: 'fa-right-left', color: '#4075dd', label: '목적지 변경' };
+            return { icon: 'fa-triangle-exclamation', color: '#bfdbfe', label: '알림' };
+        }
+
+        // 배 이름·목적지는 배가 스스로 보내는 값 — innerHTML 에 넣기 전에 무력화
+        function _esc(v) {
+            return String(v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
         }
 
         function _rebuildFeedTicker(container) {
@@ -810,50 +795,18 @@ async function fetchData() {
                         </span>\
                         <span class="feed-time">' + item.timeStr + '</span>\
                     </div>\
-                    <h3 class="feed-title">' + (alert.name || 'UNKNOWN VESSEL') + '</h3>\
+                    <h3 class="feed-title">' + _esc(alert.name && alert.name !== 'UNKNOWN' ? alert.name : '이름 없음') + '</h3>\
                     <div class="feed-body">\
-                        ' + (alert.message || '') + '\
-                        ' + (alert.country ? '<span class="feed-country">' + alert.country + '</span>' : '') + '\
+                        ' + _esc(alert.message || '') + '\
+                        ' + (alert.country && alert.country !== 'UNKNOWN' ? '<span class="feed-country">' + _esc(window.BottomBar && BottomBar.countryKo ? BottomBar.countryKo(alert.country) : alert.country) + '</span>' : '') + '\
                     </div>\
                     ' + (alert.mmsi ? '<div class="feed-mmsi">MMSI ' + alert.mmsi + '</div>' : '') + '\
                 </div>';
             }).join('');
 
-            if (items.length <= 3) {
-                container.innerHTML = cardsHtml;
-            } else {
-                var dur = Math.max(20, items.length * 4);
-                // 카드 복제로 무한 흐름 + 호버 시 스크롤 모드
-                container.innerHTML = '<div class="feed-ticker-wrap" style="--feed-ticker-duration: ' + dur + 's;">' + cardsHtml + cardsHtml + '</div>';
-                container.onmouseenter = function() {
-                    var wrap = container.querySelector('.feed-ticker-wrap');
-                    if (!wrap) return;
-                    // 1. 현재 애니메이션 위치에서 스크롤 오프셋 계산
-                    var computed = getComputedStyle(wrap);
-                    var matrix = computed.transform; // "matrix(1,0,0,1,0,-Y)"
-                    var currentY = 0;
-                    if (matrix && matrix !== 'none') {
-                        var parts = matrix.match(/matrix.*\((.+)\)/);
-                        if (parts) currentY = Math.abs(parseFloat(parts[1].split(',')[5]));
-                    }
-                    // 2. 복제 제거 → 단일 콘텐츠로 전환
-                    wrap.innerHTML = cardsHtml;
-                    // 3. 스크롤 모드 전환
-                    container.classList.add('scrolling');
-                    // 4. 캡처한 위치로 스크롤 설정
-                    container.scrollTop = currentY;
-                    _bindFeedCardClicks(container);
-                };
-                container.onmouseleave = function() {
-                    container.classList.remove('scrolling');
-                    container.scrollTop = 0;
-                    // 복제 복원 + 애니메이션 재시작
-                    var wrap = container.querySelector('.feed-ticker-wrap');
-                    if (wrap) wrap.innerHTML = cardsHtml + cardsHtml;
-                    _bindFeedCardClicks(container);
-                };
-            }
-
+            // 피드는 보통 스크롤 목록 — 계속 흘러가는 티커는 쓰지 않는다 (spec §5 반복 모션 없음)
+            container.innerHTML = cardsHtml;
+            container.classList.add('scrolling');
             _bindFeedCardClicks(container);
         }
 
@@ -894,7 +847,7 @@ async function fetchData() {
 
                 var feedContainer = document.getElementById('eventFeed');
 
-                var placeholder = feedContainer.querySelector('div[style]:not(.feed-ticker-wrap)');
+                var placeholder = feedContainer.querySelector(':scope > .feed-empty, :scope > div[style]');
                 if (placeholder) placeholder.remove();
 
                 var newCount = 0;
@@ -905,7 +858,7 @@ async function fetchData() {
                     newCount++;
 
                     var iconInfo = alertIcon(alert.type);
-                    var timeStr = new Date(alert.ts).toISOString().substring(11, 19) + 'Z';
+                    var timeStr = new Date(alert.ts).toISOString().substring(11, 16) + ' UTC';
                     var borderColor = iconInfo.color;
 
                     if (!window._feedAlerts) window._feedAlerts = [];
@@ -917,10 +870,9 @@ async function fetchData() {
                 }
 
                 if (newCount > 0 && window._feedAlerts && window._feedAlerts.length > 0) {
-                    // 호버 중이면 리빌드 건너뛰기 (위치 점프 방지)
-                    if (!feedContainer.classList.contains('scrolling')) {
-                        _rebuildFeedTicker(feedContainer);
-                    }
+                    var keepTop = feedContainer.scrollTop;   // 읽던 위치 유지
+                    _rebuildFeedTicker(feedContainer);
+                    feedContainer.scrollTop = keepTop;
                     // Update slim rail badge
                     if (typeof _updateSlimBadge === 'function') _updateSlimBadge();
                 }
@@ -941,37 +893,26 @@ async function fetchData() {
 
     } catch (error) {
         console.error("Error fetching map data:", error);
-        setLoaderState('\uC2DC\uC2A4\uD15C \uC624\uB958', true);
+        Intro.setStatus('시스템 오류', true);
+        TopBar.status('init', '초기화 실패 · 새로고침 필요', 'danger');
     }
-    // On success the loader stays up until the first ships render (the
-    // 'ships:updated' handler in websocket.js hides it); on error it stays red.
+    // 성공하면 첫 실행 장면은 첫 선박 데이터('ships:updated')에서 착지한다. 오류면 빨간 상태로 남는다.
 }
 
 fetchData();
 
 // ── Sentinel-2 Right-click Imagery Search ──
 document.body.insertAdjacentHTML('beforeend', '\
-    <div id="sentinelMenu" style="\
-        display:none; position:fixed; z-index:9999;\
-        background:rgba(10,14,27,0.96); border:1px solid rgba(0,40,120,0.4);\
-        border-radius:8px; padding:6px 0; min-width:210px;\
-        backdrop-filter:blur(12px); box-shadow:0 8px 32px rgba(0,0,0,0.6);\
-        font-family:\'JetBrains Mono\',\'Pretendard Variable\',monospace;">\
-        <div id="sentinelMenuBtn" style="\
-            padding:10px 16px; cursor:pointer; color:#fafafa; font-size:0.78rem;\
-            display:flex; align-items:center; gap:8px;"\
-            onmouseover="this.style.background=\'rgba(0,40,120,0.15)\'"\
-            onmouseout="this.style.background=\'transparent\'">\
-            \uc704\uc131 \uc601\uc0c1 \uac80\uc0c9 (Sentinel-2)\
+    <div id="sentinelMenu" class="map-context-menu" style="display:none;">\
+        <div id="sentinelMenuBtn" class="map-context-item">\
+            <i class="fa-solid fa-satellite"></i> \uc704\uc131 \uc601\uc0c1 \uac80\uc0c9\
         </div>\
-        <div style="padding:4px 16px 8px; color:rgba(47, 111, 237,0.45); font-size:0.68rem;">\
-            <span id="sentinelMenuCoords">--</span>\
-        </div>\
+        <div class="map-context-sub"><span id="sentinelMenuCoords">--</span></div>\
     </div>\
     <div id="sentinelCard" class="drag-panel">\
         <div id="sentinelCardHeader" class="drag-panel-header">\
             <span class="title">\
-                SENTINEL-2 IMAGERY\
+                위성 영상 · Sentinel-2\
             </span>\
             <button class="close-btn" onclick="document.getElementById(\'sentinelCard\').classList.remove(\'visible\');_removeSentinelMarker();">&#x2715;</button>\
         </div>\
@@ -996,7 +937,7 @@ function _addSentinelMarker(lat, lng) {
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#2f6fed';
+                ctx.fillStyle = '#4075dd';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -1017,7 +958,7 @@ function _addSentinelMarker(lat, lng) {
         label: {
             text: 'Sentinel-2',
             font: '10px JetBrains Mono, Pretendard Variable, monospace',
-            fillColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            fillColor: Cesium.Color.fromCssColorString('#4075dd'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,
@@ -1080,19 +1021,18 @@ document.getElementById('sentinelMenuBtn').addEventListener('click', async funct
         _addSentinelMarker(_sentinelLat, _sentinelLng);
 
         var dt = data.datetime ? new Date(data.datetime).toLocaleDateString('ko-KR') : '-';
-        var cc = data.cloud_cover !== null ? data.cloud_cover + '%' : '-';
-        var ccColor = parseFloat(data.cloud_cover) < 15 ? '#10b981' : parseFloat(data.cloud_cover) < 30 ? '#eab308' : '#ef4444';
+        var cc = data.cloud_cover !== null ? Math.round(data.cloud_cover) + '%' : '-';
         var href = data.fullres_url ? 'href="' + data.fullres_url + '" target="_blank"' : '';
 
         body.innerHTML =
-            (data.thumbnail_url ? '<a ' + href + '><img src="' + data.thumbnail_url + '" style="width:100%;border-radius:8px;border:1px solid var(--panel-border);display:block;margin-bottom:14px;"></a>' : '') +
+            (data.thumbnail_url ? '<a ' + href + '><img src="' + data.thumbnail_url + '" style="width:100%;border-radius:12px;display:block;margin-bottom:14px;"></a>' : '') +
             '<table>' +
             '<tr><th>\ucd2c\uc601\uc77c</th><td>' + dt + '</td></tr>' +
-            '<tr><th>\uad6c\ub984\ub7c9</th><td style="color:' + ccColor + ';">' + cc + '</td></tr>' +
+            '<tr><th>\uad6c\ub984\ub7c9</th><td>' + cc + '</td></tr>' +
             '<tr><th>\ud50c\ub7ab\ud3fc</th><td>' + (data.platform || 'Sentinel-2') + '</td></tr>' +
             '<tr><th>\uc88c\ud45c</th><td>' + _sentinelLat + '\u00b0, ' + _sentinelLng + '\u00b0</td></tr>' +
             '</table>' +
-            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(47, 111, 237,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(47, 111, 237,0.12)\'" onmouseout="this.style.background=\'rgba(47, 111, 237,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
+            (href ? '<a ' + href + ' style="display:block;margin-top:16px;text-align:center;color:var(--accent);font-family:\'Pretendard Variable\',\'Inter\',sans-serif;font-size:0.8rem;text-decoration:none;border:1px solid var(--panel-border);border-radius:6px;padding:10px;background:rgba(64, 117, 221,0.06);transition:background 0.2s;" onmouseover="this.style.background=\'rgba(64, 117, 221,0.12)\'" onmouseout="this.style.background=\'rgba(64, 117, 221,0.06)\'"><i class="fa-solid fa-expand"></i> \uc804\uccb4 \ud654\uc9c8\ub85c \ubdf0\uc5b4 \uc5f4\uae30</a>' : '');
     } catch (err) {
         body.innerHTML = '<div style="text-align:center;color:#ef4444;font-size:0.75rem;padding:20px;">Error: ' + err.message + '</div>';
     }
@@ -1178,6 +1118,9 @@ function showShipInfo(entityOrMmsi) {
     var body = document.getElementById('shipInfoBody');
     if (!title || !body) return;
 
+    // 챗이 "이 배"를 알 수 있게, 패널에 띄운 실시간 선박만 기억 (chat.js 가 읽음)
+    window.shipInfoMmsi = null;
+
     // Entity 객체 또는 mmsi 문자열 둘 다 지원 (히스토리 모드 호환)
     var s;
     if (typeof entityOrMmsi === 'object' && entityOrMmsi !== null) {
@@ -1215,6 +1158,7 @@ function showShipInfo(entityOrMmsi) {
     }
 
     title.textContent = s.name || 'UNKNOWN';
+    window.shipInfoMmsi = s.mmsi;
 
     // Speed display
     var speed = (s.sog && Math.abs(parseFloat(s.sog) - 102.3) < 0.2) ? 'N/A' : (parseFloat(s.sog) || 0).toFixed(1);
@@ -1236,23 +1180,23 @@ function showShipInfo(entityOrMmsi) {
     // Key stats cards (status moved into the header → 3rd card shows draught)
     var draughtTxt = s.draught ? parseFloat(s.draught).toFixed(1) : '–';
     var statsHtml = '<div class="ship-stats-row">';
-    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-gauge-high ship-stat-icon"></i><div class="ship-stat-label">SPEED</div><div class="ship-stat-value">' + speed + '</div><div class="ship-stat-unit">knots</div></div>';
-    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-compass ship-stat-icon"></i><div class="ship-stat-label">COURSE</div><div class="ship-stat-value">' + course + '°</div><div class="ship-stat-unit">COG</div></div>';
-    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-water ship-stat-icon"></i><div class="ship-stat-label">DRAUGHT</div><div class="ship-stat-value">' + draughtTxt + '</div><div class="ship-stat-unit">m</div></div>';
+    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-gauge-high ship-stat-icon"></i><div class="ship-stat-label">속력</div><div class="ship-stat-value">' + speed + '</div><div class="ship-stat-unit">kn</div></div>';
+    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-compass ship-stat-icon"></i><div class="ship-stat-label">침로</div><div class="ship-stat-value">' + course + '°</div><div class="ship-stat-unit">COG</div></div>';
+    statsHtml += '<div class="ship-stat-card"><i class="fa-solid fa-water ship-stat-icon"></i><div class="ship-stat-label">흘수</div><div class="ship-stat-value">' + draughtTxt + '</div><div class="ship-stat-unit">m</div></div>';
     statsHtml += '</div>';
 
     // Detail card rows
     var detailHtml = '<div class="ship-detail-card">';
     detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">MMSI</span><span class="ship-detail-val">' + s.mmsi + '</span></div>';
-    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Type</span><span class="ship-detail-val">' + (s.type || 'unknown') + '</span></div>';
-    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Country</span><span class="ship-detail-val">' + (s.country || 'UNKNOWN') + '</span></div>';
-    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Heading</span><span class="ship-detail-val">' + (s.heading || 0) + '°</span></div>';
-    if (s.length) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Length</span><span class="ship-detail-val">' + s.length + ' m</span></div>';
-    if (s.beam) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Beam</span><span class="ship-detail-val">' + s.beam + ' m</span></div>';
-    if (s.draught) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Draught</span><span class="ship-detail-val">' + s.draught + ' m</span></div>';
-    if (s.destination && s.destination !== 'UNKNOWN') detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Destination</span><span class="ship-detail-val">' + s.destination + '</span></div>';
+    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">종류</span><span class="ship-detail-val">' + _korShipType(s.type) + '</span></div>';
+    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">선적국</span><span class="ship-detail-val">' + (s.country && s.country !== 'UNKNOWN' ? s.country : '미상') + '</span></div>';
+    detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">선수방향</span><span class="ship-detail-val">' + (s.heading || 0) + '°</span></div>';
+    if (s.length) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">길이</span><span class="ship-detail-val">' + s.length + ' m</span></div>';
+    if (s.beam) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">폭</span><span class="ship-detail-val">' + s.beam + ' m</span></div>';
+    if (s.draught) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">흘수</span><span class="ship-detail-val">' + s.draught + ' m</span></div>';
+    if (s.destination && s.destination !== 'UNKNOWN') detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">목적지</span><span class="ship-detail-val">' + s.destination + '</span></div>';
     if (s.eta) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">ETA</span><span class="ship-detail-val">' + s.eta + '</span></div>';
-    if (s.callsign) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">Callsign</span><span class="ship-detail-val">' + s.callsign + '</span></div>';
+    if (s.callsign) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">호출부호</span><span class="ship-detail-val">' + s.callsign + '</span></div>';
     if (s.imo) detailHtml += '<div class="ship-detail-row"><span class="ship-detail-key">IMO</span><span class="ship-detail-val">' + s.imo + '</span></div>';
     detailHtml += '</div>';
 
@@ -1264,7 +1208,7 @@ function showShipInfo(entityOrMmsi) {
     var previewContainer = document.createElement('div');
     previewContainer.className = 'ship-preview-container ship-preview-lg';
     previewContainer.id = 'shipPreview3d';
-    previewContainer.title = 'Click to enlarge';
+    previewContainer.title = '눌러서 크게 보기';
     body.appendChild(previewContainer);
 
     // Stats + detail below the preview
@@ -1558,7 +1502,7 @@ var _searchLeafletMarker = null;
                 ctx.arc(16, 14, 10, Math.PI, 0, false);
                 ctx.quadraticCurveTo(26, 28, 16, 38);
                 ctx.quadraticCurveTo(6, 28, 6, 14);
-                ctx.fillStyle = '#2f6fed';
+                ctx.fillStyle = '#4075dd';
                 ctx.fill();
                 ctx.strokeStyle = '#fff';
                 ctx.lineWidth = 1.5;
@@ -1578,7 +1522,7 @@ var _searchLeafletMarker = null;
             position: pos,
             text: name,
             font: '11px Pretendard Variable, Inter, sans-serif',
-            fillColor: Cesium.Color.fromCssColorString('#2f6fed'),
+            fillColor: Cesium.Color.fromCssColorString('#4075dd'),
             outlineColor: Cesium.Color.BLACK,
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,

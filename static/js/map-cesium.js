@@ -97,126 +97,6 @@ var google3DTileset = null;
     }
 })();
 
-// ── Vision Mode Filters (PostProcessStage GLSL Shaders) ──
-var visionShaders = {
-    normal: null,
-
-    nv: '\n\
-        uniform sampler2D colorTexture;\n\
-        in vec2 v_textureCoordinates;\n\
-        out vec4 fragColor;\n\
-\n\
-        float rand(vec2 co) {\n\
-            return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);\n\
-        }\n\
-\n\
-        void main() {\n\
-            vec2 uv = v_textureCoordinates;\n\
-            vec4 color = texture(colorTexture, uv);\n\
-            float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));\n\
-            lum = pow(lum, 0.6) * 1.4;\n\
-            float noise = (rand(uv + fract(czm_frameNumber * 0.01)) - 0.5) * 0.06;\n\
-            lum = clamp(lum + noise, 0.0, 1.0);\n\
-            vec2 p = uv * 2.0 - 1.0;\n\
-            float vig = 1.0 - dot(p, p) * 0.35;\n\
-            lum *= vig;\n\
-            fragColor = vec4(lum * 0.08, lum, lum * 0.18, 1.0);\n\
-        }\n\
-    ',
-
-    flir: '\n\
-        uniform sampler2D colorTexture;\n\
-        in vec2 v_textureCoordinates;\n\
-        out vec4 fragColor;\n\
-\n\
-        vec3 flirPalette(float t) {\n\
-            t = clamp(t, 0.0, 1.0);\n\
-            vec3 col;\n\
-            if (t < 0.25) {\n\
-                col = mix(vec3(0.0,0.0,0.0), vec3(0.4,0.0,0.5), t*4.0);\n\
-            } else if (t < 0.5) {\n\
-                col = mix(vec3(0.4,0.0,0.5), vec3(0.9,0.1,0.0), (t-0.25)*4.0);\n\
-            } else if (t < 0.75) {\n\
-                col = mix(vec3(0.9,0.1,0.0), vec3(1.0,0.7,0.0), (t-0.5)*4.0);\n\
-            } else {\n\
-                col = mix(vec3(1.0,0.7,0.0), vec3(1.0,1.0,1.0), (t-0.75)*4.0);\n\
-            }\n\
-            return col;\n\
-        }\n\
-\n\
-        void main() {\n\
-            vec2 uv = v_textureCoordinates;\n\
-            vec4 color = texture(colorTexture, uv);\n\
-            float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));\n\
-            lum = pow(lum, 0.75);\n\
-            fragColor = vec4(flirPalette(lum), 1.0);\n\
-        }\n\
-    ',
-
-    crt: '\n\
-        uniform sampler2D colorTexture;\n\
-        in vec2 v_textureCoordinates;\n\
-        out vec4 fragColor;\n\
-\n\
-        void main() {\n\
-            vec2 uv = v_textureCoordinates;\n\
-            vec2 cc = uv - 0.5;\n\
-            float dist = dot(cc, cc);\n\
-            uv = uv + cc * dist * 0.12;\n\
-            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n\
-                fragColor = vec4(0.0, 0.0, 0.0, 1.0);\n\
-                return;\n\
-            }\n\
-            vec4 color = texture(colorTexture, uv);\n\
-            float scanline = sin(uv.y * 800.0) * 0.5 + 0.5;\n\
-            float sl = mix(0.75, 1.0, scanline);\n\
-            color.rgb *= sl;\n\
-            color.r  *= 0.85;\n\
-            color.g  *= 1.05;\n\
-            color.b  *= 1.10;\n\
-            vec2 p = uv * 2.0 - 1.0;\n\
-            float vig = 1.0 - dot(p, p) * 0.25;\n\
-            color.rgb *= vig;\n\
-            fragColor = vec4(color.rgb, 1.0);\n\
-        }\n\
-    '
-};
-
-var currentVisionStage = null;
-var currentVisionMode = 'normal';
-
-function applyVisionMode(mode) {
-    if (currentVisionStage) {
-        viewer.scene.postProcessStages.remove(currentVisionStage);
-        currentVisionStage = null;
-    }
-
-    if (mode !== 'normal' && visionShaders[mode]) {
-        currentVisionStage = new Cesium.PostProcessStage({
-            fragmentShader: visionShaders[mode]
-        });
-        viewer.scene.postProcessStages.add(currentVisionStage);
-    }
-
-    document.querySelectorAll('.vmode-btn').forEach(function(btn) {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
-    });
-    currentVisionMode = mode;
-
-    var leafletEl = document.getElementById('leafletContainer');
-    if (leafletEl) {
-        leafletEl.classList.remove('vision-nv', 'vision-flir', 'vision-crt');
-        if (mode !== 'normal') {
-            leafletEl.classList.add('vision-' + mode);
-        }
-    }
-}
-
-// Bind vision mode buttons
-document.querySelectorAll('.vmode-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() { applyVisionMode(btn.dataset.mode); });
-});
-
 // ── Base Layer Settings ──
 var baseLayer = viewer.imageryLayers.get(0);
 baseLayer.brightness = 1.0;
@@ -333,7 +213,22 @@ document.addEventListener('keydown', function(e) {
 var scene = viewer.scene;
 var globe = viewer.scene.globe;
 
-globe.enableLighting = false;
+// 낮밤 — 실제 태양 위치. Cesium 기본 페이드 거리 덕에 1만km 안(작업 시점)은 언제나 밝다.
+globe.enableLighting = true;
+globe.dynamicAtmosphereLighting = true;
+globe.dynamicAtmosphereLightingFromSun = true;
+globe.showGroundAtmosphere = true;
+
+// 밤 쪽에만 보이는 도시 불빛 (NASA GIBS VIIRS Black Marble, 키 불필요)
+var nightLightsLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png',
+    maximumLevel: 8
+}));
+nightLightsLayer.dayAlpha = 0.0;
+nightLightsLayer.nightAlpha = 1.0;
+
+// requestRenderMode 에선 시간만 흐르면 다시 그리지 않는다 — 해 위치를 1분마다 반영
+setInterval(function() { viewer.scene.requestRender(); }, 60000);
 
 var now = Cesium.JulianDate.now();
 viewer.clock.currentTime = now;
@@ -357,8 +252,9 @@ _cesiumInputHandler.setInputAction(function() {
 _cesiumInputHandler.setInputAction(function() {
     _mouseDownForDrag = true; _userDragged = false;
 }, Cesium.ScreenSpaceEventType.RIGHT_DOWN);
-_cesiumInputHandler.setInputAction(function() {
+_cesiumInputHandler.setInputAction(function(movement) {
     if (_mouseDownForDrag) _userDragged = true;
+    else if (window.hoverShipLabel) hoverShipLabel(movement.endPosition);  // 같은 핸들러에 두 번 걸면 앞의 것이 덮인다
 }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 _cesiumInputHandler.setInputAction(function() { _mouseDownForDrag = false; }, Cesium.ScreenSpaceEventType.LEFT_UP);
 _cesiumInputHandler.setInputAction(function() { _mouseDownForDrag = false; }, Cesium.ScreenSpaceEventType.MIDDLE_UP);
@@ -406,26 +302,27 @@ function smoothFlyTo(options) {
     // 최소한 목적지 고도보다는 높아야 함
     maxH = Math.max(maxH, destAlt * 1.2);
 
-    // 거리 기반 duration: 가까우면 짧게, 멀면 길게
+    // 거리 기반 duration — 짧고 단호하게, 최대 1.6초 (spec §5). 동작 줄이기면 즉시 이동.
     var duration = options.duration;
-    if (!duration) {
+    if (duration == null) {
         if (surfaceDist < 20) {
-            duration = 1.2;
+            duration = 0.9;
         } else if (surfaceDist < 200) {
-            duration = 1.8;
+            duration = 1.2;
         } else if (surfaceDist < 1000) {
-            duration = 2.5;
+            duration = 1.4;
         } else {
-            duration = 3.0;
+            duration = 1.6;
         }
     }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
 
     var userComplete = options.complete;
     viewer.camera.flyTo({
         ...options,
         duration: duration,
         maximumHeight: maxH,
-        easingFunction: Cesium.EasingFunction.QUADRATIC_IN_OUT,
+        easingFunction: Intro.expoOut,   // 첫 장면과 같은 곡선 — 빠르게 출발해 길게 감속
         complete: function() {
             // 카메라 이동 완료 후 선박 즉시 리렌더 (뷰포트 컬링 갱신)
             if (_lastShipsData && timeMode === 'live') {
@@ -525,12 +422,7 @@ document.querySelectorAll('.region-item').forEach(function(item) {
     });
 });
 
-// Default view — Korea waters / East Asia
-viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(127.5, 34.0, 2600000.0),
-    duration: 2.0,
-    easingFunction: Cesium.EasingFunction.QUADRATIC_IN_OUT
-});
+// 기본 시점(127.5°E·34.0°N·2,600km)으로의 진입은 첫 실행 장면(intro.js)이 맡는다
 
 // ── Initialize shared data sources ──
 satDataSource = new Cesium.CustomDataSource('Satellites');

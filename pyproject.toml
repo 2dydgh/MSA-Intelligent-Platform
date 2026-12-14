@@ -63,3 +63,5 @@ ignore = [
 # 같은 모듈 안에서 naive/aware 연산이 섞여 TypeError 가 난다. 모듈 단위로 옮길 때 함께 해제.
 "backend/services/satellite_tracker.py" = ["DTZ001", "DTZ003", "DTZ007"]
 "backend/services/sentinel_search.py" = ["DTZ003"]
+# 18시 이후만 돌리는 규칙은 이 기계의 현지 시각 — 시험도 naive 현지 시각으로 준다
+"tests/vts/test_agent_eval.py" = ["DTZ001"]

@@ -13,6 +13,7 @@ import pickle
 import time
 from pathlib import Path
 
+import shapely
 from shapely import STRtree
 from shapely.geometry import LineString, shape
 from shapely.validation import make_valid
@@ -48,6 +49,7 @@ def _load_land_index_sync(shapefile_path: str) -> None:
         try:
             with open(cache_path, "rb") as f:
                 polygons = pickle.load(f)
+            shapely.prepare(polygons)  # 꼭짓점 27만 개 폴리곤 — 준비 안 하면 교차 검사 한 번 14 ms
             _land_geom = polygons
             _land_tree = STRtree(polygons)
             _loaded = True
@@ -90,6 +92,7 @@ def _load_land_index_sync(shapefile_path: str) -> None:
     except Exception as e:
         logger.warning(f"Failed to save polygon cache: {e}")
 
+    shapely.prepare(polygons)
     _land_geom = polygons
     _land_tree = STRtree(polygons)
     _loaded = True
@@ -128,8 +131,8 @@ def is_land_between(lat1: float, lon1: float, lat2: float, lon2: float) -> bool:
         return False
 
     line = LineString([(lon1, lat1), (lon2, lat2)])
-    hits = _land_tree.query(line, predicate="intersects")
-    return len(hits) > 0
+    # 후보는 사각형으로만 고르고 교차는 준비된 폴리곤 쪽에서 — tree predicate 는 선을 기준으로 재서 느리다
+    return any(_land_geom[i].intersects(line) for i in _land_tree.query(line))
 
 
 def is_loaded() -> bool:

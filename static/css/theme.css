@@ -1,10 +1,5 @@
 /* Shared dashboard palette and typography. */
-@font-face {
-    font-family: 'S-CoreDream-6Bold';
-    src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-6Bold.woff') format('woff');
-    font-weight: 700;
-    font-style: normal;
-}
+/* 공용 팔레트·글꼴 — 2026-12 콘솔 개편(Hallmark · Midnight 바탕, 유리는 지도 위 한 겹) */
 
 :root {
     /* ══ Admiralty Navy ══ deeper, more deliberate than the stock tech-blue.
@@ -20,18 +15,26 @@
                    keeps title hierarchy distinct from body even in Korean)
          body    → running text (Inter)
          data    → numbers & gauges (JetBrains Mono — HUD/terminal face) */
-    --font-brand:   'Orbitron', sans-serif;
-    --font-display: 'Rajdhani', 'S-CoreDream-6Bold', 'Pretendard Variable', sans-serif;
-    --font-body:    'Inter', 'Pretendard Variable', sans-serif;
-    --font-data:    'JetBrains Mono', 'Pretendard Variable', monospace;
-    --bg-color: #0a0e16;          /* navy-ink, not neutral black */
-    --panel-bg: #131a29;
+    /* 2026-12 콘솔 개편(Hallmark · Midnight): 한 가족 두 폭 — Mona Sans(라틴·숫자) + Pretendard(한글).
+       모든 역할 토큰이 같은 가족을 가리킨다. 숫자 정렬은 body 의 tabular-nums 가 맡는다(모노 없음). */
+    --font-family: 'Mona Sans', 'Pretendard Variable', system-ui, sans-serif;
+    --font-brand:   var(--font-family);
+    --font-display: var(--font-family);
+    --font-body:    var(--font-family);
+    --font-data:    var(--font-family);
+    --display-stretch: 125%;    /* 큰 숫자·제목의 넓은 가는 컷 */
+    --display-weight: 300;
+    --bg-color: oklch(14% 0.048 264);     /* 한밤 남색 바탕 */
+    --panel-bg: oklch(18.5% 0.052 264);
+    --panel-bg-2: oklch(23% 0.055 264);   /* 한 단계 밝은 면 — 깊이는 밝기 단계로 */
+    --rule: oklch(32% 0.055 262 / 0.7);   /* 목록을 가르는 1px 선 */
     --panel-bg-solid: rgba(19, 26, 41, 0.95);
     --panel-border: rgba(120, 150, 200, 0.10);
-    --primary: #2f6fed;           /* admiralty navy — deeper than stock #3b82f6 */
-    --primary-muted: rgba(47, 111, 237, 0.12);
-    --primary-glow: rgba(47, 111, 237, 0.3);
-    --secondary: #94a3b8;
+    --primary: #4075dd;           /* 앱 주색 — 로고(#2f6fed)와 같은 파랑, 채도만 낮춤 */
+    --primary-muted: rgba(64, 117, 221, 0.12);
+    --primary-glow: rgba(64, 117, 221, 0.3);
+    --brand-sky: #4f86f7;         /* logo sky (light-bg) — floating primary actions, e.g. chat bubble */
+    --secondary: #9dbcff;         /* 로고 윗반 Night Sky(docs/brand/maritower) — 바탕 없는 강조: 근거 칩·선·아이콘·링크·포커스. 채워진 바탕은 --primary */
 
     /* ── Chart-amber CAUTION — the signature. Complementary to the navy so
        every warning reads instantly. Spend the boldness here only. ── */
@@ -43,9 +46,9 @@
     /* ── Map control "glass" — ONE material for every passive control floating
        over the map (search, 2D/3D toggle, layer chips, zoom). Near-solid (0.88)
        so it reads like the solid side panels, with a faint blur to still float. */
-    --map-glass-bg: rgba(10, 14, 22, 0.88);
-    --map-glass-border: rgba(130, 165, 215, 0.18);
-    --map-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --map-glass-bg: var(--glass-chrome-bg);
+    --map-glass-border: oklch(85% 0.04 250 / .10);
+    --map-glass-shadow: var(--glass-shadow);
 
     /* ── Canonical 3-tier severity ramp — built for HIERARCHY, not a rainbow.
        The amateur tell is three equally-bright warm colours (yellow/orange/red).
@@ -69,29 +72,29 @@
     --sea-foam: #94aab5;
     --hull-steel: #111926;
     /* Single brand blue: --accent now equals --primary so the two blues that
-       used to coexist (#1e44c0 vs #2f6fed) are unified. --accent-glow is the
+       used to coexist (#1e44c0 vs #4075dd) are unified. --accent-glow is the
        sky-blue previously hardcoded as rgba(77, 155, 255) for hover/glow halos. */
-    --accent: #2f6fed;
+    --accent: #4075dd;
     --accent-glow: #4d9bff;
     --accent-red: var(--sev-danger);   /* alias → single danger source */
     --accent-green: #22c55e;
     --accent-amber: var(--caution); /* alias: transient warning-state shares caution hue */
     --accent-yellow: #eab308;
-    --text-main: #f4f4f5;
-    --text-sub: #a1a1aa;
-    --text-dim: #52525b;
-    --text-muted: #3f3f46;
-    --gradient-accent: linear-gradient(90deg, #5b8ef5, var(--primary));
-    --accent-line: linear-gradient(90deg, #2f6fed 0%, #5b8ef5 50%, transparent 100%);
+    --text-main: oklch(95% 0.016 250);    /* 차가운 흰 글자 */
+    --text-sub: oklch(80% 0.035 254);
+    --text-dim: oklch(66% 0.04 258);
+    --text-muted: oklch(54% 0.045 260);
+    --gradient-accent: linear-gradient(90deg, #6e96e5, var(--primary));
+    --accent-line: linear-gradient(90deg, #4075dd 0%, #6e96e5 50%, transparent 100%);
     --shadow-panel: 0 4px 20px rgba(0, 0, 0, 0.3);
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.2);
     --panel-gradient: #0a0e16;
-    --highlight-line: linear-gradient(90deg, transparent, rgba(47, 111, 237, 0.15), transparent);
-    --glow-blue: rgba(47, 111, 237, 0.04);
-    --glow-blue-strong: rgba(47, 111, 237, 0.08);
+    --highlight-line: linear-gradient(90deg, transparent, rgba(64, 117, 221, 0.15), transparent);
+    --glow-blue: rgba(64, 117, 221, 0.04);
+    --glow-blue-strong: rgba(64, 117, 221, 0.08);
     /* Radius scale — unify control shapes */
     --radius-tag: 4px;      /* tiny static tags */
-    --radius-pill: 7px;     /* interactive pill buttons & chips */
+    --radius-pill: 8px;     /* interactive pill buttons & chips */
     --radius-group: 10px;   /* segmented-control containers */
 
     /* ── Button system — shared interactive surface + motion tokens ──
@@ -102,24 +105,24 @@
     --btn-surface-active: rgba(255, 255, 255, 0.16);  /* pressed */
     --btn-border:         rgba(255, 255, 255, 0.10);
     --btn-border-hover:   rgba(255, 255, 255, 0.22);
-    --btn-transition:     all 0.15s ease;
+    --btn-transition:     background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
     /* Overlay buttons floating over map/3D imagery need dark contrast + blue glow */
     --btn-overlay-bg:        rgba(8, 18, 38, 0.82);
     --btn-overlay-bg-hover:  rgba(15, 30, 60, 0.92);
     /* Resting state is neutral (no blue at rest); blue appears only on hover/active
        so the accent reads as "interaction", not a random standing colour. */
     --btn-overlay-border:       rgba(255, 255, 255, 0.14);
-    --btn-overlay-border-hover: rgba(47, 111, 237, 0.85);
-    --btn-overlay-glow:       0 2px 10px rgba(0, 0, 0, 0.5);
-    --btn-overlay-glow-hover: 0 0 16px rgba(47, 111, 237, 0.35), 0 2px 12px rgba(0, 0, 0, 0.5);
+    --btn-overlay-border-hover: oklch(85% 0.04 250 / .22);
+    --btn-overlay-glow:       var(--glass-shadow);
+    --btn-overlay-glow-hover: var(--glass-shadow);
 
     /* 계기판 깊이 문법 — 광원 하나(위). well=파인 면(읽는 것), raise=솟은 컨트롤(만지는 것) */
-    --well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
-    --raise-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
-    --press-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-    --seg-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --well-shadow: none;
+    --raise-shadow: none;
+    --press-shadow: none;
+    --seg-active-shadow: none;
     --knob-bg: radial-gradient(circle at 35% 30%, #26354f, #0a0e16 72%);
-    --knob-shadow: 0 0 6px rgba(47, 111, 237, 0.45), 0 1px 2px rgba(0, 0, 0, 0.55);
+    --knob-shadow: 0 1px 2px oklch(5% 0.04 264 / .5);
 
     /* ── 스크롤바 ──
        값은 main.css 가 이미 20여 곳에 개별로 쓰던 것과 동일하다. 토큰으로 올려
@@ -127,5 +130,46 @@
     --scrollbar-thumb:       rgba(255, 255, 255, 0.10);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.18);
     --scrollbar-track:       rgba(0, 0, 0, 0.10);
+
+    /* ══ 유리 패널(B) — 라이브 화면 개편 (spec 2026-10-29) ══
+       지도 위에 뜬 어두운 유리판. blur 없이도 읽히게 바탕을 충분히 어둡게 둔다.
+       chrome = 글자 적은 판(상단 바·레일·컨트롤), panel = 글자 빽빽한 판(우측 패널·채팅) */
+    --font-ui: var(--font-family);
+    /* 패널 불투명도 — 설정의 '패널 투명도' 슬라이더가 바꾼다(기본 .50 = 투명도 50%). 조작부(chrome)는 늘 .12 더 비친다 */
+    --glass-alpha: .50;
+    --glass-chrome-bg: oklch(17% 0.05 264 / calc(var(--glass-alpha) - .12));
+    --glass-panel-bg:  oklch(16% 0.05 264 / var(--glass-alpha));   /* .80 이상이면 밝은 위성 지도 위에서도 흰 글자가 또렷, 낮을수록 지도가 비친다 */
+    --glass-blur: blur(18px) saturate(1.2);
+    --glass-border: 1px solid oklch(85% 0.04 250 / .10);
+    --control-line: oklch(85% 0.04 250 / .20);   /* 패널 안 버튼 테두리 — 밝은 선이라 패널 투명도와 상관없이 보인다 */
+    --control-fill: oklch(100% 0 0 / .04);
+    --glass-highlight: 0 0 0 transparent;   /* 빛나는 윗선 없음 — 유리는 한 겹, 테두리 하나 */
+    --glass-shadow: 0 20px 44px -20px oklch(5% 0.04 264 / .8);
+    --radius-bar: 12px;
+    --radius-panel: 12px;
+    --radius-row: 8px;
+    --radius-full: 999px;
+    --select-bg: oklch(60% 0.15 262 / .24);
+    --select-ring: inset 0 0 0 1px oklch(70% 0.13 258 / .5);
+
+    /* 모션 — 한 리듬. --ease-spring = 감쇠 1.0·response 0.35s 스프링을 320ms 로 정규화(오버슛 없음) */
+    --dur-enter: 320ms;
+    --dur-exit: 200ms;
+    --dur-micro: 160ms;
+    --dur-press: 120ms;
+    --stagger: 40ms;
+    --ease-spring: linear(0, 0.086, 0.254, 0.43, 0.583, 0.705, 0.798, 0.866, 0.915, 0.949, 0.973, 0.989, 1);
+    --ease-exit: cubic-bezier(.4, 0, 1, 1);
+    --rise: 8px;
+    --press-scale: .97;
 }
 
+/* 동작 줄이기: 이동·확대 없이 투명도만 */
+@media (prefers-reduced-motion: reduce) {
+    :root { --rise: 0px; --press-scale: 1; }
+}
+
+/* backdrop-filter 를 못 쓰면 뒤가 그대로 비치니 패널은 진하게(라벨 위에서도 읽히게) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --glass-panel-bg: oklch(16% 0.05 264 / .94); --glass-chrome-bg: oklch(17% 0.05 264 / .92); }
+}

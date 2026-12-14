@@ -94,11 +94,9 @@ function _sevLabel(severity) {
 function _mlHex(level) {
     return { 0: '#6ee7b7', 1: '#d9a441', 2: '#ec7a2c', 3: SEV.danger }[level] || '#d9a441';
 }
-// Render one contact card. Severity is carried by the left edge bar, so the
-// per-card text label is redundant for low tiers \u2014 show it only for the loud
-// step (danger), in its colour, so it still shouts. Avoids clashing with area.
+// 충돌 카드 한 장. 위험도는 모든 행에 알약으로 (왼쪽 색 막대 대신 — spec §7).
 function _collisionCard(r, sevHex, sevLabel, loud, area) {
-    var sevTag = loud ? '<span class="cr-sev" style="color:' + sevHex + '">' + sevLabel + '</span>' : '';
+    var sevTag = '<span class="cr-sev" style="--sev:' + sevHex + '">' + sevLabel + '</span>';
     return '\
         <div class="cr-row1">\
             <span class="cr-ship-a" title="' + r.ship_a.name + '">' + r.ship_a.name + '</span>\
@@ -176,20 +174,14 @@ function renderCollisionList() {
         // filter chips below). The total tints to the worst active severity.
         var worstSev = dangerN > 0 ? SEV.danger : warnN > 0 ? '#ec7a2c' : cautionN > 0 ? '#d9a441' : 'var(--text-dim)';
         summaryStats.innerHTML = '<span class="drawer-total" style="--total-sev:' + worstSev + '" title="전체 ' + risks.length + '">' +
-            '<b>' + risks.length + '</b><i>RISKS</i></span>';
-
-        // Bottom bar risk update — always use ML data
-        if (typeof BottomBar !== 'undefined') {
-            var mlRisks = (collisionData.ml && collisionData.ml.risks) || [];
-            var mlByLevel = { 1: 0, 2: 0, 3: 0 };
-            mlRisks.forEach(function(r) { if (mlByLevel[r.risk_level] !== undefined) mlByLevel[r.risk_level]++; });
-            BottomBar.updateValue('bottomRisk', mlRisks.length);
-            BottomBar.updateRiskLevels(mlByLevel[3], mlByLevel[2], mlByLevel[1]);
-        }
+            '<b>' + risks.length + '</b><i>건</i></span>';
     }
+    // 하단 "위험"은 sparkline.js 의 collision:updated 구독이 같은 RiskDisplay 판단으로 갱신한다.
 
-    // ML serious risks (level >= 2) — used for both badge and HUD
-    var mlSerious = (collisionData.ml?.risks || []).filter(function(r) { return r.risk_level >= 2; }).length;
+    // 배지·HUD·상단 알약은 지구 위 고리와 같은 판단 — AI 가 꺼지면 함께 CPA '위험'으로 바뀐다
+    var display = RiskDisplay.select(collisionData);
+    var mlSerious = RiskDisplay.alertCount(display);
+    TopBar.status('ai', display.aiOff ? 'ML 예측 꺼짐 · CPA 기준 표시' : null, 'caution');
 
     // Update icon rail badge — pulse briefly only when the count rises
     var badge = document.getElementById('collisionBadge');
@@ -221,6 +213,14 @@ function renderCollisionList() {
     if (collisionActiveTab !== 'distance' && distSummary) {
         distSummary.style.display = 'none';
         distSummary.innerHTML = '';
+    }
+
+    // AI 꺼짐: '위험 0'이 아니라 꺼졌다고 말한다
+    if (collisionActiveTab === 'ml' && display.aiOff) {
+        if (fixedSummary) { fixedSummary.style.display = 'none'; fixedSummary.innerHTML = ''; }
+        list.innerHTML = '<div class="collision-empty ai-off"><b>ML 예측 꺼짐</b>'
+            + '<span>CPA 탭에서 거리 기준 위험을 볼 수 있습니다</span></div>';
+        return;
     }
 
     if (risks.length === 0) {
@@ -398,7 +398,7 @@ function _handleCollisionCardClick(card) {
     EventBus.emit('command:flyTo', { lat: midLat, lng: midLng, height: 15000 });
 
     if (collisionActiveTab === 'ml') {
-        // AI 분석 탭: 해당 두 선박만 표시 (근접 선박 전체 X)
+        // ML 예측 탭: 해당 두 선박만 표시 (근접 선박 전체 X)
         var riskLevel = parseInt(card.dataset.riskLevel) || 1;
         EventBus.emit('ship:selected', {
             mmsi: mmsiA,

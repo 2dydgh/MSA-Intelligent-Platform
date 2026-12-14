@@ -569,6 +569,42 @@ def _load_gp_cache():
     return None
 
 
+def _classify(data: list[dict]) -> list[dict]:
+    """GP 목록에서 정보·관측 위성만 골라 궤도 요소 + 분류(sat_type 등)를 붙인다"""
+    classified = []
+    for sat in data:
+        name = sat.get("OBJECT_NAME", "UNKNOWN").upper()
+        intel = None
+        for key, meta in _SAT_INTEL_DB:
+            if key.upper() in name:
+                intel = dict(meta)
+                break
+        if not intel:
+            continue
+        entry = {
+            "id": sat.get("NORAD_CAT_ID"),
+            "name": sat.get("OBJECT_NAME", "UNKNOWN"),
+            "MEAN_MOTION": sat.get("MEAN_MOTION"),
+            "ECCENTRICITY": sat.get("ECCENTRICITY"),
+            "INCLINATION": sat.get("INCLINATION"),
+            "RA_OF_ASC_NODE": sat.get("RA_OF_ASC_NODE"),
+            "ARG_OF_PERICENTER": sat.get("ARG_OF_PERICENTER"),
+            "MEAN_ANOMALY": sat.get("MEAN_ANOMALY"),
+            "BSTAR": sat.get("BSTAR"),
+            "EPOCH": sat.get("EPOCH"),
+        }
+        entry.update(intel)
+        classified.append(entry)
+    return classified
+
+
+def classified_gp() -> list[dict]:
+    """분류된 위성 궤도 요소 — 메모리·디스크 캐시만(네트워크 안 씀). 분석 에이전트의 위성 통과 계산용"""
+    if _sat_gp_cache["data"] is None:
+        _sat_gp_cache["data"] = _load_gp_cache()
+    return _classify(_sat_gp_cache["data"] or [])
+
+
 def fetch_intel_satellites():
     """Fetch and return the current list of intelligence satellite positions."""
     if "data" in _results_cache:
@@ -609,31 +645,7 @@ def fetch_intel_satellites():
             logger.warning("No satellite GP data available from any source")
             return []
 
-        # Filter to intel-classified satellites
-        classified = []
-        for sat in data:
-            name = sat.get("OBJECT_NAME", "UNKNOWN").upper()
-            intel = None
-            for key, meta in _SAT_INTEL_DB:
-                if key.upper() in name:
-                    intel = dict(meta)
-                    break
-            if not intel:
-                continue
-            entry = {
-                "id": sat.get("NORAD_CAT_ID"),
-                "name": sat.get("OBJECT_NAME", "UNKNOWN"),
-                "MEAN_MOTION": sat.get("MEAN_MOTION"),
-                "ECCENTRICITY": sat.get("ECCENTRICITY"),
-                "INCLINATION": sat.get("INCLINATION"),
-                "RA_OF_ASC_NODE": sat.get("RA_OF_ASC_NODE"),
-                "ARG_OF_PERICENTER": sat.get("ARG_OF_PERICENTER"),
-                "MEAN_ANOMALY": sat.get("MEAN_ANOMALY"),
-                "BSTAR": sat.get("BSTAR"),
-                "EPOCH": sat.get("EPOCH"),
-            }
-            entry.update(intel)
-            classified.append(entry)
+        classified = _classify(data)
 
         logger.info(f"Satellites: {len(classified)} intel-classified out of {len(data)} total")
 

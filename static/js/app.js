@@ -31,21 +31,22 @@ var shipCogLines = null;       // PolylineCollection (COG 방향선)
 var shipCogLineMap = {};       // { mmsi: Polyline }
 var SHIP_TYPES = ['cargo', 'tanker', 'passenger', 'fishing', 'military', 'tug', 'other'];
 var SHIP_COLORS = {
-    cargo: '#10b981',
-    tanker: '#f97316',
-    passenger: '#0ea5e9',
-    fishing: '#eab308',
-    military: '#002878',
-    tug: '#6989E0',
-    other: '#6b7280'
+    // 차가운 계열·낮은 채도 — 따뜻한 색(금·주황·빨강)은 위험도 전용 (spec §6.3)
+    cargo: '#7cc49c',
+    tanker: '#b496e6',
+    passenger: '#6fb7ef',
+    fishing: '#5ccfc6',
+    military: '#c3cde0',
+    tug: '#9ca8ff',
+    other: '#7d8796'
 };
 
 // Aircraft type system
 var AIRCRAFT_TYPES = ['civilian', 'military', 'helicopter', 'other'];
 var AIRCRAFT_COLORS = {
     civilian:   '#8b5cf6',
-    military:   '#ef4444',
-    helicopter: '#f59e0b',
+    military:   '#e2e8f0',
+    helicopter: '#67e8f9',
     other:      '#9ca3af'
 };
 
@@ -58,13 +59,13 @@ var aircraftLabelMap = {};         // { icao24: Label }
 var satDataSource = null; // set in map-cesium.js
 var _satRecCache = {};
 var SAT_COLORS = {
-    military_recon: '#fde047',
-    military_sar: '#f97316',
-    sar: '#f97316',
-    sigint: '#eab308',
-    navigation: '#10b981',
-    early_warning: '#2f6fed',
-    space_station: '#002878',
+    military_recon: '#c4b5fd',
+    military_sar: '#67e8f9',
+    sar: '#67e8f9',
+    sigint: '#93c5fd',
+    navigation: '#86efac',
+    early_warning: '#818cf8',
+    space_station: '#e2e8f0',
     commercial_imaging: '#94a3b8',
 };
 
@@ -80,7 +81,7 @@ var selectedProximityMmsi = null;
 var collisionTargetMmsi = null;
 var latestWsShipsMmsis = DataService.latestShipMmsis;
 var collisionData = DataService.collision;
-var collisionActiveTab = 'distance';
+var collisionActiveTab = 'ml';   // 지구·배지와 같은 AI 기준 목록부터
 var mlRiskFilter = null;
 var distRiskFilter = null;
 var timeMode = 'live';

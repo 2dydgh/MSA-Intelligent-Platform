@@ -167,7 +167,7 @@ var LayoutManager = (function() {
         }
 
         // 패널(피드/충돌/설정)은 라이브 지도 '위에' 얹히는 토글이라 라이브를 떠난 게
-        // 아님 → 라이브 불 유지(둘 다 켜짐). 반면 글로브 레이어(사고/다크쉽)와 풀스크린
+        // 아님 → 라이브 불 유지(둘 다 켜짐). 반면 글로브 레이어(사고)와 풀스크린
         // (항로/횡요각)은 하나의 '탭'처럼 느끼게 하려고 라이브를 끄고 해당 탭만 켠다.
         if (action === 'right-panel') {
             var liveIcon = document.querySelector('.rail-icon[data-panel="live"]');
@@ -223,17 +223,16 @@ var LayoutManager = (function() {
         if (target) target.classList.add('active');
 
         rp.classList.add('open');
-        setTimeout(resizeActiveMap, 350);
+        document.body.classList.add('panel-open');   // 오른쪽 지도 컨트롤이 비켜난다
     }
 
     function closeRightPanel() {
         var rp = document.getElementById('rightPanel');
         if (!rp) return;
         rp.classList.remove('open');
-        rp.querySelectorAll('.right-panel-view').forEach(function(v) {
-            v.classList.remove('active');
-        });
-        setTimeout(resizeActiveMap, 350);
+        document.body.classList.remove('panel-open');
+        // 내용은 닫히는 동안 그대로 두고(빈 판이 미끄러져 나가지 않게) 다음 열기 때 바꾼다.
+        // 패널은 지도 위에 떠 있어 지도 크기가 바뀌지 않으므로 리사이즈도 필요 없다.
     }
 
     // ── Dedicated Screen ──
@@ -254,6 +253,7 @@ var LayoutManager = (function() {
         var modeToggle = document.getElementById('mapModeToggle');
         var layerChips = document.getElementById('layerChips');
 
+        document.body.classList.toggle('dedicated-open', !!panel);
         if (panel) {
             var target = document.getElementById('dedicated-' + panel);
             if (target) target.classList.add('active');

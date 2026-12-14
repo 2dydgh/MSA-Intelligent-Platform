@@ -76,6 +76,8 @@ GRID_CELL_DEG = 0.1
 # ML 모델 서비스 URL
 COLLISION_MODEL_URL = os.environ.get("COLLISION_MODEL_URL", "http://localhost:5050")
 ML_TIMEOUT_SEC = 3.0
+ML_STALE_SEC = 60  # 스캐너 주기(10초)의 6배 — 이보다 오래된 판정은 꺼진 것으로 본다
+_ml_last_ok: float = 0.0  # 모델이 마지막으로 답한 시각(epoch). 0 = 아직 없음
 
 # ML 위험도 라벨
 ML_RISK_LABELS = {0: "안전", 1: "주의", 2: "경고", 3: "위험"}
@@ -422,8 +424,9 @@ def _make_ship_info(v: dict) -> dict:
     }
 
 
-def analyze_distance_risks(proximity_pairs: list[dict]) -> list[dict]:
-    """거리 기반 DCPA/TCPA 임계값 판정. Class 조합 + 조우 유형별 차등 적용."""
+def analyze_distance_risks(proximity_pairs: list[dict], thresholds_by_class: dict = CLASS_THRESHOLDS) -> list[dict]:
+    """거리 기반 DCPA/TCPA 임계값 판정. Class 조합 + 조우 유형별 차등 적용.
+    thresholds_by_class — 기본은 CLASS_THRESHOLDS(실시간). backend/vts 채점이 배율을 바꿔 넣는다."""
     risks = []
     now_ts = datetime.now(UTC).isoformat()
 
@@ -431,7 +434,7 @@ def analyze_distance_risks(proximity_pairs: list[dict]) -> list[dict]:
         dcpa = pair["dcpa_nm"]
         encounter = pair.get("encounter", "crossing")
         pair_class = pair.get("pair_class", "AA")
-        thresholds = CLASS_THRESHOLDS[pair_class]
+        thresholds = thresholds_by_class[pair_class]
 
         if encounter == "head-on":
             danger_thresh = thresholds["dcpa_danger_head_on"]
@@ -545,12 +548,18 @@ async def _call_ml_model(pairs: list[dict]) -> list[int]:
 
 async def analyze_ml_risks(proximity_pairs: list[dict]) -> list[dict]:
     """ML 모델 기반 충돌 위험도 분석. 근접 쌍 전체를 대상으로 호출."""
+    global _ml_last_ok
     if not proximity_pairs:
+        _ml_last_ok = time.time()  # 판정할 쌍이 없을 뿐 — 꺼진 게 아니다
         return []
 
     predictions = await _call_ml_model(proximity_pairs)
     if not predictions:
+        # 호출 실패 — 곧바로 꺼짐으로 본다(spec §6.4 "마지막 모델 호출이 실패했거나").
+        # 빈 결과가 캐시에 들어가므로, 여기서 꺼지지 않으면 화면이 '위험 없음'이 된다.
+        _ml_last_ok = 0.0
         return []
+    _ml_last_ok = time.time()
 
     risks = []
     now_ts = datetime.now(UTC).isoformat()
@@ -597,6 +606,13 @@ def get_ml_risks() -> list[dict]:
     """캐시된 ML 기반 충돌 위험 결과를 반환."""
     with _cache_lock:
         return list(_cached_ml_risks)
+
+
+def get_ml_available(now: float | None = None) -> bool:
+    """AI 판정을 믿을 수 있는가. 모델이 한 번도 답하지 않았거나 마지막 답이
+    ML_STALE_SEC 보다 오래됐으면 False — 빈 ML 목록을 '위험 없음'으로 오해하지 않게."""
+    t = time.time() if now is None else now
+    return _ml_last_ok > 0 and t - _ml_last_ok <= ML_STALE_SEC
 
 
 async def update_collision_cache(vessels: list[dict]):

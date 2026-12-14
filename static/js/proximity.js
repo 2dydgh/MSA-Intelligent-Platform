@@ -1,23 +1,15 @@
 // ── Maritime OSINT Sentry — Vessel Proximity & CPA ──
 
 function _showCollisionToast(title, message) {
-    var container = document.getElementById('cesiumContainer') || document.body;
-    // cesiumContainer가 relative/absolute가 아닐 수 있으므로 보장
-    if (container.id === 'cesiumContainer' && getComputedStyle(container).position === 'static') {
-        container.style.position = 'relative';
-    }
+    var container = document.getElementById('mapArea') || document.body;
     var el = document.createElement('div');
-    el.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:99999;' +
-        'background:rgba(16,185,129,0.92);color:#fff;padding:6px 14px;border-radius:6px;' +
-        'font:500 11px/1.3 "Pretendard Variable","Inter",sans-serif;box-shadow:0 2px 12px rgba(0,0,0,0.3);' +
-        'backdrop-filter:blur(8px);pointer-events:none;opacity:0;transition:opacity 0.3s;max-width:360px;text-align:center;';
-    el.innerHTML = '<div>' + title + '</div>' +
-        '<div style="font-weight:400;opacity:0.85;">' + message + '</div>';
+    el.className = 'map-toast';
+    el.innerHTML = '<div>' + title + '</div><small>' + message + '</small>';
     container.appendChild(el);
-    requestAnimationFrame(function() { el.style.opacity = '1'; });
+    requestAnimationFrame(function() { el.classList.add('show'); });
     setTimeout(function() {
-        el.style.opacity = '0';
-        setTimeout(function() { el.remove(); }, 300);
+        el.classList.remove('show');
+        setTimeout(function() { el.remove(); }, 320);
     }, 4000);
 }
 window._showCollisionToast = _showCollisionToast;

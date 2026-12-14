@@ -171,20 +171,11 @@ function _injectHazardLegend() {
             '<div class="hlp-gradient-bar"></div>' +
             '<div class="hlp-scale-labels"><span>낮음</span><span>경계</span><span>위험</span></div>' +
         '</div>' +
-        '<div class="hlp-card hlp-warning-section">' +
-            '<div class="hlp-warning-title"><span class="hlp-warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> 위험 해역 경고</div>' +
-            '<div class="hlp-warning-body">최근 조류 통계 및 해상 사고 데이터를<br>기반으로 위험도가 높은 해역입니다.<br>항해 시 주의가 필요합니다.</div>' +
-        '</div>' +
-        '<div class="hlp-source hlp-card">데이터 출처: 해양수산부 해양안전정보시스템 (2023-2024)<br>기준일: <span id="hlpDate">--</span></div>';
-
-    var today = new Date();
-    var dateStr = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일';
+        '<div class="hlp-source hlp-card">데이터 출처: 해양수산부 해양안전정보시스템 (2023-2024)</div>';
     
     container.appendChild(el);
     leafletHazardLegendEl = el;
-    
-    var dateEl = el.querySelector('#hlpDate');
-    if (dateEl) dateEl.textContent = dateStr;
+
 }
 
 
@@ -543,20 +534,15 @@ function setMapMode(mode) {
 
         buildRegionTabs('2d');
 
-        // 로딩 표시 후 렌더링 — requestAnimationFrame으로 로딩 UI가 먼저 그려진 후 실행
-        var loadingEl = document.getElementById('loading');
-        var loadingTextEl = document.getElementById('loading-text');
-        if (loadingEl && loadingTextEl) {
-            loadingTextEl.textContent = '2D 지도 렌더링 중...';
-            loadingEl.style.display = 'flex';
-        }
+        // 상단 알약을 먼저 그린 뒤 렌더링 — requestAnimationFrame 으로 한 프레임 양보
+        TopBar.status('render2d', '2D 지도 그리는 중…', 'info');
         requestAnimationFrame(function() {
             setTimeout(function() {
                 if (typeof syncShipsToLeaflet === 'function') syncShipsToLeaflet();
                 if (typeof syncProximityToLeaflet === 'function') syncProximityToLeaflet();
                 if (typeof syncSatellitesToLeaflet === 'function') syncSatellitesToLeaflet();
                 if (typeof renderWeatherOverlays === 'function') renderWeatherOverlays();
-                if (loadingEl) loadingEl.style.display = 'none';
+                TopBar.status('render2d', null);
             }, 0);
         });
 
@@ -593,6 +579,7 @@ function setMapMode(mode) {
 
         buildRegionTabs('3d');
     }
+    if (window.RiskOverlay) RiskOverlay.refresh();
 }
 window.setMapMode = setMapMode;
 
@@ -659,11 +646,11 @@ if (typeof L !== 'undefined' && !L.ShipArrow) {
 // Factory used by both the full rebuild (syncShipsToLeaflet) and the live
 // incremental update path (websocket.js) so the marker style stays in one place.
 function makeShipArrowMarker(ship, color) {
-    var hasHeading = ship.heading != null && !isNaN(ship.heading);
+    // 항해 중이면 화살표, 정지면 원 (L.ShipArrow 는 headingKnown=false 일 때 원을 그린다)
     return new L.ShipArrow([ship.lat, ship.lng], {
         radius: 6,
-        heading: hasHeading ? ship.heading : 0,
-        headingKnown: hasHeading,
+        heading: ShipMarkerStyle.headingDeg(ship),
+        headingKnown: ShipMarkerStyle.isMoving(ship),
         fillColor: color,
         fillOpacity: 0.9,
         color: 'rgba(8,12,20,0.65)',  // dark outline (테두리) reads on satellite
@@ -1416,7 +1403,6 @@ function renderHazardHexGrid() {
                 '<div class="hpop-row"><span>선박 밀도</span><b>' + cell.ships + ' 척</b></div>' +
                 '<div class="hpop-row"><span>충돌 이벤트</span><b>' + cell.collisions + ' 건</b></div>' +
                 '<div class="hpop-row"><span>주요 원인</span><b>' + cause + '</b></div>' +
-                '<div class="hpop-warn">⚠ 항해 시 주의가 필요합니다</div>' +
             '</div>',
             { className: 'hazard-popup-wrapper', maxWidth: 220 }
         );
@@ -1500,11 +1486,7 @@ function _showHazardHint() {
         el.id = 'hazardEntryHint';
         el.className = 'hazard-entry-hint';
         el.innerHTML =
-            '<div class="screen-empty-card">' +
-                '<i class="fa-solid fa-vector-square"></i>' +
-                '<div class="screen-empty-title">위험 해역 분석</div>' +
-                '<div class="screen-empty-sub">상단 <b>‘영역 분석’</b> 버튼을 누른 뒤<br>지도를 드래그하면 위험도 통계가 표시됩니다</div>' +
-            '</div>';
+            '<div class="screen-empty-card"><b>영역 분석</b>을 누르고 지도를 드래그하면 위험도 통계가 표시됩니다</div>';
         area.appendChild(el);
     }
     el.classList.add('active');
@@ -1594,12 +1576,12 @@ function _injectHazardHUD() {
     el.id = 'hazardHUD';
     el.className = 'hazard-hud';
     el.innerHTML =
-        '<span class="hud-label">COORD</span>' +
+        '<span class="hud-label">좌표</span>' +
         '<span class="hud-value" id="hudLat">--.-°N</span>' +
         '<span class="hud-sep">|</span>' +
         '<span class="hud-value" id="hudLng">---.-°E</span>' +
         '<span class="hud-sep">|</span>' +
-        '<span class="hud-label">ZOOM</span>' +
+        '<span class="hud-label">줌</span>' +
         '<span class="hud-value" id="hudZoom">--</span>';
     container.appendChild(el);
     _hazardHudEl = el;
