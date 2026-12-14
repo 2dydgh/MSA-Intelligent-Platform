@@ -85,6 +85,20 @@
     });
   }
 
+  // 기상 격자 칸 가운데 배에 가장 가까운 '바다' 칸. 해양 자료가 없는 칸(백엔드가 파주기 0 으로 줌)은 건너뛴다.
+  // maxDeg(약 55 km) 보다 멀면 null — 격자 밖 바다에 엉뚱한 칸 값을 붙이지 않게.
+  function nearestSeaCell(cells, lat, lng, maxDeg) {
+    if (!cells || !cells.length) return null;
+    var lim = maxDeg || 0.5, k = Math.cos(lat * Math.PI / 180), best = null, bd = lim * lim;
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      if (!(c.wave_period > 0)) continue;
+      var dy = c.lat - lat, dx = (c.lng - lng) * k, d = dy * dy + dx * dx;
+      if (d <= bd) { bd = d; best = c; }
+    }
+    return best;
+  }
+
   var api = {
     MAX_ROLL_DEG: MAX_ROLL_DEG,
     encounterPeriod: encounterPeriod,
@@ -97,7 +111,8 @@
     gradeCoord: gradeCoord,
     sceneScale: sceneScale,
     scaleWaves: scaleWaves,
-    foamAmount: foamAmount
+    foamAmount: foamAmount,
+    nearestSeaCell: nearestSeaCell
   };
 
   if (typeof module !== 'undefined' && module.exports) {

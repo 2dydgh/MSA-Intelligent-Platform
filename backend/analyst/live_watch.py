@@ -69,7 +69,7 @@ async def default_detect(now: datetime, areas: list[str], lookback: timedelta = 
 async def default_investigate(q: str, now: datetime) -> dict:
     from . import agent
     from .tools import Ctx
-    return await agent.run(q, [], {}, ctx=Ctx(now=now))
+    return await agent.run(q, [], {}, ctx=Ctx(now=now, ui=False))
 
 
 def _default_vessels() -> list[dict]:

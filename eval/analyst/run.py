@@ -30,7 +30,7 @@ async def prepare():
     vessels, gps = await truth.build_snapshot(), truth.satellites()
     cache = truth.VAR / "truth.json"
     if cache.exists():
-        return spec, vessels, gps, json.loads(cache.read_text())
+        return spec, vessels, gps, _fill_missing(spec, json.loads(cache.read_text()))
     env = {}
     for name, v in spec["vars"].items():
         val = await truth.resolve(v, vessels, gps, env)
@@ -40,7 +40,7 @@ async def prepare():
         exp = []
         for c in q["checks"]:
             e = c.get("expect")
-            if isinstance(e, dict):
+            if isinstance(e, dict) and c["type"] != "ui":   # ui 기대값은 글자 그대로
                 e = await truth.resolve(e, vessels, gps, env)
                 if isinstance(e, list):
                     e = list(dict.fromkeys(str(x) for x in e))   # 같은 배 여러 사건 → 처음 나온 순서대로 한 번
@@ -52,15 +52,15 @@ async def prepare():
     return spec, vessels, gps, expected
 
 
-async def ask(config: str, q: str, vessels, gps) -> dict:
+async def ask(config: str, q: str, vessels, gps, context: dict | None = None) -> dict:
     t0 = time.monotonic()
     if config == "legacy":
         ais_stream.get_ais_vessels = lambda: vessels   # 기존 어시스턴트도 같은 '지금'을 보게
-        r = await llm_agent.chat(q, [], {})
+        r = await llm_agent.chat(q, [], context or {})
         return {"text": r.get("text", ""), "actions": r.get("actions", []), "stats": {"ms": round((time.monotonic() - t0) * 1000)}}
     c = CONFIGS[config]
     llm = agent.OpenAIChat(c["url"], c["model"], c["extra"])
-    return await agent.run(q, [], {}, ctx=truth.make_ctx(vessels, gps), llm=llm)
+    return await agent.run(q, [], context or {}, ctx=truth.make_ctx(vessels, gps), llm=llm)
 
 
 async def run(config: str, repeat: int, only: set[str] | None):
@@ -76,7 +76,7 @@ async def run(config: str, repeat: int, only: set[str] | None):
             e = expected[q["id"]]
             checks = _checks(q, e["expect"])
             try:
-                r = await ask(config, e["q"], vessels, gps)
+                r = await ask(config, e["q"], vessels, gps, q.get("context"))
             except Exception as ex:   # 한 질문의 실패가 평가 전체를 멈추지 않게
                 r = {"text": f"(실행 오류 {type(ex).__name__}: {ex})", "error": True, "stats": {}}
             j = judge(checks, r)
@@ -88,12 +88,23 @@ async def run(config: str, repeat: int, only: set[str] | None):
             print(config, rep, q["id"], "OK " if j["ok"] else "FAIL", j["checks"], r.get("stats", {}).get("ms"), flush=True)
 
 
+def _fill_missing(spec: dict, expected: dict) -> dict:
+    """캐시 뒤에 더한 문항 — 기대값이 모두 글자 그대로면 그대로 받는다(도구로 정답을 만드는 문항은 캐시를 지우고 다시)"""
+    for q in spec["questions"]:
+        if q["id"] in expected:
+            continue
+        if "{" in q["q"] or any(isinstance(c.get("expect"), dict) and c["type"] != "ui" for c in q["checks"]):
+            raise ValueError(f"{q['id']}: 도구로 정답을 만드는 새 문항 — var/eval/truth.json 을 지우고 다시")
+        expected[q["id"]] = {"q": q["q"], "expect": [c.get("expect") for c in q["checks"]]}
+    return expected
+
+
 def _checks(q: dict, cached: list) -> list[dict]:
     """도구로 만든 정답·변수는 캐시에서, 글자 그대로의 기대값(표현 목록 등)은 질문 파일에서 — 표현을 고치면 바로 반영"""
     out = []
     for c, x in zip(q["checks"], cached):
         e = c.get("expect")
-        literal = e is not None and not isinstance(e, dict) and not (isinstance(e, list) and any(str(v).startswith("$") for v in e))
+        literal = c["type"] in ("ui", "no_ui") or e is not None and not isinstance(e, dict) and not (isinstance(e, list) and any(str(v).startswith("$") for v in e))
         out.append({**c, "expect": e if literal else x})
     return out
 
@@ -101,7 +112,7 @@ def _checks(q: dict, cached: list) -> list[dict]:
 def rejudge(src: str, dst: str):
     """저장된 답을 지금 판정으로 다시 매긴다(에이전트를 다시 돌리지 않음) — 판정 변경의 효과를 따로 보이려고"""
     spec = json.loads(open(QFILE).read())
-    expected = json.loads((truth.VAR / "truth.json").read_text())
+    expected = _fill_missing(spec, json.loads((truth.VAR / "truth.json").read_text()))
     qs = {q["id"]: q for q in spec["questions"]}
     rows = []
     for r in map(json.loads, open(src).read().splitlines()):

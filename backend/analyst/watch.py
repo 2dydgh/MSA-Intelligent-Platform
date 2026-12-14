@@ -102,7 +102,7 @@ async def default_detect(now: datetime, lookback: timedelta = timedelta(hours=6)
 async def default_investigate(q: str, now: datetime) -> dict:
     from . import agent
     from .tools import Ctx
-    return await agent.run(q, [], {}, ctx=Ctx(now=now, replay=True))
+    return await agent.run(q, [], {}, ctx=Ctx(now=now, replay=True, ui=False))
 
 
 class Watch:

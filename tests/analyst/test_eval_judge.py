@@ -65,3 +65,46 @@ def test_literal_expectations_come_from_questions_not_truth_cache():
                     {"type": "entities", "expect": ["$v"]}]}
     got = _checks(q, [["옛 표현"], 27, ["440111111"]])
     assert [c["expect"] for c in got] == [["새 표현"], 27, ["440111111"]]
+
+
+def _acts(*a):
+    return {**OUT, "actions": list(a)}
+
+
+def test_ui_check_matches_name_and_partial_args():
+    c = [{"type": "ui", "expect": {"action": "plan_route", "toName": "울산항", "sizeClass": "E"}}]
+    assert judge(c, _acts({"action": "plan_route", "toName": "울산항", "sizeClass": "E", "fromLat": 35.1}))["ok"]
+    assert not judge(c, _acts({"action": "plan_route", "toName": "울산항", "sizeClass": "C"}))["ok"]
+    assert not judge(c, _acts())["ok"]
+
+
+def test_ui_check_order():
+    c = [{"type": "ui", "expect": [{"action": "open_roll_viewer"}, {"action": "set_roll_scenario"}]}]
+    assert judge(c, _acts({"action": "open_roll_viewer"}, {"action": "fly_to"}, {"action": "set_roll_scenario"}))["ok"]
+    assert not judge(c, _acts({"action": "set_roll_scenario"}, {"action": "open_roll_viewer"}))["ok"]
+
+
+def test_no_ui():
+    c = [{"type": "no_ui"}]
+    assert judge(c, _acts())["ok"]
+    assert judge(c, _acts({"action": "draw_evidence"}))["ok"]   # 근거 그리기는 분석 답의 일부 — 화면 전환이 아님
+    assert not judge(c, _acts({"action": "open_route_screen"}))["ok"]
+
+
+def test_checks_treat_ui_as_literal():
+    from eval.analyst.run import _checks
+    q = {"checks": [{"type": "ui", "expect": {"action": "plan_route"}}, {"type": "no_ui"}]}
+    got = _checks(q, [None, None])
+    assert got[0]["expect"] == {"action": "plan_route"} and got[1]["type"] == "no_ui"
+
+
+def test_new_literal_question_not_in_cache_is_accepted():
+    import pytest
+    from eval.analyst.run import _fill_missing
+    spec = {"questions": [{"id": "L1", "q": "x", "checks": []},
+                          {"id": "U1", "q": "항로 그려 줘", "checks": [{"type": "ui", "expect": {"action": "plan_route"}}]}]}
+    exp = _fill_missing(spec, {"L1": {"q": "x", "expect": []}})
+    assert exp["U1"] == {"q": "항로 그려 줘", "expect": [{"action": "plan_route"}]}
+    spec["questions"].append({"id": "U9", "q": "{v}", "checks": [{"type": "entities", "expect": {"tool": "t"}}]})
+    with pytest.raises(ValueError, match="truth.json"):
+        _fill_missing(spec, exp)

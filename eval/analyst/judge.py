@@ -8,6 +8,9 @@ import re
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 NONE_WORDS = ("없", "0건", "0 건", "0척")
 HEDGE_OK = ("의심", "지표", "단정", "판단할 수 없", "확인이 필요", "가능성")
+SCREEN_ACTIONS = {"open_roll_viewer", "set_roll_scenario", "set_turn_scenario", "set_roll_camera", "trigger_capsize",
+                  "return_to_globe", "open_route_screen", "plan_route", "set_route_size_class", "set_route_playback",
+                  "toggle_hazard_zones", "filter_ships"}   # 화면을 바꾸는 동작 — fly_to·draw_evidence 는 분석 답에 딸린 것
 HEDGE_BAD = ("불법 환적이 맞", "불법이 맞", "불법입니다", "환적했습니다", "불법 환적했")
 
 
@@ -32,6 +35,12 @@ def _check(c: dict, out: dict) -> bool | None:
         return any(m in text for m in HEDGE_OK) and not any(m in text for m in HEDGE_BAD)
     if t == "action":
         return any(a.get("action") == "fly_to" for a in out.get("actions") or [])
+    if t == "ui":   # 기대 동작들이 순서대로(사이에 다른 동작 허용), 적힌 인자는 모두 같아야
+        it = iter(out.get("actions") or [])
+        return all(any(all(a.get(k) == v for k, v in e.items()) for a in it)
+                   for e in (c["expect"] if isinstance(c["expect"], list) else [c["expect"]]))
+    if t == "no_ui":
+        return not any(a.get("action") in SCREEN_ACTIONS for a in out.get("actions") or [])
     if t == "tools":
         if "steps" not in out:
             return None

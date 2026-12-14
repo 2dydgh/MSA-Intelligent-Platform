@@ -159,6 +159,12 @@ var ChatUI = (function () {
                 };
             }
         }
+        // 횡요각 화면이 닫혀 있으면 직전에 본 배 — 에이전트가 '전복시켜 봐'에 그 배를 다시 연다
+        if (!context.roll_viewer && window.RollViewer && window.RollViewer.getLastMmsi) {
+            var lastM = window.RollViewer.getLastMmsi();
+            var lastS = lastM && window.shipDataMap && window.shipDataMap[lastM];
+            if (lastS) context.last_roll_ship = { mmsi: lastM, name: lastS.name || 'UNKNOWN', type: lastS.type || 'unknown' };
+        }
         // 글로브에서 선박 정보 패널이 열려 있을 때만 그 배를 전달 (닫으면 안 보냄 — 낡은 선택이 답에 끼지 않게)
         if (window.LayoutManager && LayoutManager.getActivePanel() === 'ship' && window.shipInfoMmsi) {
             var sel = window.shipDataMap && window.shipDataMap[window.shipInfoMmsi];
@@ -239,6 +245,15 @@ var ChatUI = (function () {
         return !!(window.RollViewer && window.RollViewer.isActive && window.RollViewer.isActive());
     }
 
+    // 횡요각 화면이 열려 있으면 바로, 같은 응답에서 막 연 참이면 열릴 때까지(최대 10초) 기다렸다가 실행.
+    // 다른 전용 화면(항로)에서 넘어오면 준비까지 3초 넘게 걸린다(2026-12-14 실측 3.3초).
+    var _rollOpenedAt = 0;
+    function _withRollScreen(fn, closedMsg) {
+        if (_rollViewerActive()) return fn();
+        if (Date.now() - _rollOpenedAt > 10000) return _appendMessage('assistant', closedMsg);
+        setTimeout(function () { _withRollScreen(fn, closedMsg); }, 250);
+    }
+
     // Run fn now if the route screen is open; otherwise open it first and run
     // once the panel/map has finished building.
     function _withRouteScreen(fn) {
@@ -262,27 +277,24 @@ var ChatUI = (function () {
             EventBus.emit('command:filter', { shipType: a.ship_type || a.types });
         },
         set_roll_scenario: function (a) {
-            if (!_rollViewerActive()) {
-                _appendMessage('assistant', '횡요각 화면이 열려있지 않아 시나리오를 적용하지 못했습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
-                return;
-            }
-            if (a.clear) {
-                window.RollViewer.clearScenarioOverride();
-            } else if (a.params) {
-                window.RollViewer.setScenarioOverride(a.params);
-            }
+            _withRollScreen(function () {
+                if (a.clear) {
+                    window.RollViewer.clearScenarioOverride();
+                } else if (a.params) {
+                    window.RollViewer.setScenarioOverride(a.params);
+                }
+            }, '횡요각 화면이 열려있지 않아 시나리오를 적용하지 못했습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
         },
         set_turn_scenario: function (a) {
-            if (!_rollViewerActive()) {
-                _appendMessage('assistant', '횡요각 화면이 열려있지 않아 선회 시나리오를 시작할 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
-                return;
-            }
-            window.RollViewer.setTurnScenario(a.active, a.direction || 0);
+            _withRollScreen(function () {
+                window.RollViewer.setTurnScenario(a.active, a.direction || 0);
+            }, '횡요각 화면이 열려있지 않아 선회 시나리오를 시작할 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
         },
         open_roll_viewer: function (a) {
             // Open the roll-viewer dedicated screen for the given MMSI.
             // Mirrors what clicking the model card does in the UI.
             if (!a.mmsi) return;
+            _rollOpenedAt = Date.now();
             if (_rollViewerActive()
                 && window.RollViewer.getCurrentMmsi && window.RollViewer.getCurrentMmsi() === a.mmsi) {
                 return;  // already open for this ship
@@ -296,22 +308,18 @@ var ChatUI = (function () {
             }
         },
         set_roll_camera: function (a) {
-            if (!_rollViewerActive()) {
-                _appendMessage('assistant', '횡요각 화면이 열려있지 않아 카메라 시점을 바꿀 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
-                return;
-            }
-            if (window.RollViewer.setCameraView) window.RollViewer.setCameraView(a.view);
+            _withRollScreen(function () {
+                if (window.RollViewer.setCameraView) window.RollViewer.setCameraView(a.view);
+            }, '횡요각 화면이 열려있지 않아 카메라 시점을 바꿀 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
         },
         trigger_capsize: function (a) {
-            if (!_rollViewerActive()) {
-                _appendMessage('assistant', '횡요각 화면이 열려있지 않아 전복 시뮬레이션을 시작할 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
-                return;
-            }
-            if (a.clear) {
-                window.RollViewer.clearCapsize();
-            } else {
-                window.RollViewer.triggerCapsize(a.direction || 0, a.delay_seconds || 0);
-            }
+            _withRollScreen(function () {
+                if (a.clear) {
+                    window.RollViewer.clearCapsize();
+                } else {
+                    window.RollViewer.triggerCapsize(a.direction || 0, a.delay_seconds || 0);
+                }
+            }, '횡요각 화면이 열려있지 않아 전복 시뮬레이션을 시작할 수 없습니다. 선박을 클릭하고 횡요각 화면을 먼저 열어주세요.');
         },
         return_to_globe: function () {
             if (window.LayoutManager && typeof window.LayoutManager.closeDedicatedPanel === 'function') {

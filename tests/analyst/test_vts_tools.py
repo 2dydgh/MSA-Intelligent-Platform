@@ -59,3 +59,23 @@ async def test_ports_near_sorted_by_distance():
 def test_tools_registered():
     assert {"pair_context", "hazards_near", "weather_at", "ports_near"} <= set(tools.TOOLS)
     assert tools.TOOLS["weather_at"].live is True
+
+
+@pytest.mark.asyncio
+async def test_weather_at_returns_wave_direction(monkeypatch):
+    # 파향이 빠지면 모델이 횡요각 시나리오에 파향을 못 넣어 '북 0°' 로 돈다(2026-12-14 브라우저 확인)
+    import httpx
+
+    class R:
+        status_code = 200
+        def __init__(self, cur): self._c = cur
+        def json(self): return {"current": self._c}
+
+    async def fake_get(self, url):
+        if "marine" in url:
+            assert "wave_direction" in url
+            return R({"time": "t", "wave_height": 2.1, "wave_period": 7.1, "wave_direction": 135})
+        return R({"wind_speed_10m": 20.6})
+    monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
+    r = await call(Ctx(now=datetime.now(timezone.utc)), "weather_at", {"lat": 35.0, "lon": 129.1})
+    assert r["ok"] and r["data"]["wave_direction_deg"] == 135

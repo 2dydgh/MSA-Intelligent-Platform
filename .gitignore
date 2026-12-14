@@ -38,6 +38,8 @@ uvicorn_modular.log
 !package.json
 !package-lock.json
 !monitoring/**/*.json
+# 분석 에이전트 평가 문항 — 채점 근거라 커밋한다
+!eval/analyst/questions.json
 
 
 # Worktrees

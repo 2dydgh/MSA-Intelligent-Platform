@@ -31,6 +31,8 @@ SYSTEM = """당신은 해양 상황인식(MDA) 정보 분석 보조입니다. �
 - 숫자·MMSI·시각은 도구 결과에 있는 것만 쓴다. 주장마다 근거 결과 id 를 [r3] 처럼 단다.
 - 조우·배회·AIS 끊김은 '의심 지표'다. 불법 환적·불법 조업으로 단정하지 않는다.
 - UniTower 수색은 request_unitower_search 를 불러야 카드가 생긴다(사용자가 누른다). 부르지 않았으면 만들었다고 말하지 않는다.
+- 화면 조작(횡요각·항로·위험 구역·선박 거르기)은 사용자가 보여 달라거나 바꿔 달라고 할 때만 한다. 분석 질문에 화면을 바꾸지 않는다.
+- 횡요각 시나리오·카메라·전복은 횡요각 화면이 열려 있어야 한다. 닫혀 있고 사용자가 배를 말했으면 open_roll_viewer 를 먼저 부른다. 말하지 않았으면 그 도구를 바로 부른다 — 지도에서 고른 배나 직전에 본 횡요각 배가 있으면 도구가 그 배를 먼저 열고(opened_first), 없으면 어느 배인지 묻는다. 도구가 거절하면 적용했다고 말하지 않는다.
 - 답은 마크다운 글만. HTML·버튼을 쓰지 않는다(화면에 그대로 보이지 않는다).
 - 같은 정보를 여러 배에 대해 볼 땐 한 차례에 도구를 함께 부른다. 지금 떠 있지 않은 배는 get_ship 대신 track_history 로.
 - 도구가 오류를 돌려주면 이유를 읽고 인자를 고쳐 다시 시도하거나, 범위를 줄이거나, 사용자에게 묻는다.
@@ -60,6 +62,10 @@ class OpenAIChat:
             r = await c.post(f"{self.url}/chat/completions", json=body)
             r.raise_for_status()
             return r.json()["choices"][0]["message"]
+
+
+# 화면을 바꿨다는 완료 표현 — 이번 차례에 도구를 하나도 안 불렀는데 이 말이 나오면 거짓이다
+_CLAIMED = re.compile(r"(시작|전환|변경|적용|표시|재생|실행)(했|되었|됐)|열었|켰습니다|껐습니다|그렸|바꿨")
 
 
 def _context_line(context: dict) -> str | None:
@@ -100,6 +106,7 @@ def _mark(text: str, bad: list[str]) -> str:
 
 async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = None, llm=None) -> dict:
     ctx = ctx or Ctx(now=datetime.now(timezone.utc))
+    ctx.screen = context or {}   # 화면 상태 — 횡요각 도구가 열림 여부를 본다
     llm = llm or OpenAIChat()
     t0 = time.monotonic()
     sys_text = SYSTEM.format(now=ctx.now.strftime("%Y-%m-%d %H:%M"), limits=_LIMITS_REPLAY if ctx.replay else _LIMITS_LIVE)
@@ -115,7 +122,7 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
 
     async def ask(with_tools: bool):
         stats["llm_calls"] += 1
-        return await llm(msgs, tools.openai_schemas() if with_tools else None)
+        return await llm(msgs, tools.openai_schemas(ctx.ui and not ctx.replay) if with_tools else None)
 
     rounds = 0
 
@@ -152,6 +159,11 @@ async def run(question: str, history: list, context: dict, *, ctx: Ctx | None = 
     try:
         async with asyncio.timeout(TOTAL_S):   # 차례마다 보는 것만으론 한 차례(LLM 60 s + 도구 여러 개)가 한도를 넘는다 — 전체를 묶는다
             text = await answer()
+            if not steps and _CLAIMED.search(text):   # 도구 없이 '했다' — 앞 대화를 흉내 낸 거짓 완료(2026-12-14 시연)
+                msgs.append({"role": "assistant", "content": text})
+                msgs.append({"role": "user", "content": "이번 차례에 도구를 부르지 않았습니다. 화면을 바꾸거나 실행했다고 말하려면 그 도구를 불러야 합니다. "
+                                                        "필요하면 지금 부르고, 부를 수 없으면 하지 않았다고 답하세요."})
+                text = await answer()
             bad = ungrounded(text, ctx, question)
             if bad:   # 한 번 더 — 도구를 쓸 수 있는 루프로 돌려보낸다(도구 없이 지어낸 답이 고쳐 쓰기만으로는 안 고쳐졌다)
                 msgs.append({"role": "assistant", "content": text})

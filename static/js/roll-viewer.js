@@ -50,6 +50,7 @@ var RollViewer = (function () {
     var clockStart = null;
 
     var currentMmsi = null;
+    var lastMmsi = null;   // 화면을 닫아도 남는다 — 채팅이 '직전에 본 배'로 다시 열 때
     // ── LLM scenario override ──
     var _baseWeather = null;       // observed weather snapshot (immutable after load)
     var _baseShipSpeed = null;     // observed shipSpeed snapshot (immutable after load)
@@ -88,6 +89,8 @@ var RollViewer = (function () {
     var _contactShadow = null;   // 수면 위 옅은 접지 그림자(떠 있지 않고 물에 얹힌 느낌)
 
     var cameraAnimating = false;
+    // 들어오는 연출 중(또는 3D 준비 전)에 고른 시점 — 연출이 기본 시점 대신 여기로 내려앉는다
+    var introCamPos = null;
     var cameraAnimStart = 0;
     var CAMERA_ANIM_DURATION = 2.0; // seconds
 
@@ -187,8 +190,30 @@ var RollViewer = (function () {
 
     var _resizeHandler = null;
 
+    // 한국 연안 기상 격자(약 30 km 간격, 서버가 10분 캐시) — 세계 격자(15°)는 부산에서 육지 점을 잡아 파고 0 이었다
+    var _koreaWx = null, _koreaWxAt = 0;
+    function _fetchKoreaWx() {
+        if (Date.now() - _koreaWxAt * 1000 < 600000) return;
+        fetch('/api/v1/weather/korea-grid').then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d && d.cells && d.cells.length) { _koreaWx = d.cells; _koreaWxAt = d.timestamp; } })
+            .catch(function () {});
+    }
+    // ponytail: 페이지 열 때 미리 받아 둔다 — 받기 전에 화면을 열면 그 한 번은 세계 격자 값
+    _fetchKoreaWx();
+
     // ── Find nearest weather grid point from _wxData ──
     function findNearestWeather(lat, lon) {
+        var kc = window.RollPhysics && RollPhysics.nearestSeaCell(_koreaWx, lat, lon);
+        if (kc) {
+            return {
+                windSpeed: Math.round(kc.wind_speed || 0),
+                waveHeight: parseFloat((kc.wave_height || 0).toFixed(1)),
+                wavePeriod: Math.round(kc.wave_period),
+                waveDirection: kc.wave_direction || 0,
+                source: 'grid',
+                at: _koreaWxAt
+            };
+        }
         // 기상 자료가 없으면 고정 가정값(보통 바다) — 파주기는 0(모름)이라 공진 판정은 하지 않는다
         var fallback = { windSpeed: 10, waveHeight: 1.5, wavePeriod: 0, waveDirection: 0, source: 'none' };
 
@@ -367,7 +392,7 @@ var RollViewer = (function () {
 
         var t = Math.min((elapsed - cameraAnimStart) / CAMERA_ANIM_DURATION, 1);
         var e = easeOutCubic(t);
-        var a = _presetOffset(CAM_START), b = _presetOffset(CAM_PRESETS[0].pos);
+        var a = _presetOffset(CAM_START), b = _presetOffset(introCamPos || CAM_PRESETS[0].pos);
 
         camera.position.set(
             shipWorldPos.x + a.x + (b.x - a.x) * e,
@@ -391,6 +416,8 @@ var RollViewer = (function () {
     // ── load(mmsi) ──
     function load(mmsi, options) {
         dispose();
+        _fetchKoreaWx();   // 10분 지났으면 다음 열기를 위해 새로 받아 둔다
+        introCamPos = null;
         options = options || {};
 
         // Stop proximity tracking — modal & globe lines tied to the previously selected ship are
@@ -405,6 +432,7 @@ var RollViewer = (function () {
         if (!container) return;
 
         currentMmsi = mmsi;
+        lastMmsi = mmsi;
 
         // 배를 아직 안 골랐으면 — 어둡게 깐 지구본 위 유리 카드로 고른다(라이브 화면과 같은 세계 안에서)
         if (!mmsi || (!options.ship && (!window.shipDataMap || !window.shipDataMap[mmsi]))) {
@@ -1656,7 +1684,7 @@ var RollViewer = (function () {
     }
 
     function animateCameraToPreset(targetPos) {
-        if (!camera || cameraAnimating) return;
+        if (!camera || cameraAnimating) { introCamPos = targetPos; return; }
         var elapsed = (performance.now() - clockStart) / 1000;
         // 프리셋은 선체 기준 — 배가 돌아가 있어도 '선미 3/4'가 진짜 선미 쪽을 잡는다
         var o = _presetOffset(targetPos);
@@ -3759,6 +3787,7 @@ var RollViewer = (function () {
         clearCapsize: clearCapsize,
         isCapsizing: function () { return !!_capsize; },
         getCurrentMmsi: function () { return currentMmsi; },
+        getLastMmsi: function () { return lastMmsi; },
         setCameraView: setCameraView,
         qualityTier: function () { return QualityTiers.TIERS[_qTier]; },   // 지금 품질 단계 — 사용자 PC 성능 진단용
         isActive: isActive

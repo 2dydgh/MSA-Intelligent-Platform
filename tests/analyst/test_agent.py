@@ -173,3 +173,32 @@ async def test_run_marks_failure():
     assert r["failed"] is True
     r = await agent.run("q", [], {}, ctx=ctx(), llm=FakeLLM([say("ok")]))
     assert r["failed"] is False
+
+
+@pytest.mark.asyncio
+async def test_context_reaches_screen_tools():
+    llm = FakeLLM([tc("set_roll_camera", {"view": "stern"}, 1), say("선미 시점으로 바꿨어요")])
+    r = await agent.run("선미에서 보여 줘", [], {"roll_viewer": {"mmsi": 1}}, ctx=ctx(), llm=llm)
+    assert r["steps"][0]["ok"] and r["actions"][-1]["action"] == "set_roll_camera"
+
+
+def test_system_prompt_has_screen_rules():
+    assert "분석 질문에 화면을 바꾸지 않는다" in agent.SYSTEM and "open_roll_viewer 를 먼저" in agent.SYSTEM and "직전" in agent.SYSTEM
+
+
+@pytest.mark.asyncio
+async def test_claimed_screen_action_without_tool_is_sent_back():
+    # 2026-12-14 시연: 앞 대화를 흉내 내 도구 없이 '전복 시뮬레이션을 시작했습니다' — 화면은 그대로였다
+    c = ctx()
+    c.screen = {}
+    llm = FakeLLM([say("SC CITRINE 전복 시뮬레이션을 시작했습니다."), say("어느 배를 전복할까요?")])
+    r = await agent.run("전복시켜 봐", [], {}, ctx=c, llm=llm)
+    assert len(llm.calls) == 2 and "도구를 부르지 않았" in llm.calls[1][0][-1]["content"]
+    assert r["text"] == "어느 배를 전복할까요?"
+
+
+@pytest.mark.asyncio
+async def test_plain_answer_without_tool_is_not_sent_back():
+    llm = FakeLLM([say("어느 배를 볼까요?")])
+    r = await agent.run("횡요각 보여 줘", [], {}, ctx=ctx(), llm=llm)
+    assert len(llm.calls) == 1 and r["text"] == "어느 배를 볼까요?"

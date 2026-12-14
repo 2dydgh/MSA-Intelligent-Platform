@@ -110,3 +110,19 @@ test('gradeCoord keeps ends and packs vertices near the ship', () => {
   assert.ok(RP.gradeCoord(10, 1000) <= 1.5);            // 200칸 격자에서 배 둘레 간격 ≤ 1.5 단위(원래 10)
   assert.ok(RP.gradeCoord(300, 1000) >= 50);            // 바깥은 여전히 덮는다
 });
+
+// 한국 연안 기상 격자(/api/v1/weather/korea-grid)에서 배에 가장 가까운 '바다' 칸 — 세계 15° 격자는 부산에서 육지 점을 잡아 파고 0 이었다
+const CELLS = [
+  { lat: 35.0, lng: 129.0, wave_height: 0, wave_period: 0, wave_direction: 0 },      // 해양 자료 없음(육지 칸)
+  { lat: 34.95, lng: 129.1, wave_height: 3.38, wave_period: 7.55, wave_direction: 44 },
+  { lat: 35.21, lng: 129.25, wave_height: 2.98, wave_period: 7.5, wave_direction: 49 },
+];
+
+test('nearestSeaCell picks the closest cell that has marine data', () => {
+  assert.equal(RP.nearestSeaCell(CELLS, 35.03, 129.01).wave_direction, 44);
+});
+
+test('nearestSeaCell is null outside the grid or without cells', () => {
+  assert.equal(RP.nearestSeaCell(CELLS, 1.2, 103.9), null);   // 싱가포르
+  assert.equal(RP.nearestSeaCell(null, 35.03, 129.01), null);
+});

@@ -27,6 +27,8 @@ class Ctx:
     cards: list[dict] = field(default_factory=list)
     actions: list[dict] = field(default_factory=list)
     replay: bool = False   # 이력 재생 — now 이후 기록·실시간 피드 금지(감시 루프)
+    screen: dict = field(default_factory=dict)   # 브라우저가 보낸 화면 상태(roll_viewer·route 등)
+    ui: bool = True   # 화면이 받는 차례인가 — 감시 조사(브라우저 없음)는 False 라 화면 도구를 숨기고 막는다
 
     def _no_live(self):
         if self.replay:
@@ -60,6 +62,7 @@ class Tool:
     fn: object
     kind: str = "read"
     live: bool = False   # 실시간 상태를 보는 도구 — 재생 중 금지
+    screen: bool = False   # 화면을 바꾸는 도구(screen.py) — 재생 감시 중 금지
 
 
 TOOLS: dict[str, Tool] = {}
@@ -73,16 +76,16 @@ class BadArgs(ToolError):
     """인자 형식 오류(LLM 의 잘못된 도구 호출) — 평가에서 따로 센다"""
 
 
-def tool(name, description, props, required=(), kind="read", live=False):
+def tool(name, description, props, required=(), kind="read", live=False, screen=False):
     def deco(fn):
-        TOOLS[name] = Tool(name, description, {"type": "object", "properties": props, "required": list(required)}, fn, kind, live)
+        TOOLS[name] = Tool(name, description, {"type": "object", "properties": props, "required": list(required)}, fn, kind, live, screen)
         return fn
     return deco
 
 
-def openai_schemas() -> list[dict]:
+def openai_schemas(screen: bool = True) -> list[dict]:
     return [{"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
-            for t in TOOLS.values()]
+            for t in TOOLS.values() if screen or not t.screen]
 
 
 # ── 인자 ──
@@ -146,6 +149,8 @@ async def call(ctx: Ctx, name: str, args: dict) -> dict:
         if t is None:
             raise BadArgs(f"모르는 도구: {name}")
         _validate(t, args)
+        if t.screen and (ctx.replay or not ctx.ui):
+            raise BadArgs("감시 조사 중엔 화면을 바꾸지 않음")
         if ctx.replay:
             if t.live:
                 raise BadArgs("재생 중엔 실시간 도구를 쓸 수 없음 — 이력 도구로")
@@ -423,7 +428,7 @@ async def _hazards_near(ctx, lat, lon, radius_km=5):
                         for f in static_hazards.intersecting(zone)]}
 
 
-@tool("weather_at", "지점의 지금 기상(파고·파주기·풍속, open-meteo). 실시간 전용 — 과거 시각 기상은 없다",
+@tool("weather_at", "지점의 지금 기상(파고·파주기·파향·풍속, open-meteo). 실시간 전용 — 과거 시각 기상은 없다",
       {"lat": {"type": "number"}, "lon": {"type": "number"}}, ["lat", "lon"], live=True)
 async def _weather_at(ctx, lat, lon):
     if datetime.now(timezone.utc) - ctx.now > timedelta(hours=1):
@@ -431,12 +436,13 @@ async def _weather_at(ctx, lat, lon):
     import httpx
     q = f"latitude={lat:.3f}&longitude={lon:.3f}"
     async with httpx.AsyncClient(timeout=10) as c:   # 위경도만 보낸다
-        m, w = await asyncio.gather(c.get(f"https://marine-api.open-meteo.com/v1/marine?{q}&current=wave_height,wave_period"),
+        m, w = await asyncio.gather(c.get(f"https://marine-api.open-meteo.com/v1/marine?{q}&current=wave_height,wave_period,wave_direction"),
                                     c.get(f"https://api.open-meteo.com/v1/forecast?{q}&current=wind_speed_10m&wind_speed_unit=kn"))
     if m.status_code != 200 or w.status_code != 200:
         raise ToolError(f"기상 조회 실패({m.status_code}/{w.status_code})")
     mc, wc = m.json().get("current", {}), w.json().get("current", {})
     return {"time": mc.get("time"), "wave_height_m": mc.get("wave_height"), "wave_period_s": mc.get("wave_period"),
+            "wave_direction_deg": mc.get("wave_direction"),   # 파도가 오는 방위(0=북) — 횡요각 시나리오 wave_direction 에 그대로
             "wind_kn": wc.get("wind_speed_10m"), "source": "open-meteo 현재값(격자 근사)"}
 
 
@@ -450,3 +456,6 @@ async def _ports_near_tool(ctx, lat, lon, radius_km=10):
 
 def _haversine_nm_km(la1, lo1, la2, lo2) -> float:
     return collision_analyzer._haversine_nm(la1, lo1, la2, lo2) * 1.852
+
+
+from . import screen  # noqa: E402,F401  — 화면 조작 도구 등록
